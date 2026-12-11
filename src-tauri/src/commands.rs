@@ -176,6 +176,13 @@ pub async fn call(
     args: Option<Value>,
 ) -> Result<Value, String> {
     use tauri::Manager;
+    if cmd == "new_window" {
+        // Repository state is per process, so a new window is a new instance of the app.
+        std::process::Command::new(std::env::current_exe().map_err(|e| e.to_string())?)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+        return Ok(Value::Null);
+    }
     let dir = app
         .path()
         .app_data_dir()

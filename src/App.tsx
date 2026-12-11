@@ -74,16 +74,25 @@ export default function App() {
 	}, [openPath]);
 
 	useEffect(() => {
-		api.startupPath().then((p) => {
-			if (p) {
-				openPath(p);
-			}
-		});
+		// An explicit path wins; otherwise reopen the last project.
+		api
+			.startupPath()
+			.then((p) => p ?? api.recentRepos().then((r) => r[0]))
+			.then((p) => {
+				if (p) {
+					openPath(p);
+				}
+			});
 	}, [openPath]);
 
 	useEffect(() => {
 		const changed = () => setVersion((v) => v + 1);
 		const onKey = (e: KeyboardEvent) => {
+			if (e.metaKey && e.shiftKey && e.key.toLowerCase() === 'n') {
+				e.preventDefault();
+				api.newWindow().catch(() => undefined);
+				return;
+			}
 			if (e.metaKey && e.key.toLowerCase() === 'o') {
 				e.preventDefault();
 				pickRepo();
