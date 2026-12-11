@@ -13,9 +13,9 @@ describe('buildTree', () => {
 		expect(t[1].fullName).toBeUndefined();
 	});
 
-	test('the first branch leads its folder', () => {
+	test('the first branch leads the leaves of its folder', () => {
 		const t = buildTree(['feat/a', 'feat/z', 'feat/sub/q'], 'feat/z');
-		expect(t[0].children.map((n) => n.label)).toEqual(['z', 'sub', 'a']);
+		expect(t[0].children.map((n) => n.label)).toEqual(['sub', 'z', 'a']);
 	});
 });
 

@@ -1,5 +1,5 @@
-import { ArrowDownIcon, ArrowUpIcon, PushPinIcon, StarIcon } from '@phosphor-icons/react';
-import { useState } from 'react';
+import { ArrowDownIcon, ArrowUpIcon, LinkBreakIcon, LinkSimpleIcon, StarIcon } from '@phosphor-icons/react';
+import { useEffect, useState } from 'react';
 import type { Branch } from '../bindings/Branch';
 import type { Worktree } from '../bindings/Worktree';
 import Caret from '../ui/Caret';
@@ -7,6 +7,28 @@ import { cn } from '../ui/cn';
 import { count as countBadge, field, list, row, rowBadge, sectionHeader, small, toolbar } from '../ui/styles';
 import { buildTree, type TreeNode } from './buildTree';
 import { loadSectionOpen, saveSectionOpen } from './pins';
+
+/** Cmd-click on a caret applies to every node of the same level; each listens for its level. */
+const toggles = new EventTarget();
+
+function useSiblingToggle(level: string, setOpen: (open: boolean) => void) {
+	useEffect(() => {
+		const on = (e: Event) => {
+			const d = (e as CustomEvent<{ level: string; open: boolean }>).detail;
+			if (d.level === level) {
+				setOpen(d.open);
+			}
+		};
+		toggles.addEventListener('toggle', on);
+		return () => toggles.removeEventListener('toggle', on);
+	}, [level, setOpen]);
+}
+
+function toggleLevel(level: string, open: boolean, e: React.MouseEvent) {
+	if (e.metaKey) {
+		toggles.dispatchEvent(new CustomEvent('toggle', { detail: { level, open } }));
+	}
+}
 
 type Props = {
 	refs: Branch[];
@@ -48,11 +70,9 @@ export default function BranchTree({
 	const section = (title: 'Local' | 'Remote' | 'Tags', kind: Branch['kind']) => {
 		const list = of(kind);
 		const names = list.map((b) => b.name);
-		// The checked-out branch leads its folder. At the top level it sits above the pinned ones, which come before the folders, under their full names.
+		// Pinned branches come first, under their full names, then folders, then the other branches; the checked-out one leads its siblings.
 		const current = list.find((b) => b.is_current)?.name;
-		const pinned = names
-			.filter((n) => pins.includes(kind + n) || (n === current && !n.includes('/')))
-			.sort((a, b) => Number(b === current) - Number(a === current));
+		const pinned = names.filter((n) => pins.includes(kind + n));
 		const nodes = [
 			...pinned.map((n): TreeNode => ({ label: n, fullName: n, children: [] })),
 			...buildTree(
@@ -133,10 +153,18 @@ function Section({
 		setExpanded(next);
 		saveSectionOpen(title, next);
 	};
+	useSiblingToggle('section', setOpen);
 	return (
 		<>
 			<div className={sectionHeader}>
-				<button type="button" className="flex items-center gap-1" onClick={() => setOpen(!open)}>
+				<button
+					type="button"
+					className="flex items-center gap-1"
+					onClick={(e) => {
+						setOpen(!open);
+						toggleLevel('section', !open, e);
+					}}
+				>
 					<Caret open={open} /> {title}
 				</button>
 				<span className={countBadge}>{count}</span>
@@ -162,6 +190,8 @@ function Node(p: {
 }) {
 	const [open, setOpen] = useState(true);
 	const pad = { paddingLeft: 24 + p.depth * 16 };
+	const level = `${p.kind}${p.depth}`;
+	useSiblingToggle(level, setOpen);
 	if (!p.node.fullName) {
 		return (
 			<>
@@ -169,7 +199,10 @@ function Node(p: {
 					type="button"
 					className={cn(row, 'opacity-60 hover:bg-row-hover')}
 					style={pad}
-					onClick={() => setOpen(!open)}
+					onClick={(e) => {
+						setOpen(!open);
+						toggleLevel(level, !open, e);
+					}}
 				>
 					<Caret open={open} /> <span className="truncate">{p.node.label}</span>
 				</button>
@@ -184,8 +217,9 @@ function Node(p: {
 		<button
 			type="button"
 			className={cn(row, {
-				'bg-selection text-fg-strong': p.selected === key,
+				'bg-white/10 text-fg-strong': p.selected === key,
 				'hover:bg-row-hover': p.selected !== key,
+				'bg-selection': p.isolated === b.name,
 			})}
 			style={pad}
 			onClick={() => p.onSelect(b)}
@@ -196,16 +230,21 @@ function Node(p: {
 			}}
 			title={b.upstream ? `${b.name} → ${b.upstream}` : b.name}
 		>
-			{b.is_current ? <StarIcon className="flex-none text-warn" weight="fill" aria-label="Current branch" /> : null}
+			{b.is_current || p.pins.includes(key) ? (
+				<StarIcon
+					className={cn('flex-none text-warn', { 'text-accent': p.isolated === b.name })}
+					weight={p.pins.includes(key) ? 'fill' : 'regular'}
+					aria-label={p.pins.includes(key) ? 'Pinned' : 'Current branch'}
+				/>
+			) : null}
 			<span
 				className={cn('truncate', { 'text-fg-strong': b.is_current, 'text-accent': p.isolated === b.name })}
 				title={p.isolated === b.name ? 'Only this branch is shown in the log' : undefined}
 			>
 				{p.node.label}
 			</span>
-			{p.pins.includes(key) && <PushPinIcon className="flex-none text-muted" aria-label="Pinned" />}
 			<span className={rowBadge}>
-				{b.upstream_gone && <span className="text-muted">gone</span>}
+				{b.kind === 'LocalBranch' && <UpstreamHint upstream={b.upstream} gone={b.upstream_gone} />}
 				{b.ahead > 0 && (
 					<span className="flex items-center text-added">
 						<ArrowUpIcon aria-label="ahead" />
@@ -221,4 +260,12 @@ function Node(p: {
 			</span>
 		</button>
 	);
+}
+
+function UpstreamHint({ upstream, gone }: { upstream: string | null; gone: boolean }) {
+	if (upstream && !gone) {
+		return <LinkSimpleIcon className="text-muted" aria-label="Has upstream" />;
+	}
+	const title = gone ? 'Upstream was deleted on the remote' : 'No upstream';
+	return <LinkBreakIcon className="text-dim" aria-label={title} />;
 }
