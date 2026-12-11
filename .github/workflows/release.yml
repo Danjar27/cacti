@@ -13,7 +13,6 @@ concurrency:
 
 jobs:
   macos:
-    environment: release
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,13 +24,11 @@ jobs:
           jq --arg v "$v" '.version = $v | .bundle.createUpdaterArtifacts = true' "$conf" > conf.tmp && mv conf.tmp "$conf"
       - uses: oven-sh/setup-bun@v2
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
       - run: bun install --frozen-lockfile
-      # ponytail: macOS only, since bin/cacti uses `open`. Add a matrix if Windows/Linux builds are wanted.
+      # ponytail: Apple Silicon only (the runner is arm64). Add --target universal-apple-darwin for Intel Macs.
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -40,5 +37,4 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: Cacti v__VERSION__
-          releaseBody: ${{ github.event.head_commit.message }}
-          args: --target universal-apple-darwin
+          releaseBody: Built from ${{ github.sha }}.
