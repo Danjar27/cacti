@@ -123,7 +123,7 @@ export default function LogTable({ version, branch, selected, onSelect, jumpTo, 
 		}
 	}, [items, rows, done, loadMore, q]);
 
-	// Jump to a commit (e.g. branch click), paging in up to 20 pages to find it.
+	// Scroll to a commit (e.g. branch click) without selecting it, paging in up to 20 pages to find it.
 	useEffect(() => {
 		if (!jumpTo) {
 			return;
@@ -134,7 +134,6 @@ export default function LogTable({ version, branch, selected, onSelect, jumpTo, 
 			for (let i = 0; i < 20 && !cancelled; i++) {
 				const idx = cur.findIndex((r) => r.commit.hash === jumpTo);
 				if (idx >= 0) {
-					onSelect(jumpTo);
 					virt.scrollToIndex(idx, { align: 'center' });
 					return;
 				}

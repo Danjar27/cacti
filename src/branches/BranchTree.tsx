@@ -264,7 +264,7 @@ function Node(p: {
 
 function UpstreamHint({ upstream, gone }: { upstream: string | null; gone: boolean }) {
 	if (upstream && !gone) {
-		return <LinkSimpleIcon className="text-muted" aria-label="Has upstream" />;
+		return <LinkSimpleIcon className="text-dim" aria-label="Has upstream" />;
 	}
 	const title = gone ? 'Upstream was deleted on the remote' : 'No upstream';
 	return <LinkBreakIcon className="text-dim" aria-label={title} />;

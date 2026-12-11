@@ -71,7 +71,6 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
         // Changes
         "get_status" => ok(status::status(&repo()?, c)?),
         "get_op" => ok(ops::current_op(&repo()?, c)?),
-        "get_unpushed" => ok(status::unpushed(&repo()?, c)?),
         "get_working_diff" => ok(status::working_file_diff(
             &repo()?,
             &arg::<String>(args, "path")?,

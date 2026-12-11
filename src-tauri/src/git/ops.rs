@@ -67,6 +67,11 @@ pub enum Action {
     UndoCommit,
     Fetch,
     Pull,
+    /// Fast-forwards a branch that is not checked out to its upstream.
+    PullBranch {
+        name: String,
+        upstream: String,
+    },
     Push {
         force: bool,
     },
@@ -160,8 +165,9 @@ pub fn action_args(repo: &Path, a: &Action, c: &ConsoleLog) -> Result<Vec<String
     use Action::{
         Checkout, CheckoutCommit, CheckoutRemote, CherryPick, CreateBranch, CreateTag,
         DeleteBranch, DeleteRemoteBranch, DeleteTag, Fetch, Merge, OpAbort, OpContinue, OpSkip,
-        Pull, Push, Rebase, RenameBranch, Reset, Revert, StashApply, StashApplyFile, StashBranch,
-        StashDrop, StashPop, StashPush, UndoCommit, WorktreeAdd, WorktreePrune, WorktreeRemove,
+        Pull, PullBranch, Push, Rebase, RenameBranch, Reset, Revert, StashApply, StashApplyFile,
+        StashBranch, StashDrop, StashPop, StashPush, UndoCommit, WorktreeAdd, WorktreePrune,
+        WorktreeRemove,
     };
     Ok(match a {
         Checkout { name } => s(&["switch", name]),
@@ -200,6 +206,10 @@ pub fn action_args(repo: &Path, a: &Action, c: &ConsoleLog) -> Result<Vec<String
         UndoCommit => s(&["reset", "--soft", "HEAD~1"]),
         Fetch => s(&["fetch", "--all", "--prune"]),
         Pull => s(&["pull", "--no-edit"]),
+        PullBranch { name, upstream } => {
+            let (remote, branch) = split_remote(upstream);
+            s(&["fetch", remote, &format!("{branch}:{name}")])
+        }
         Push { force } => {
             if run_git(repo, &["rev-parse", "-q", "--verify", "@{u}"], c).is_ok() {
                 if *force {
@@ -397,6 +407,13 @@ mod tests {
         assert_eq!(
             args(Action::Checkout { name: "dev".into() }),
             ["switch", "dev"]
+        );
+        assert_eq!(
+            args(Action::PullBranch {
+                name: "dev".into(),
+                upstream: "origin/dev".into()
+            }),
+            ["fetch", "origin", "dev:dev"]
         );
         assert_eq!(
             args(Action::CheckoutRemote {
