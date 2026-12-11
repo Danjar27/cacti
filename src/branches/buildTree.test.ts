@@ -12,6 +12,11 @@ describe('buildTree', () => {
 		expect(t[2].fullName).toBe('main');
 		expect(t[1].fullName).toBeUndefined();
 	});
+
+	test('the first branch leads its folder', () => {
+		const t = buildTree(['feat/a', 'feat/z', 'feat/sub/q'], 'feat/z');
+		expect(t[0].children.map((n) => n.label)).toEqual(['z', 'sub', 'a']);
+	});
 });
 
 import { compactTree } from './buildTree';

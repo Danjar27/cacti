@@ -1,4 +1,4 @@
-import { TagIcon } from '@phosphor-icons/react';
+import { GitBranchIcon, TagIcon } from '@phosphor-icons/react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../api';
@@ -13,10 +13,10 @@ import { visibleRefs } from './visibleRefs';
 const PAGE = 500;
 const MAX_GRAPH_LANES = 12;
 const REF: Record<RefLabel['kind'], string> = {
-	LocalBranch: 'bg-branch/15 text-branch',
-	RemoteBranch: 'bg-control text-subtle',
-	Tag: 'bg-tag/15 text-tag',
-	Head: 'bg-fg-strong text-bg',
+	LocalBranch: 'text-branch',
+	RemoteBranch: 'text-accent',
+	Tag: 'text-tag',
+	Head: 'text-fg-strong',
 };
 
 type Props = {
@@ -29,9 +29,11 @@ type Props = {
 	jumpTo: string | null;
 	onContext?: (row: LogRow, e: React.MouseEvent) => void;
 	filter: string;
+	/** The text of a branch or tag label. */
+	label: (r: RefLabel) => string;
 };
 
-export default function LogTable({ version, branch, selected, onSelect, jumpTo, onContext, filter }: Props) {
+export default function LogTable({ version, branch, selected, onSelect, jumpTo, onContext, filter, label }: Props) {
 	const [rows, setRows] = useState<LogRow[]>([]);
 	const [done, setDone] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -197,7 +199,7 @@ export default function LogTable({ version, branch, selected, onSelect, jumpTo, 
 							</span>
 							<span className="flex min-w-0 max-w-[45%] flex-initial gap-1.5 overflow-hidden">
 								{visibleRefs(r.commit.refs).map((ref) => (
-									<RefPill key={ref.kind + ref.name} r={ref} />
+									<RefTag key={ref.kind + ref.name} r={ref} text={label(ref)} />
 								))}
 							</span>
 							<span className={cn(meta, mono, 'hidden w-16 @2xl:block')}>{r.commit.hash.slice(0, 8)}</span>
@@ -213,17 +215,18 @@ export default function LogTable({ version, branch, selected, onSelect, jumpTo, 
 	);
 }
 
-function RefPill({ r }: { r: RefLabel }) {
+function RefTag({ r, text }: { r: RefLabel; text: string }) {
+	const Icon = r.kind === 'Tag' ? TagIcon : GitBranchIcon;
 	return (
 		<span
-			className={cn('inline-flex h-5 items-center gap-1 rounded-full px-2 text-xs font-medium', REF[r.kind], {
+			className={cn('inline-flex h-5 items-center gap-1 text-xs font-medium', REF[r.kind], {
 				'flex-none': r.kind === 'Tag',
 				'min-w-0': r.kind !== 'Tag',
 			})}
 			title={r.name}
 		>
-			{r.kind === 'Tag' ? <TagIcon aria-label="Tag" /> : null}
-			<span className="truncate">{r.name}</span>
+			<Icon className="flex-none" aria-label={r.kind === 'Tag' ? 'Tag' : 'Branch'} />
+			<span className="truncate">{text}</span>
 		</span>
 	);
 }

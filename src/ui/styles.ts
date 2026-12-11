@@ -16,7 +16,7 @@ export const button = {
 export const field =
 	'h-8.5 min-w-0 rounded-lg border border-transparent bg-control px-3 outline-none focus:border-accent';
 export const row = 'flex min-h-7 w-full items-center gap-2 whitespace-nowrap rounded-sm px-2 text-left';
-export const rowBadge = 'ml-auto flex items-center gap-1.5 text-xs text-muted';
+export const rowBadge = 'ml-auto flex flex-none items-center gap-1.5 text-xs text-muted';
 export const count = 'rounded-full bg-control px-1.5 text-xs font-medium text-subtle';
 export const sectionHeader = 'flex items-center gap-2 px-2 pt-4 pb-1.5 text-sm font-semibold text-subtle';
 export const sectionAction =
@@ -29,7 +29,8 @@ export const columns = 'flex min-h-0 min-w-0 flex-1 px-2';
 export const card = 'overflow-hidden rounded-xl border border-border bg-panel';
 export const column = cn(card, 'flex min-h-0 min-w-0 flex-col');
 export const scroll = 'min-h-0 flex-1 overflow-auto';
-export const list = cn(scroll, 'px-2 pb-2');
+/** Lists never scroll sideways: rows cut long names with an ellipsis. */
+export const list = 'min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 pb-2';
 export const empty = 'p-6 text-center text-muted';
 export const errorText = 'mt-2.5 text-danger';
 export const mono = 'font-mono text-sm';

@@ -13,7 +13,7 @@ export default function ForgetButton({ path, onForgotten }: { path: string; onFo
 			type="button"
 			className={cn(
 				sectionIcon,
-				'absolute top-1/2 right-1.5 -translate-y-1/2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100',
+				'absolute top-1/2 right-1.5 size-6 -translate-y-1/2 justify-center rounded-lg px-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100',
 			)}
 			title={label}
 			aria-label={label}

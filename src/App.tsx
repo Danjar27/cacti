@@ -1,7 +1,7 @@
 import { GitBranchIcon, GitDiffIcon, StackIcon } from '@phosphor-icons/react';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useCallback, useEffect, useState } from 'react';
-import { act } from './actions';
+import { act, cleanError } from './actions';
 import * as api from './api';
 import type { RepoInfo } from './bindings/RepoInfo';
 import type { RepoOp } from './bindings/RepoOp';
@@ -14,9 +14,9 @@ import ProjectMenu from './repo/ProjectMenu';
 import StatusBar from './repo/StatusBar';
 import StashesTab from './stashes/StashesTab';
 import { cn } from './ui/cn';
-import { DialogHost } from './ui/Dialog';
+import { ask, DialogHost } from './ui/Dialog';
 import { count } from './ui/styles';
-import { ToastHost } from './ui/Toast';
+import { ToastHost, toast } from './ui/Toast';
 
 export type Tab = 'branches' | 'stashes' | 'changes';
 /** In header order: ⌘1 opens the first. */
@@ -30,23 +30,45 @@ export default function App() {
 	// Bumped whenever the repository may have changed; every view reloads on it.
 	const [version, setVersion] = useState(0);
 	const [counts, setCounts] = useState({ changes: 0, conflicts: 0, stashes: 0 });
+	// Lifted here so the log's branch filter survives switching tabs.
+	const [logBranch, setLogBranch] = useState<string | null>(null);
 	const [op, setOp] = useState<RepoOp | null>(null);
 	const [busy, setBusy] = useState<string | null>(null);
 
+	// Resolves to the error text, or null once the repository is open.
 	const openPath = useCallback(async (path: string) => {
 		try {
 			setRepo(await api.openRepo(path));
 			setOpenError(null);
+			setLogBranch(null);
 			setVersion((v) => v + 1);
+			return null;
 		} catch (e) {
 			setOpenError(String(e));
+			return String(e);
 		}
 	}, []);
 
+	// A folder that isn't a repository yet becomes a new one, once the user agrees.
 	const pickRepo = useCallback(async () => {
-		const dir = await open({ directory: true, multiple: false, title: 'Open Git repository' });
-		if (typeof dir === 'string') {
-			await openPath(dir);
+		const dir = await open({ directory: true, multiple: false, title: 'Open project' });
+		if (typeof dir !== 'string') {
+			return;
+		}
+		const error = await openPath(dir);
+		if (!error?.includes('Not a Git repository')) {
+			return;
+		}
+		const create = await ask({
+			title: 'Create a new project?',
+			message: `${dir} is not a Git repository yet. Initialize one here?`,
+			ok: 'Create',
+		});
+		if (create) {
+			await api.initRepo(dir).then(
+				() => openPath(dir),
+				(e) => toast(cleanError(e), 'error'),
+			);
 		}
 	}, [openPath]);
 
@@ -150,7 +172,16 @@ export default function App() {
 			</header>
 			{op && <OpBanner op={op} conflicts={counts.conflicts} tab={tab} onShowConflicts={() => setTab('changes')} />}
 			<main className="flex min-h-0 flex-1" key={repo.root}>
-				{tab === 'branches' && <BranchesTab version={version} onOpenRepo={openPath} syncing={!!busy} onSync={remote} />}
+				{tab === 'branches' && (
+					<BranchesTab
+						version={version}
+						onOpenRepo={openPath}
+						syncing={!!busy}
+						onSync={remote}
+						logBranch={logBranch}
+						setLogBranch={setLogBranch}
+					/>
+				)}
 				{tab === 'stashes' && <StashesTab version={version} />}
 				{tab === 'changes' && <ChangesTab version={version} />}
 			</main>

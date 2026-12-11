@@ -12,14 +12,23 @@ import { column, columns, field, sectionIcon, toolbar } from '../ui/styles';
 import BranchTree from './BranchTree';
 import CommitDetails from './CommitDetails';
 import LogTable from './LogTable';
-import { branchMenu, commitMenu, newBranch, newWorktree, worktreeMenu } from './menus';
+import { branchMenu, commitMenu, newWorktree, worktreeMenu } from './menus';
 import { loadPins, savePins, togglePin } from './pins';
 import RebaseDialog from './RebaseDialog';
 import SyncActions, { type Sync } from './SyncActions';
+import { shortNames } from './shortNames';
 
-type Props = { version: number; onOpenRepo: (path: string) => void; syncing: boolean; onSync: Sync };
+type Props = {
+	version: number;
+	onOpenRepo: (path: string) => void;
+	syncing: boolean;
+	onSync: Sync;
+	/** The one branch the log is limited to; null shows all. */
+	logBranch: string | null;
+	setLogBranch: React.Dispatch<React.SetStateAction<string | null>>;
+};
 
-export default function BranchesTab({ version, onOpenRepo, syncing, onSync }: Props) {
+export default function BranchesTab({ version, onOpenRepo, syncing, onSync, logBranch, setLogBranch }: Props) {
 	const [refs, setRefs] = useState<Branch[]>([]);
 	const [worktrees, setWorktrees] = useState<Worktree[]>([]);
 	const [root, setRoot] = useState('');
@@ -29,7 +38,6 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync }: Pr
 	const [jumpTo, setJumpTo] = useState<string | null>(null);
 	const [filter, setFilter] = useState('');
 	// The one branch the log is limited to; null shows all.
-	const [logBranch, setLogBranch] = useState<string | null>(null);
 	const [diffFile, setDiffFile] = useState<FileChange | null>(null);
 	const [menu, setMenu] = useState<MenuState>(null);
 	const [rebaseFrom, setRebaseFrom] = useState<string | null>(null);
@@ -65,11 +73,12 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync }: Pr
 		if (logBranch && !refs.some((r) => r.name === logBranch)) {
 			setLogBranch(null); // the isolated branch was deleted or renamed
 		}
-	}, [refs, logBranch]);
+	}, [refs, logBranch, setLogBranch]);
 
 	// The log only reloads when refs or HEAD move, so focus/refresh keeps your scroll position.
 	const logKey = useMemo(() => `${head}|${refs.map((r) => r.kind + r.name + r.target).join(',')}`, [refs, head]);
 	const current = refs.find((r) => r.is_current);
+	const label = useMemo(() => shortNames(refs), [refs]);
 	// Esc closes the commit details, unless something on top of them takes it first. Capture
 	// phase, so this runs before that overlay handles the key and disappears.
 	useEffect(() => {
@@ -123,19 +132,17 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync }: Pr
 						);
 					}}
 					onWorktreeContext={(w, e) => setMenu({ ...at(e), items: worktreeMenu(w, onOpenRepo) })}
-					sectionAction={(s) => (
+					worktreeAction={
 						<button
 							type="button"
 							className={sectionIcon}
-							title={s === 'Local' ? 'New branch from HEAD' : 'New worktree'}
-							aria-label={s === 'Local' ? 'New branch from HEAD' : 'New worktree'}
-							onClick={() =>
-								s === 'Local' ? newBranch('HEAD', current?.name ?? 'HEAD') : newWorktree(root, null, 'HEAD')
-							}
+							title="New worktree"
+							aria-label="New worktree"
+							onClick={() => newWorktree(root, null, 'HEAD')}
 						>
 							<PlusIcon aria-hidden="true" />
 						</button>
-					)}
+					}
 				/>
 			</div>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(160, Math.min(600, w + dx)))} />
@@ -170,6 +177,7 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync }: Pr
 					onSelect={setSelected}
 					jumpTo={jumpTo}
 					filter={filter}
+					label={label}
 					onContext={(r, e) => setMenu({ ...at(e), items: commitMenu(r, current, root, setRebaseFrom) })}
 				/>
 			</div>
