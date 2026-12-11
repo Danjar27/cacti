@@ -22,20 +22,20 @@ export default function ContextMenu({ menu, onClose }: { menu: MenuState; onClos
 	if (!menu) {
 		return null;
 	}
-	const top = Math.min(menu.y, window.innerHeight - menu.items.length * 26 - 16);
+	const top = Math.min(menu.y, window.innerHeight - menu.items.length * 30 - 16);
 	return (
 		<div
-			className="fixed z-50 min-w-55 rounded-md border border-control bg-panel p-1 shadow-[0_8px_30px_#000a]"
+			className="fixed z-50 min-w-55 rounded-xl border border-border-strong bg-control p-1.5 shadow-popover"
 			style={{ left: Math.min(menu.x, window.innerWidth - 240), top: Math.max(4, top) }}
 		>
 			{menu.items.map((it, i) =>
 				it === 'sep' ? (
-					<hr key={i} className="my-1 border-border" />
+					<hr key={i} className="mx-2 my-1 border-border-strong" />
 				) : (
 					<button
 						type="button"
 						key={i}
-						className="block w-full rounded-sm px-2.5 py-1 text-left enabled:hover:bg-accent enabled:hover:text-white"
+						className="block h-7.5 w-full rounded-sm px-2.5 text-left enabled:hover:bg-active enabled:hover:text-fg-strong"
 						disabled={it.disabled}
 						onClick={() => {
 							onClose();

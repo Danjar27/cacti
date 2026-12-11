@@ -12,10 +12,10 @@ import { LANE_WIDTH, ROW_HEIGHT } from './graphPaths';
 const PAGE = 500;
 const MAX_GRAPH_LANES = 12;
 const REF: Record<RefLabel['kind'], string> = {
-	LocalBranch: 'border-[#5a4fb0] text-[#a99bff]',
-	RemoteBranch: 'border-control text-subtle',
-	Tag: 'border-[#2d6a64] text-[#4fb3a9]',
-	Head: 'border-white font-semibold text-white',
+	LocalBranch: 'bg-branch/15 text-branch',
+	RemoteBranch: 'bg-control text-subtle',
+	Tag: 'bg-tag/15 text-tag',
+	Head: 'bg-fg-strong text-bg',
 };
 
 type Props = {
@@ -168,18 +168,18 @@ export default function LogTable({ version, branch, selected, onSelect, jumpTo, 
 	}
 
 	return (
-		<div className={cn(scroll, 'group/log outline-none')} ref={scroller} tabIndex={0} onKeyDown={onKey}>
+		<div className={cn(scroll, 'mx-2 mb-2 outline-none')} ref={scroller} tabIndex={0} onKeyDown={onKey}>
 			<div style={{ height: virt.getTotalSize(), position: 'relative' }}>
 				{items.map((it) => {
 					const r = visible[it.index];
 					const prev = q ? undefined : visible[it.index - 1]?.graph;
 					const isSel = r.commit.hash === selected;
-					const meta = cn('flex-none', { 'text-on-selection': isSel, 'text-subtle': !isSel });
+					const meta = cn('flex-none', { 'text-fg': isSel, 'text-muted': !isSel });
 					return (
 						<div
 							key={r.commit.hash}
-							className={cn('absolute inset-x-0 flex h-5.5 items-center gap-2 whitespace-nowrap pr-2.5', {
-								'bg-selection text-white group-focus/log:bg-selection-focus': isSel,
+							className={cn('absolute inset-x-0 flex h-7 items-center gap-2.5 whitespace-nowrap rounded-sm px-2', {
+								'bg-selection text-fg-strong': isSel,
 								'hover:bg-row-hover': !isSel,
 							})}
 							style={{ transform: `translateY(${it.start}px)` }}
@@ -191,19 +191,19 @@ export default function LogTable({ version, branch, selected, onSelect, jumpTo, 
 							}}
 						>
 							{graphWidth > 0 && <GraphCell row={r.graph} prev={prev} width={graphWidth} head={r.commit.is_head} />}
-							<span className="min-w-40 flex-1 overflow-hidden text-ellipsis pl-1">
+							<span className="min-w-32 flex-1 truncate">
 								<span className={cn({ 'text-fg-strong': r.commit.is_head })}>{r.commit.subject}</span>
 							</span>
-							<span className="flex max-w-[30%] flex-initial gap-1 overflow-hidden">
+							<span className="flex min-w-0 max-w-[45%] flex-initial gap-1.5 overflow-hidden">
 								{r.commit.refs.map((ref) => (
 									<RefPill key={ref.kind + ref.name} r={ref} />
 								))}
 							</span>
-							<span className={cn(mono, 'w-17.5 flex-none', { 'text-on-selection': isSel, 'text-muted': !isSel })}>
-								{r.commit.hash.slice(0, 8)}
+							<span className={cn(meta, mono, 'hidden w-16 @2xl:block')}>{r.commit.hash.slice(0, 8)}</span>
+							<span className={cn(meta, 'hidden w-24 truncate @xl:block')}>{r.commit.author_name}</span>
+							<span className={cn(meta, 'hidden w-28 text-right text-sm @md:block')}>
+								{formatDate(r.commit.timestamp)}
 							</span>
-							<span className={cn(meta, 'w-27.5 overflow-hidden text-ellipsis')}>{r.commit.author_name}</span>
-							<span className={cn(meta, 'w-28 text-right')}>{formatDate(r.commit.timestamp)}</span>
 						</div>
 					);
 				})}
@@ -214,9 +214,7 @@ export default function LogTable({ version, branch, selected, onSelect, jumpTo, 
 
 function RefPill({ r }: { r: RefLabel }) {
 	return (
-		<span
-			className={cn('inline-flex items-center gap-1 rounded-[3px] border px-1.25 text-[11px] leading-4', REF[r.kind])}
-		>
+		<span className={cn('inline-flex h-5 items-center gap-1 rounded-full px-2 text-xs font-medium', REF[r.kind])}>
 			{r.kind === 'Tag' ? <TagIcon aria-label="Tag" /> : null}
 			{r.name}
 		</span>

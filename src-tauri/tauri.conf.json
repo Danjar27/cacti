@@ -13,6 +13,9 @@
     "windows": [
       {
         "title": "Cacti",
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": { "x": 18, "y": 22 },
         "width": 1400,
         "height": 900,
         "minWidth": 900,

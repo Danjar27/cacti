@@ -64,7 +64,7 @@ export function DialogHost() {
 				onKeyDown={(e) => e.key === 'Escape' && close(null)}
 			>
 				<div className={dialogTitle}>{p.title}</div>
-				{p.message && <p className="leading-normal">{p.message}</p>}
+				{p.message && <p className="text-subtle">{p.message}</p>}
 				{p.input && (
 					// biome-ignore lint/a11y/noLabelWithoutControl: the input or textarea is nested below
 					<label className="flex flex-col gap-1">
@@ -72,7 +72,7 @@ export function DialogHost() {
 						{p.input.multiline ? (
 							<textarea
 								ref={input}
-								className={cn(field, 'min-w-105 resize-y px-2 py-1.25')}
+								className={cn(field, 'h-auto min-w-100 resize-y py-2')}
 								rows={6}
 								value={value}
 								placeholder={p.input.placeholder}
@@ -83,7 +83,7 @@ export function DialogHost() {
 						) : (
 							<input
 								ref={input}
-								className={cn(field, 'py-1.25')}
+								className={field}
 								value={value}
 								placeholder={p.input.placeholder}
 								onChange={(e) => setValue(e.target.value)}

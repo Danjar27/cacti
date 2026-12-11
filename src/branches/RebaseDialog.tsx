@@ -108,14 +108,14 @@ export default function RebaseDialog({ from, branch, onClose }: { from: string; 
 		<div className={overlay} onMouseDown={onClose}>
 			<div className={cn(dialog, 'w-190')} onMouseDown={(e) => e.stopPropagation()}>
 				<div className={dialogTitle}>Interactive rebase of {branch}</div>
-				<p className="leading-normal text-muted">Newest on top. Drag to reorder; pick what happens to each commit.</p>
+				<p className="text-subtle">Newest on top. Drag to reorder; pick what happens to each commit.</p>
 				{error && <p className={errorText}>{error}</p>}
 				{!rows && !error && <div className={empty}>Loading…</div>}
-				<div className="flex max-h-[55vh] flex-col gap-0.75 overflow-auto">
+				<div className="flex max-h-[55vh] flex-col gap-1.5 overflow-auto">
 					{rows?.map((r, i) => (
 						<div
 							key={r.commit.hash}
-							className={cn('flex items-center gap-2.5 rounded-sm border bg-bg px-2 py-1', {
+							className={cn('flex min-h-10 items-center gap-2.5 rounded-lg border bg-editor px-2.5 py-1', {
 								'border-accent opacity-70': drag === i,
 								'border-border': drag !== i,
 							})}
@@ -132,7 +132,7 @@ export default function RebaseDialog({ from, branch, onClose }: { from: string; 
 						>
 							<DotsSixVerticalIcon className="flex-none cursor-grab text-muted" size={14} aria-hidden="true" />
 							<select
-								className="rounded-sm border border-control bg-panel px-1 py-px text-fg-strong"
+								className="h-7 rounded-md bg-control px-2 text-fg-strong"
 								value={r.action}
 								onChange={(e) => setAction(i, e.target.value as RebaseAction)}
 								title={HINT[r.action]}
@@ -146,7 +146,7 @@ export default function RebaseDialog({ from, branch, onClose }: { from: string; 
 							<span className={cn(mono, 'text-muted')}>{r.commit.hash.slice(0, 8)}</span>
 							{r.action === 'Reword' ? (
 								<textarea
-									className={cn(field, 'flex-1 resize-y leading-[1.4]')}
+									className={cn(field, 'h-auto flex-1 resize-y py-1.5')}
 									rows={Math.min(6, r.message.split('\n').length)}
 									value={r.message}
 									onChange={(e) => update(i, { message: e.target.value })}

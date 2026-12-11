@@ -10,7 +10,20 @@ import { ask, confirmDanger } from '../ui/Dialog';
 import DiffView from '../ui/DiffView';
 import FileTree from '../ui/FileTree';
 import Splitter from '../ui/Splitter';
-import { button, column, columns, empty, mono, row, scroll, sectionHeader, small, toolbar } from '../ui/styles';
+import {
+	button,
+	card,
+	column,
+	columns,
+	count,
+	empty,
+	list,
+	mono,
+	row,
+	sectionHeader,
+	small,
+	toolbar,
+} from '../ui/styles';
 
 const ago = (ts: number) => {
 	const s = Date.now() / 1000 - ts;
@@ -73,7 +86,7 @@ export default function StashesTab({ version }: { version: number }) {
 
 	if (stashes.length === 0) {
 		return (
-			<div className={cn(empty, 'flex-1 self-center')}>
+			<div className={cn(card, empty, 'mx-2 flex flex-1 items-center justify-center bg-editor')}>
 				No stashes. Use “Stash…” in Changes to shelve work in progress.
 			</div>
 		);
@@ -82,15 +95,15 @@ export default function StashesTab({ version }: { version: number }) {
 	return (
 		<div className={columns}>
 			<div className={column} style={{ width: leftW }}>
-				<div className={sectionHeader}>
-					Stashes <span>{stashes.length}</span>
+				<div className={cn(sectionHeader, 'px-4')}>
+					Stashes <span className={count}>{stashes.length}</span>
 				</div>
-				<div className={scroll}>
+				<div className={list}>
 					{stashes.map((s) => (
 						<div
 							key={s.hash}
-							className={cn(row, 'flex-col items-start gap-px py-1.25', {
-								'bg-selection text-white': sel?.hash === s.hash,
+							className={cn(row, 'flex-col items-start gap-0.5 rounded-lg py-2', {
+								'bg-selection': sel?.hash === s.hash,
 								'hover:bg-row-hover': sel?.hash !== s.hash,
 							})}
 							onClick={() => setSel(s)}
@@ -112,15 +125,14 @@ export default function StashesTab({ version }: { version: number }) {
 						>
 							<span
 								className={cn('max-w-full overflow-hidden text-ellipsis', {
-									'text-white': sel?.hash === s.hash,
-									'text-fg-strong': sel?.hash !== s.hash,
+									'text-fg-strong': true,
 								})}
 							>
 								{s.message}
 							</span>
 							<span
 								className={cn(small, {
-									'text-on-selection': sel?.hash === s.hash,
+									'text-fg': sel?.hash === s.hash,
 									'text-muted': sel?.hash !== s.hash,
 								})}
 							>
@@ -130,7 +142,7 @@ export default function StashesTab({ version }: { version: number }) {
 					))}
 				</div>
 				{sel && (
-					<div className="flex flex-wrap gap-1.5 border-t border-border px-2.5 py-2">
+					<div className="flex flex-wrap gap-2 p-3">
 						<button
 							type="button"
 							className={button.primary}
@@ -156,10 +168,10 @@ export default function StashesTab({ version }: { version: number }) {
 			</div>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(200, Math.min(600, w + dx)))} />
 			<div className={column} style={{ width: midW }}>
-				<div className={sectionHeader}>
+				<div className={cn(sectionHeader, 'px-4')}>
 					{files.length} {files.length === 1 ? 'file' : 'files'}
 				</div>
-				<div className={scroll}>
+				<div className={list}>
 					<FileTree
 						files={files}
 						selected={file?.path}
@@ -185,9 +197,9 @@ export default function StashesTab({ version }: { version: number }) {
 				</div>
 			</div>
 			<Splitter onResize={(dx) => setMidW((w) => Math.max(180, Math.min(600, w + dx)))} />
-			<div className={cn(column, 'flex-1')}>
+			<div className={cn(column, 'flex-1 bg-editor')}>
 				{file && (
-					<div className={toolbar}>
+					<div className={cn(toolbar, 'px-4 py-3')}>
 						<span className={cn(mono, 'text-fg-strong')}>{file.path}</span>
 					</div>
 				)}

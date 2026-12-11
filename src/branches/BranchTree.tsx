@@ -4,7 +4,7 @@ import type { Branch } from '../bindings/Branch';
 import type { Worktree } from '../bindings/Worktree';
 import Caret from '../ui/Caret';
 import { cn } from '../ui/cn';
-import { field, row, rowBadge, scroll, sectionHeader, small, toolbar } from '../ui/styles';
+import { count as countBadge, field, list, row, rowBadge, sectionHeader, small, toolbar } from '../ui/styles';
 import { buildTree, type TreeNode } from './buildTree';
 
 type Props = {
@@ -70,7 +70,7 @@ export default function BranchTree({
 					onChange={(e) => setQ(e.target.value)}
 				/>
 			</div>
-			<div className={scroll}>
+			<div className={list}>
 				{section('Local', 'LocalBranch')}
 				{section('Remote', 'RemoteBranch')}
 				{section('Tags', 'Tag')}
@@ -80,7 +80,7 @@ export default function BranchTree({
 							type="button"
 							key={w.path}
 							className={cn(row, 'hover:bg-row-hover')}
-							style={{ paddingLeft: 18 }}
+							style={{ paddingLeft: 24 }}
 							title={w.path}
 							onContextMenu={(e) => {
 								e.preventDefault();
@@ -118,7 +118,7 @@ function Section({
 				<button type="button" className="flex items-center gap-1" onClick={() => setOpen(!open)}>
 					<Caret open={open} /> {title}
 				</button>
-				<span>{count}</span>
+				<span className={countBadge}>{count}</span>
 				<span className="flex-1" />
 				{action}
 			</div>
@@ -138,7 +138,7 @@ function Node(p: {
 	onBranchContext?: Props['onBranchContext'];
 }) {
 	const [open, setOpen] = useState(true);
-	const pad = { paddingLeft: 18 + p.depth * 14 };
+	const pad = { paddingLeft: 24 + p.depth * 16 };
 	if (!p.node.fullName) {
 		return (
 			<>
@@ -155,7 +155,10 @@ function Node(p: {
 	return (
 		<button
 			type="button"
-			className={cn(row, { 'bg-selection text-white': p.selected === key, 'hover:bg-row-hover': p.selected !== key })}
+			className={cn(row, {
+				'bg-selection text-fg-strong': p.selected === key,
+				'hover:bg-row-hover': p.selected !== key,
+			})}
 			style={pad}
 			onClick={() => p.onSelect(b)}
 			onDoubleClick={() => p.onActivate?.(b)}
@@ -165,9 +168,7 @@ function Node(p: {
 			}}
 			title={b.upstream ? `${b.name} → ${b.upstream}` : b.name}
 		>
-			{b.is_current ? (
-				<StarIcon className="flex-none text-[#e0a94a]" weight="fill" aria-label="Current branch" />
-			) : null}
+			{b.is_current ? <StarIcon className="flex-none text-warn" weight="fill" aria-label="Current branch" /> : null}
 			<span className={cn({ 'text-fg-strong': b.is_current })}>{p.node.label}</span>
 			<span className={rowBadge}>
 				{b.upstream_gone && <span className="text-muted">gone</span>}

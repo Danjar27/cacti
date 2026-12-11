@@ -15,9 +15,9 @@ type Props = { op: RepoOp; conflicts: number; tab: Tab; onShowConflicts: () => v
 /** Banner for an in-progress merge, rebase, cherry-pick or revert. */
 export default function OpBanner({ op, conflicts, tab, onShowConflicts }: Props) {
 	return (
-		<div className="flex items-center gap-2.5 border-b border-[#6b5420] bg-[#3d3220] px-3 py-1.5">
-			<span className="text-fg-strong">{OP_LABEL[op]} in progress</span>
-			<span className="text-muted">
+		<div className="mx-2 mb-2 flex items-center gap-2.5 rounded-xl bg-warn-tint py-2 pr-2 pl-4">
+			<span className="font-semibold text-warn">{OP_LABEL[op]} in progress</span>
+			<span className="text-fg">
 				{conflicts
 					? `${conflicts} conflicted ${conflicts === 1 ? 'file' : 'files'}: resolve them in your editor, then stage them in Changes.`
 					: 'Stage your fixes in Changes, then continue.'}

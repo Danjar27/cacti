@@ -5,7 +5,7 @@ export default function Splitter({ onResize }: { onResize: (dx: number) => void 
 	const last = useRef(0);
 	return (
 		<div
-			className="z-[2] -mx-0.5 w-1.25 flex-none cursor-col-resize hover:bg-accent/33"
+			className="mx-0.5 my-3 w-1 flex-none cursor-col-resize rounded-full hover:bg-accent/40"
 			onPointerDown={(e) => {
 				last.current = e.clientX;
 				(e.target as HTMLElement).setPointerCapture(e.pointerId);
