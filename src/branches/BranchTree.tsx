@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Branch } from '../bindings/Branch';
 import type { Worktree } from '../bindings/Worktree';
+import Caret from '../ui/Caret';
 import { buildTree, type TreeNode } from './buildTree';
 
 type Props = {
@@ -107,7 +108,7 @@ function Section({
 		<>
 			<div className="sec">
 				<button type="button" onClick={() => setOpen(!open)}>
-					{open ? '▾' : '▸'} {title}
+					<Caret open={open} /> {title}
 				</button>
 				<span>{count}</span>
 				<span className="spacer" />
@@ -134,7 +135,7 @@ function Node(p: {
 		return (
 			<>
 				<button type="button" className="item" style={pad} onClick={() => setOpen(!open)}>
-					<span className="muted">{open ? '▾' : '▸'}</span> {p.node.label}
+					<Caret open={open} /> {p.node.label}
 				</button>
 				{open &&
 					p.node.children.map((c) => <Node key={c.label + (c.fullName ?? '/')} {...p} node={c} depth={p.depth + 1} />)}
