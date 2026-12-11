@@ -1,0 +1,5 @@
+#!/bin/sh
+# cacti [path]: open Cacti on a project (default: current directory).
+# The path is made absolute because apps started by `open` run from /.
+dir=$(CDPATH= cd -- "${1:-.}" && pwd) || exit 1
+exec open -n -a Cacti --args "$dir"

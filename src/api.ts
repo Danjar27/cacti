@@ -31,6 +31,8 @@ export const getCommitDetails = (hash: string) => invoke<CommitDetails>("get_com
 export const getFileDiff = (hash: string, change: FileChange) =>
   invoke<FileDiff>("get_file_diff", { hash, change });
 export const getConsole = () => invoke<ConsoleEntry[]>("get_console");
+export const cliMissing = () => invoke<boolean>("cli_missing");
+export const installCli = () => invoke<null>("install_cli");
 export const startupPath = () => invoke<string | null>("startup_path");
 
 // Changes
