@@ -1,0 +1,226 @@
+use crate::git::{run_git, ConsoleLog, GitError};
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+use ts_rs::TS;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/bindings/")]
+pub enum FileStatus {
+    Added,
+    Modified,
+    Deleted,
+    Renamed,
+    Copied,
+    TypeChanged,
+    Untracked,
+    Conflicted,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../src/bindings/")]
+pub struct FileChange {
+    pub path: String,
+    pub old_path: Option<String>,
+    pub status: FileStatus,
+}
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export, export_to = "../../src/bindings/")]
+pub struct CommitDetails {
+    pub hash: String,
+    pub message: String,
+    pub author_name: String,
+    pub author_email: String,
+    pub committer_name: String,
+    #[ts(type = "number")]
+    pub timestamp: i64,
+    pub files: Vec<FileChange>,
+    pub contained_in: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export, export_to = "../../src/bindings/")]
+pub struct FileDiff {
+    pub path: String,
+    pub old_text: String,
+    pub new_text: String,
+    pub binary: bool,
+}
+
+pub fn status_from_letter(c: char) -> FileStatus {
+    match c {
+        'A' => FileStatus::Added,
+        'D' => FileStatus::Deleted,
+        'R' => FileStatus::Renamed,
+        'C' => FileStatus::Copied,
+        'T' => FileStatus::TypeChanged,
+        'U' => FileStatus::Conflicted,
+        _ => FileStatus::Modified,
+    }
+}
+
+/// Parses `--name-status -z` output.
+pub fn parse_name_status_z(raw: &str) -> Vec<FileChange> {
+    let mut toks = raw.split('\0').filter(|t| !t.is_empty());
+    let mut out = Vec::new();
+    while let Some(st) = toks.next() {
+        let status = status_from_letter(st.chars().next().unwrap_or('M'));
+        let Some(first) = toks.next() else { break };
+        if matches!(status, FileStatus::Renamed | FileStatus::Copied) {
+            let Some(second) = toks.next() else { break };
+            out.push(FileChange { path: second.into(), old_path: Some(first.into()), status });
+        } else {
+            out.push(FileChange { path: first.into(), old_path: None, status });
+        }
+    }
+    out
+}
+
+pub fn commit_details(repo: &Path, hash: &str, console: &ConsoleLog) -> Result<CommitDetails, GitError> {
+    let meta = run_git(repo, &["show", "-s", "--format=%an%x1f%ae%x1f%cn%x1f%at%x1f%B", hash], console)?;
+    let f: Vec<&str> = meta.stdout.splitn(5, '\x1f').collect();
+    let get = |i: usize| f.get(i).copied().unwrap_or("").to_string();
+    let files = run_git(
+        repo,
+        &["diff-tree", "-r", "-z", "-M", "--root", "--no-commit-id", "--name-status", "--diff-merges=first-parent", hash],
+        console,
+    )?;
+    let contained = run_git(repo, &["branch", "-a", "--contains", hash, "--format=%(refname:short)"], console)?;
+    Ok(CommitDetails {
+        hash: hash.into(),
+        message: get(4).trim_end().to_string(),
+        author_name: get(0),
+        author_email: get(1),
+        committer_name: get(2),
+        timestamp: get(3).parse().unwrap_or(0),
+        files: parse_name_status_z(&files.stdout),
+        contained_in: contained
+            .stdout
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.ends_with("/HEAD") && !l.starts_with('('))
+            .map(String::from)
+            .collect(),
+    })
+}
+
+/// Reads `git show <spec>`; a missing object yields empty text.
+pub fn read_blob(repo: &Path, spec: &str, console: &ConsoleLog) -> Result<String, GitError> {
+    match run_git(repo, &["show", spec], console) {
+        Ok(o) => Ok(o.stdout),
+        Err(GitError::Failed { .. }) => Ok(String::new()),
+        Err(e) => Err(e),
+    }
+}
+
+pub fn is_binary(s: &str) -> bool {
+    s.bytes().take(8000).any(|b| b == 0)
+}
+
+pub fn make_diff(path: &str, old_text: String, new_text: String) -> FileDiff {
+    if is_binary(&old_text) || is_binary(&new_text) {
+        return FileDiff { path: path.into(), old_text: String::new(), new_text: String::new(), binary: true };
+    }
+    FileDiff { path: path.into(), old_text, new_text, binary: false }
+}
+
+pub fn file_diff(repo: &Path, hash: &str, change: &FileChange, console: &ConsoleLog) -> Result<FileDiff, GitError> {
+    let old_path = change.old_path.as_deref().unwrap_or(&change.path);
+    let old = if change.status == FileStatus::Added {
+        String::new()
+    } else {
+        read_blob(repo, &format!("{hash}^:{old_path}"), console)?
+    };
+    let new = if change.status == FileStatus::Deleted {
+        String::new()
+    } else {
+        read_blob(repo, &format!("{hash}:{}", change.path), console)?
+    };
+    Ok(make_diff(&change.path, old, new))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::git::test_support::TempRepo;
+    use crate::git::ConsoleLog;
+
+    #[test]
+    fn details_message_and_files() {
+        let repo = TempRepo::new();
+        repo.commit("a.txt", "1", "first");
+        repo.commit("gone.txt", "x", "second");
+        repo.write("a.txt", b"2");
+        repo.write("dir/new file ü.txt", b"n");
+        std::fs::remove_file(repo.path().join("gone.txt")).unwrap();
+        let h = repo.commit("a.txt", "2", "Subject line\n\nBody line one\nBody line two");
+        let d = commit_details(repo.path(), &h, &ConsoleLog::default()).unwrap();
+        assert_eq!(d.message.trim_end(), "Subject line\n\nBody line one\nBody line two");
+        assert_eq!(d.author_name, "Test User");
+        let mut files: Vec<(String, FileStatus)> = d.files.iter().map(|f| (f.path.clone(), f.status.clone())).collect();
+        files.sort_by(|a, b| a.0.cmp(&b.0));
+        assert_eq!(
+            files,
+            vec![
+                ("a.txt".into(), FileStatus::Modified),
+                ("dir/new file ü.txt".into(), FileStatus::Added),
+                ("gone.txt".into(), FileStatus::Deleted),
+            ]
+        );
+        assert_eq!(d.contained_in, vec!["main"]);
+    }
+
+    #[test]
+    fn rename_detected() {
+        let repo = TempRepo::new();
+        repo.commit("old.txt", "same content here\nline2\nline3\n", "first");
+        repo.git(&["mv", "old.txt", "new.txt"]);
+        repo.git(&["commit", "-q", "-m", "rename"]);
+        let h = repo.git(&["rev-parse", "HEAD"]).trim().to_string();
+        let d = commit_details(repo.path(), &h, &ConsoleLog::default()).unwrap();
+        assert_eq!(d.files.len(), 1);
+        assert_eq!(d.files[0].status, FileStatus::Renamed);
+        assert_eq!(d.files[0].path, "new.txt");
+        assert_eq!(d.files[0].old_path.as_deref(), Some("old.txt"));
+    }
+
+    #[test]
+    fn root_commit_files() {
+        let repo = TempRepo::new();
+        repo.write("b.txt", b"b");
+        let h = repo.commit("a.txt", "a", "root");
+        let d = commit_details(repo.path(), &h, &ConsoleLog::default()).unwrap();
+        assert_eq!(d.files.len(), 2);
+        assert!(d.files.iter().all(|f| f.status == FileStatus::Added));
+    }
+
+    #[test]
+    fn file_diff_texts() {
+        let repo = TempRepo::new();
+        repo.commit("a.txt", "old\n", "first");
+        repo.write("b.txt", b"new file\n");
+        let h = repo.commit("a.txt", "new\n", "second");
+        let c = ConsoleLog::default();
+        let d = commit_details(repo.path(), &h, &c).unwrap();
+        let a = d.files.iter().find(|f| f.path == "a.txt").unwrap();
+        let fd = file_diff(repo.path(), &h, a, &c).unwrap();
+        assert_eq!((fd.old_text.as_str(), fd.new_text.as_str()), ("old\n", "new\n"));
+        let b = d.files.iter().find(|f| f.path == "b.txt").unwrap();
+        let fd = file_diff(repo.path(), &h, b, &c).unwrap();
+        assert_eq!((fd.old_text.as_str(), fd.new_text.as_str()), ("", "new file\n"));
+        assert!(!fd.binary);
+    }
+
+    #[test]
+    fn binary_file_flagged() {
+        let repo = TempRepo::new();
+        repo.write("bin.dat", &[0, 159, 146, 150]);
+        let h = repo.commit("a.txt", "a", "bin");
+        let c = ConsoleLog::default();
+        let d = commit_details(repo.path(), &h, &c).unwrap();
+        let f = d.files.iter().find(|f| f.path == "bin.dat").unwrap();
+        let fd = file_diff(repo.path(), &h, f, &c).unwrap();
+        assert!(fd.binary);
+        assert_eq!(fd.new_text, "");
+    }
+}

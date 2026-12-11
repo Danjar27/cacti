@@ -1,0 +1,63 @@
+import { invoke as tauriInvoke } from "@tauri-apps/api/core";
+import type { Action } from "./bindings/Action";
+import type { Branch } from "./bindings/Branch";
+import type { Commit } from "./bindings/Commit";
+import type { CommitDetails } from "./bindings/CommitDetails";
+import type { ConsoleEntry } from "./bindings/ConsoleEntry";
+import type { FileChange } from "./bindings/FileChange";
+import type { FileDiff } from "./bindings/FileDiff";
+import type { HeadInfo } from "./bindings/HeadInfo";
+import type { Hunk } from "./bindings/Hunk";
+import type { LogRow } from "./bindings/LogRow";
+import type { RebaseStep } from "./bindings/RebaseStep";
+import type { RepoInfo } from "./bindings/RepoInfo";
+import type { RepoOp } from "./bindings/RepoOp";
+import type { Stash } from "./bindings/Stash";
+import type { Status } from "./bindings/Status";
+import type { Worktree } from "./bindings/Worktree";
+
+/** Every backend call goes through the single `call` command (see commands.rs). */
+const invoke = <T>(cmd: string, args: Record<string, unknown> = {}) => tauriInvoke<T>("call", { cmd, args });
+
+export const openRepo = (path: string) => invoke<RepoInfo>("open_repo", { path });
+export const recentRepos = () => invoke<string[]>("recent_repos");
+export const getRepoInfo = () => invoke<RepoInfo>("get_repo_info");
+/** `branch`: only that branch's history; null for every branch. */
+export const getLog = (branch: string | null, skip: number, limit: number) => invoke<LogRow[]>("get_log", { branch, skip, limit });
+export const getRefs = () => invoke<Branch[]>("get_refs");
+export const getWorktrees = () => invoke<Worktree[]>("get_worktrees");
+export const getHead = () => invoke<HeadInfo>("get_head");
+export const getCommitDetails = (hash: string) => invoke<CommitDetails>("get_commit_details", { hash });
+export const getFileDiff = (hash: string, change: FileChange) =>
+  invoke<FileDiff>("get_file_diff", { hash, change });
+export const getConsole = () => invoke<ConsoleEntry[]>("get_console");
+export const startupPath = () => invoke<string | null>("startup_path");
+
+// Changes
+
+export const getStatus = () => invoke<Status>("get_status");
+export const getOp = () => invoke<RepoOp | null>("get_op");
+export const getUnpushed = () => invoke<Commit[]>("get_unpushed");
+export const getWorkingDiff = (path: string, oldPath: string | null, staged: boolean) =>
+  invoke<FileDiff>("get_working_diff", { path, oldPath, staged });
+export const getHunks = (path: string, staged: boolean) => invoke<Hunk[]>("get_hunks", { path, staged });
+export const stage = (paths: string[]) => invoke<null>("stage", { paths });
+export const unstage = (paths: string[]) => invoke<null>("unstage", { paths });
+export const stageHunk = (path: string, index: number, staged: boolean) =>
+  invoke<null>("stage_hunk", { path, index, staged });
+export const discard = (files: FileChange[]) => invoke<null>("discard", { files });
+export const commit = (message: string, amend: boolean) => invoke<null>("commit", { message, amend });
+export const getChangelists = () => invoke<unknown>("get_changelists");
+export const setChangelists = (data: unknown) => invoke<null>("set_changelists", { data });
+
+// Actions
+export const runAction = (action: Action) => invoke<null>("run_action", { action });
+
+// Stashes
+export const getStashes = () => invoke<Stash[]>("get_stashes");
+export const getStashFiles = (hash: string) => invoke<FileChange[]>("get_stash_files", { hash });
+export const getStashDiff = (hash: string, change: FileChange) => invoke<FileDiff>("get_stash_diff", { hash, change });
+
+// Interactive rebase
+export const rebasePlan = (from: string) => invoke<Commit[]>("rebase_plan", { from });
+export const rebaseStart = (from: string, steps: RebaseStep[]) => invoke<null>("rebase_start", { from, steps });export const rewordHead = (message: string) => invoke<null>("reword_head", { message });
