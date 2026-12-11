@@ -30,6 +30,8 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
             .skip(1)
             .find(|a| !a.starts_with('-'))
             .or_else(|| std::env::var("CACTI_OPEN").ok())),
+        "cli_missing" => ok(crate::cli::missing()),
+        "install_cli" => ok(crate::cli::install()?),
         "get_repo_info" => ok(state::repo_info(&repo()?, st)?),
         "get_log" => ok(state::get_log_rows(st, arg(args, "branch")?, arg(args, "skip")?, arg(args, "limit")?)?),
         "get_refs" => ok(refs::list_refs(&repo()?, c)?),
