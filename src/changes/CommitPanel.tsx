@@ -6,10 +6,10 @@ import RebaseDialog from '../branches/RebaseDialog';
 import { rewordCommit } from '../branches/reword';
 import { cn } from '../ui/cn';
 import { confirmDanger } from '../ui/Dialog';
-import { button, column, field, mono, scroll, sectionHeader, small } from '../ui/styles';
+import { button, column, count, field, list, mono, sectionHeader, small } from '../ui/styles';
 import { toast } from '../ui/Toast';
 
-const link = 'text-modified hover:underline';
+const link = 'font-medium text-accent hover:underline';
 
 type Props = { width: number; staged: number; unpushed: Commit[]; branch: string | null };
 
@@ -70,12 +70,12 @@ export default function CommitPanel({ width, staged, unpushed, branch }: Props) 
 
 	return (
 		<>
-			<div className={cn(column, 'pb-1.5')} style={{ width }}>
-				<label className="flex items-center gap-1.5 px-2.5 pt-2 pb-1">
+			<div className={column} style={{ width }}>
+				<label className="flex items-center gap-2 px-4 pt-3.5 pb-2 font-medium">
 					<input type="checkbox" checked={amend} onChange={(e) => onAmend(e.target.checked)} /> Amend last commit
 				</label>
 				<textarea
-					className={cn(mono, field, 'mx-2.5 my-1 h-35 flex-none resize-y select-text rounded-[5px] py-1.5')}
+					className={cn(field, mono, 'mx-3 h-35 flex-none resize-y select-text border-border bg-editor py-2.5')}
 					placeholder={nothingStaged && !amend ? 'Stage changes to commit' : 'Commit message'}
 					value={message}
 					onChange={(e) => setMessage(e.target.value)}
@@ -85,7 +85,7 @@ export default function CommitPanel({ width, staged, unpushed, branch }: Props) 
 						}
 					}}
 				/>
-				<div className="flex items-center gap-1.5 px-2.5 py-1">
+				<div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
 					<button
 						type="button"
 						className={button.primary}
@@ -106,16 +106,16 @@ export default function CommitPanel({ width, staged, unpushed, branch }: Props) 
 					</button>
 					<span className={cn(small, 'text-muted')}>{staged} staged</span>
 				</div>
-				<div className={sectionHeader}>
-					Unpushed <span>{unpushed.length}</span>
+				<div className={cn(sectionHeader, 'px-4')}>
+					Unpushed <span className={count}>{unpushed.length}</span>
 				</div>
-				<div className={scroll}>
+				<div className={list}>
 					{unpushed.map((c, i) => (
-						<div key={c.hash} className="border-b border-panel px-2.5 py-1">
-							<div className="overflow-hidden text-ellipsis whitespace-nowrap text-fg-strong" title={c.subject}>
+						<div key={c.hash} className="rounded-lg px-2 py-1.5 hover:bg-row-hover">
+							<div className="truncate text-fg-strong" title={c.subject}>
 								{c.subject}
 							</div>
-							<div className={cn(small, 'flex gap-2.5')}>
+							<div className="flex gap-3 text-sm">
 								<span className={cn(mono, 'text-muted')}>{c.hash.slice(0, 8)}</span>
 								{i === 0 && (
 									<button

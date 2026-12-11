@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as api from '../api';
 import { cn } from '../ui/cn';
-import { button, errorText, sectionHeader, small } from '../ui/styles';
+import { button, card, errorText, sectionHeader, small } from '../ui/styles';
 import { toast } from '../ui/Toast';
 
 type Props = { onOpen: (path: string) => void; onPick: () => void; error: string | null };
@@ -28,10 +28,10 @@ export default function OpenRepo({ onOpen, onPick, error }: Props) {
 			})
 			.catch((e) => toast(String(e), 'error'));
 	return (
-		<div className="flex h-full items-center justify-center">
-			<div className="flex w-105 flex-col items-start gap-2">
-				<img className="rounded-2xl" src="/logo.svg" alt="" width={72} height={72} />
-				<h1 className="mb-3 text-[28px] font-semibold text-fg-strong">Cacti</h1>
+		<div data-tauri-drag-region className="flex h-full overflow-auto p-6">
+			<div className={cn(card, 'm-auto flex h-fit w-110 flex-none flex-col items-start gap-2 p-6')}>
+				<img className="rounded-xl" src="/logo.svg" alt="" width={56} height={56} />
+				<h1 className="mb-2 text-2xl font-semibold text-fg-strong">Cacti</h1>
 				<button type="button" className={button.primary} onClick={onPick}>
 					Open repository…
 				</button>
@@ -39,13 +39,13 @@ export default function OpenRepo({ onOpen, onPick, error }: Props) {
 				{error && <p className={errorText}>{error}</p>}
 				{recent.length > 0 && (
 					<>
-						<div className={sectionHeader}>Recent</div>
+						<div className={cn(sectionHeader, 'px-0')}>Recent</div>
 						<ul className="w-full">
 							{recent.map((r) => (
 								<li key={r}>
 									<button
 										type="button"
-										className="flex w-full flex-col items-start rounded-[5px] px-2 py-1.5 text-left hover:bg-selection"
+										className="flex w-full flex-col items-start rounded-lg px-2 py-1.5 text-left hover:bg-row-hover"
 										onClick={() => onOpen(r)}
 										title={r}
 									>
@@ -59,7 +59,7 @@ export default function OpenRepo({ onOpen, onPick, error }: Props) {
 				)}
 				{cliMissing && (
 					<>
-						<div className={sectionHeader}>Terminal</div>
+						<div className={cn(sectionHeader, 'px-0')}>Terminal</div>
 						<button type="button" className={button.base} onClick={installCli}>
 							Add “cacti” command to PATH
 						</button>

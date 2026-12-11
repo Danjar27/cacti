@@ -16,23 +16,27 @@ const SIDE_LABEL: Record<Side, string> = {
 	conflicted: 'conflicted',
 };
 
-const LINE_CLASS: Record<string, string> = { '+': 'bg-[#2b3f2e] text-[#c8e6c3]', '-': 'bg-[#4a2b2e] text-[#f0c4c7]' };
-const segment = 'px-2 py-px text-[12px]';
+const LINE_CLASS: Record<string, string> = { '+': 'bg-added-tint text-added', '-': 'bg-danger-tint text-danger' };
+const segment = 'h-6.5 rounded-sm px-2.5 text-sm font-medium';
 
 function HunkList({ hunks, path, staged }: { hunks: Hunk[] | null; path: string; staged: boolean }) {
 	return (
 		<div className={cn(scroll, mono, 'select-text py-2')}>
 			{hunks?.length === 0 && <div className={empty}>No textual changes (mode change or binary file)</div>}
 			{hunks?.map((h, i) => (
-				<div key={h.header + i} className="mx-2.5 mb-3 overflow-hidden rounded-[5px] border border-border">
-					<div className="flex items-center justify-between bg-row-hover px-2 py-0.75 text-faint">
+				<div key={h.header + i} className="mx-3 mb-3 overflow-hidden rounded-lg border border-border">
+					<div className="flex items-center justify-between bg-panel py-1.5 pr-1.5 pl-3 text-muted">
 						<span>{h.header}</span>
-						<button type="button" className={button.base} onClick={() => attempt(() => api.stageHunk(path, i, staged))}>
+						<button
+							type="button"
+							className={cn(button.small, 'font-sans')}
+							onClick={() => attempt(() => api.stageHunk(path, i, staged))}
+						>
 							{staged ? 'Unstage hunk' : 'Stage hunk'}
 						</button>
 					</div>
 					{h.lines.map((l, j) => (
-						<div key={j} className={cn('min-h-4.25 whitespace-pre px-2', LINE_CLASS[l[0]])}>
+						<div key={j} className={cn('min-h-5 whitespace-pre px-3 leading-5', LINE_CLASS[l[0]])}>
 							{l || ' '}
 						</div>
 					))}
@@ -80,17 +84,17 @@ export default function WorkingDiff({ sel, version, status }: { sel: Sel; versio
 				<span className={cn(small, 'text-muted')}>{SIDE_LABEL[side]}</span>
 				<div className="flex-1" />
 				{hunkable && (
-					<div className="flex flex-none overflow-hidden rounded-sm border border-control">
+					<div className="flex flex-none gap-0.5 rounded-md bg-control p-0.5">
 						<button
 							type="button"
-							className={cn(segment, { 'bg-active text-white': mode === 'hunks' })}
+							className={cn(segment, { 'bg-active text-fg-strong': mode === 'hunks', 'text-subtle': mode !== 'hunks' })}
 							onClick={() => setMode('hunks')}
 						>
 							Hunks
 						</button>
 						<button
 							type="button"
-							className={cn(segment, { 'bg-active text-white': mode === 'split' })}
+							className={cn(segment, { 'bg-active text-fg-strong': mode === 'split', 'text-subtle': mode !== 'split' })}
 							onClick={() => setMode('split')}
 						>
 							Side-by-side

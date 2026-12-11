@@ -2,8 +2,8 @@ import type { GraphRow } from '../bindings/GraphRow';
 
 export type GraphPath = { d: string; color: number };
 
-export const LANE_COLORS = ['#7a6cf2', '#e0a94a', '#4fb3a9', '#d0699b', '#6c9bd2', '#9bbf5a', '#d08770', '#b48ead'];
-export const ROW_HEIGHT = 22;
+export const LANE_COLORS = ['#6eadfe', '#f1b33f', '#50cd90', '#e884b4', '#b4a5ff', '#5fc7bc', '#f09a6e', '#c3d16f'];
+export const ROW_HEIGHT = 28;
 export const LANE_WIDTH = 14;
 
 export const laneX = (lane: number, w: number) => lane * w + w / 2;

@@ -99,7 +99,7 @@ export default function BranchesTab({ version, onOpenRepo }: { version: number; 
 				/>
 			</div>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(160, Math.min(600, w + dx)))} />
-			<div className={cn(column, 'flex-1')}>
+			<div className={cn(column, '@container min-w-90 flex-1 bg-editor')}>
 				<div className={toolbar}>
 					<input
 						className={cn(field, 'flex-1')}
@@ -109,10 +109,10 @@ export default function BranchesTab({ version, onOpenRepo }: { version: number; 
 					/>
 					<label
 						className={cn(
-							'ml-2 inline-flex h-6.5 items-center gap-1 whitespace-nowrap rounded-sm border pr-1 pl-2 text-[12px]',
+							'inline-flex h-8.5 items-center gap-1 whitespace-nowrap rounded-lg border bg-control pr-1.5 pl-3 font-medium',
 							{
-								'border-accent': logBranch,
-								'border-border text-muted': !logBranch,
+								'border-transparent text-fg-strong': logBranch,
+								'border-transparent text-muted': !logBranch,
 							},
 						)}
 						title="Show only one branch's commits (double-click a branch to isolate it)"

@@ -3,35 +3,39 @@ import type { FileStatus } from '../bindings/FileStatus';
 import { cn } from './cn';
 
 const btn =
-	'inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-sm border border-control px-2.5 py-0.5 leading-5 text-fg-strong enabled:hover:bg-border';
+	'inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border-strong px-3.5 font-medium text-fg-strong enabled:hover:bg-active';
 
 export const button = {
 	base: btn,
-	primary: cn(btn, 'border-accent bg-accent text-white enabled:hover:bg-accent-hover'),
-	danger: cn(btn, 'border-[#7a3a3f] text-[#f0a0a6]'),
-	icon: cn(btn, 'border-transparent px-1.5'),
+	primary: cn(btn, 'border-transparent bg-accent-tint text-accent enabled:hover:bg-selection'),
+	danger: cn(btn, 'text-danger enabled:hover:bg-danger-tint'),
+	icon: cn(btn, 'w-8 border-transparent px-0 text-subtle enabled:hover:text-fg-strong'),
+	small: cn(btn, 'h-6.5 px-2.5 text-sm'),
 };
 
-export const field = 'min-w-0 rounded-sm border border-control bg-bg px-2 py-0.75 outline-none focus:border-accent';
-export const row = 'flex min-h-5.5 w-full items-center gap-1.5 whitespace-nowrap px-2.5 py-0.5 text-left';
-export const rowBadge = 'ml-auto flex items-center gap-1 text-[11px] text-faint';
-export const sectionHeader =
-	'flex items-center gap-1.5 px-2.5 pt-2.5 pb-1 text-[10px] uppercase tracking-[0.07em] text-muted';
+export const field =
+	'h-8.5 min-w-0 rounded-lg border border-transparent bg-control px-3 outline-none focus:border-accent';
+export const row = 'flex min-h-7 w-full items-center gap-2 whitespace-nowrap rounded-sm px-2 text-left';
+export const rowBadge = 'ml-auto flex items-center gap-1.5 text-xs text-muted';
+export const count = 'rounded-full bg-control px-1.5 text-xs font-medium text-subtle';
+export const sectionHeader = 'flex items-center gap-2 px-2 pt-4 pb-1.5 text-sm font-semibold text-subtle';
 export const sectionAction =
-	'flex items-center rounded-[3px] px-1 text-[12px] normal-case tracking-normal text-modified hover:bg-border';
-export const toolbar = 'flex items-center gap-1.5 border-b border-border px-2 py-1.5';
-export const panelHead = 'flex items-center gap-2.5 border-b border-border bg-panel px-2.5 py-1';
-export const columns = 'flex min-h-0 min-w-0 flex-1';
-export const column = 'flex min-h-0 min-w-0 flex-col border-r border-border last:border-r-0';
+	'flex h-6 items-center rounded-full px-2 text-sm font-medium text-accent hover:bg-accent-tint';
+export const toolbar = 'flex items-center gap-2 p-2';
+export const panelHead = 'flex items-center gap-2.5 px-4 py-2';
+export const columns = 'flex min-h-0 min-w-0 flex-1 px-2';
+export const card = 'overflow-hidden rounded-xl border border-border bg-panel';
+export const column = cn(card, 'flex min-h-0 min-w-0 flex-col');
 export const scroll = 'min-h-0 flex-1 overflow-auto';
-export const empty = 'p-5 text-center text-muted';
+export const list = cn(scroll, 'px-2 pb-2');
+export const empty = 'p-6 text-center text-muted';
 export const errorText = 'mt-2.5 text-danger';
-export const mono = 'font-mono text-[12px]';
-export const small = 'text-[11px]';
-export const overlay = 'fixed inset-0 z-40 flex items-center justify-center bg-[#0008]';
+export const mono = 'font-mono text-sm';
+export const small = 'text-xs';
+export const overlay = 'fixed inset-0 z-40 flex items-center justify-center bg-black/60';
 export const dialog =
-	'flex w-110 max-w-[92vw] flex-col gap-2.5 rounded-lg border border-control bg-panel p-4 shadow-[0_16px_50px_#000c]';
-export const dialogTitle = 'text-[14px] font-semibold text-fg-strong';
+	'flex w-110 max-w-[92vw] flex-col gap-3 rounded-xl border border-border-strong bg-panel p-5 shadow-popover';
+export const dialogTitle = 'text-lg font-semibold text-fg-strong';
 export const dialogButtons = 'mt-1 flex justify-end gap-2';
 
 export const fileStatus: Record<FileStatus, string> = {

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import * as api from '../api';
 import type { ConsoleEntry } from '../bindings/ConsoleEntry';
 import { cn } from '../ui/cn';
-import { button, mono, panelHead, small } from '../ui/styles';
+import { button, card, mono, panelHead, small } from '../ui/styles';
 
 export default function ConsoleDrawer({ version, onClose }: { version: number; onClose: () => void }) {
 	const [entries, setEntries] = useState<ConsoleEntry[]>([]);
@@ -15,20 +15,20 @@ export default function ConsoleDrawer({ version, onClose }: { version: number; o
 		return () => clearInterval(t);
 	}, [version]);
 	return (
-		<section className="flex h-55 flex-col border-t border-border bg-bg">
+		<section className={cn(card, 'mx-2 mt-2 flex h-55 flex-none flex-col bg-editor')}>
 			<div className={panelHead}>
 				<span className="text-fg-strong">Console</span>
 				<span className={cn(small, 'text-muted')}>{entries.length} commands</span>
 				<div className="flex-1" />
 				<button type="button" className={button.icon} onClick={onClose} aria-label="Close console">
-					<XIcon size={14} aria-hidden="true" />
+					<XIcon size={16} aria-hidden="true" />
 				</button>
 			</div>
-			<div className={cn(mono, 'flex-1 select-text overflow-auto py-1')}>
+			<div className={cn(mono, 'flex-1 select-text overflow-auto px-2 pb-2')}>
 				{entries.map((e, i) => (
 					<div
 						key={i}
-						className="flex flex-wrap gap-x-3 px-2.5 py-px hover:bg-row-hover"
+						className="flex flex-wrap gap-x-3 rounded-sm px-2 py-0.5 hover:bg-row-hover"
 						onClick={() => setOpen(open === i ? null : i)}
 					>
 						<span className="text-muted">{new Date(e.started_at_ms).toLocaleTimeString()}</span>

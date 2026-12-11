@@ -4,6 +4,8 @@ import {
 	ArrowsClockwiseIcon,
 	ArrowUpIcon,
 	GitBranchIcon,
+	GitDiffIcon,
+	StackIcon,
 } from '@phosphor-icons/react';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useCallback, useEffect, useState } from 'react';
@@ -17,10 +19,11 @@ import ChangesTab from './changes/ChangesTab';
 import ConsoleDrawer from './console/ConsoleDrawer';
 import OpBanner from './repo/OpBanner';
 import OpenRepo from './repo/OpenRepo';
+import StatusBar from './repo/StatusBar';
 import StashesTab from './stashes/StashesTab';
 import { cn } from './ui/cn';
 import { DialogHost } from './ui/Dialog';
-import { button, small } from './ui/styles';
+import { button, count } from './ui/styles';
 import { ToastHost } from './ui/Toast';
 
 export type Tab = 'branches' | 'stashes' | 'changes';
@@ -123,47 +126,39 @@ export default function App() {
 	}
 
 	const branchLabel = repo.head.branch ?? repo.head.short_hash ?? 'HEAD';
-	const tabBtn = (id: Tab, label: string, n?: number) => (
+	const tabBtn = (id: Tab, label: string, Icon: typeof GitBranchIcon, n?: number) => (
 		<button
 			type="button"
-			className={cn('rounded-[5px] px-3 py-0.75', {
-				'bg-active text-white': tab === id,
-				'text-subtle enabled:hover:bg-border': tab !== id,
+			className={cn('flex h-8.5 items-center gap-2 rounded-lg px-3.5 font-medium', {
+				'bg-control text-fg-strong': tab === id,
+				'text-subtle hover:bg-row-hover hover:text-fg-strong': tab !== id,
 			})}
 			onClick={() => setTab(id)}
 		>
+			<Icon size={15} aria-hidden="true" />
 			{label}
-			{n ? (
-				<span className={cn('ml-1.25 text-[10px]', { 'text-on-selection': tab === id, 'text-faint': tab !== id })}>
-					{n}
-				</span>
-			) : null}
+			{n ? <span className={cn(count, { 'bg-accent-tint text-accent': tab === id })}>{n}</span> : null}
 		</button>
 	);
 	return (
-		<div className="flex h-full flex-col">
-			<header className="flex items-center gap-2 border-b border-border bg-panel px-2.5 py-1.5">
+		<div className="flex h-full flex-col gap-0">
+			{/* Left padding clears the macOS traffic lights of the overlay title bar. */}
+			<header data-tauri-drag-region className="flex h-14 flex-none items-center gap-1.5 pr-3 pl-22">
 				<button
 					type="button"
-					className="rounded-sm px-1 py-0.5 font-semibold text-fg-strong hover:bg-border"
+					className="h-8.5 rounded-lg px-3 text-lg font-semibold text-fg-strong hover:bg-row-hover"
 					onClick={pickRepo}
 					title="Open another repository (⌘O)"
 				>
 					{repo.name}
 				</button>
-				<span
-					className="flex items-center gap-1 whitespace-nowrap rounded-xl border border-control bg-bg px-2.5 py-px text-fg-strong"
-					title={repo.head.branch ? 'Current branch' : 'Detached HEAD'}
-				>
-					<GitBranchIcon aria-hidden="true" /> {branchLabel}
-				</span>
-				<nav className="ml-3.5 flex gap-0.5">
-					{tabBtn('branches', 'Branches')}
-					{tabBtn('stashes', 'Stashes', counts.stashes)}
-					{tabBtn('changes', 'Changes', counts.changes)}
+				<nav className="ml-2 flex gap-1">
+					{tabBtn('branches', 'Branches', GitBranchIcon)}
+					{tabBtn('stashes', 'Stashes', StackIcon, counts.stashes)}
+					{tabBtn('changes', 'Changes', GitDiffIcon, counts.changes)}
 				</nav>
-				<div className="flex-1" />
-				{busy && <span className={cn(small, 'text-muted')}>{busy}…</span>}
+				<div data-tauri-drag-region className="h-full flex-1" />
+				{busy && <span className="mr-1 text-sm text-muted">{busy}…</span>}
 				<button
 					type="button"
 					className={button.base}
@@ -179,7 +174,7 @@ export default function App() {
 					onClick={() => remote('Pulling', { type: 'Pull' }, 'Pulled')}
 				>
 					<ArrowDownIcon aria-hidden="true" /> Pull
-					{current?.behind ? <span className="text-warn">{current.behind}</span> : null}
+					{current?.behind ? <span className={cn(count, 'bg-warn-tint text-warn')}>{current.behind}</span> : null}
 				</button>
 				<button
 					type="button"
@@ -188,10 +183,10 @@ export default function App() {
 					onClick={() => remote('Pushing', { type: 'Push', force: false }, 'Pushed')}
 				>
 					<ArrowUpIcon aria-hidden="true" /> Push
-					{current?.ahead ? <span className="text-added">{current.ahead}</span> : null}
+					{current?.ahead ? <span className={cn(count, 'bg-added-tint text-added')}>{current.ahead}</span> : null}
 				</button>
 				<button type="button" className={button.icon} onClick={notifyChanged} title="Refresh" aria-label="Refresh">
-					<ArrowClockwiseIcon size={14} aria-hidden="true" />
+					<ArrowClockwiseIcon size={16} aria-hidden="true" />
 				</button>
 			</header>
 			{op && <OpBanner op={op} conflicts={counts.conflicts} tab={tab} onShowConflicts={() => setTab('changes')} />}
@@ -201,18 +196,14 @@ export default function App() {
 				{tab === 'changes' && <ChangesTab version={version} />}
 			</main>
 			{consoleOpen && <ConsoleDrawer version={version} onClose={() => setConsoleOpen(false)} />}
-			<footer className={cn(small, 'flex items-center gap-3 border-t border-border bg-panel px-2.5 py-0.5')}>
-				<button
-					type="button"
-					className={cn('rounded-[3px] px-1.5 py-px hover:bg-border hover:text-fg-strong', {
-						'bg-border text-fg-strong': consoleOpen,
-					})}
-					onClick={() => setConsoleOpen((o) => !o)}
-				>
-					Console
-				</button>
-				<span className="text-muted">{repo.root}</span>
-			</footer>
+			<StatusBar
+				root={repo.root}
+				branch={branchLabel}
+				detached={!repo.head.branch}
+				changes={counts.changes}
+				consoleOpen={consoleOpen}
+				onToggleConsole={() => setConsoleOpen((o) => !o)}
+			/>
 			<DialogHost />
 			<ToastHost />
 		</div>

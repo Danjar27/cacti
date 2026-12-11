@@ -4,7 +4,7 @@ import type { CommitDetails as Details } from '../bindings/CommitDetails';
 import type { FileChange } from '../bindings/FileChange';
 import { cn } from '../ui/cn';
 import FileTree from '../ui/FileTree';
-import { empty, errorText, mono, scroll, sectionHeader } from '../ui/styles';
+import { empty, errorText, list, mono, scroll, sectionHeader } from '../ui/styles';
 import { formatDate } from './LogTable';
 
 export default function CommitDetails({
@@ -41,15 +41,15 @@ export default function CommitDetails({
 	}
 	return (
 		<>
-			<div className={cn(scroll, 'border-b border-border')}>
+			<div className={cn(list, 'border-b border-border')}>
 				<div className={sectionHeader}>
 					{d.files.length} {d.files.length === 1 ? 'file' : 'files'}
 				</div>
 				<FileTree files={d.files} onSelect={onOpenFile} />
 			</div>
-			<div className={cn(scroll, 'select-text px-3 py-2.5')}>
-				<pre className={cn(mono, 'mb-3 whitespace-pre-wrap text-fg-strong')}>{d.message}</pre>
-				<div className="flex flex-col gap-0.5 text-[12px]">
+			<div className={cn(scroll, 'select-text p-4')}>
+				<pre className="mb-3 whitespace-pre-wrap font-sans font-medium text-fg-strong">{d.message}</pre>
+				<div className="flex flex-col gap-1 text-sm">
 					<div>
 						<span className={mono}>{d.hash.slice(0, 8)}</span> {d.author_name}{' '}
 						<span className="text-muted">&lt;{d.author_email}&gt;</span>

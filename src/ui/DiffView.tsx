@@ -8,16 +8,21 @@ import { empty, errorText } from './styles';
 
 const theme = EditorView.theme(
 	{
-		'&': { backgroundColor: 'var(--color-bg)', color: 'var(--color-fg)', fontSize: '12px', height: '100%' },
-		'.cm-content': { fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace' },
-		'.cm-gutters': { backgroundColor: 'var(--color-bg)', color: '#5a5d63', border: 'none' },
-		'.cm-changedLine': { backgroundColor: '#2c3a52 !important' },
-		'.cm-deletedChunk': { backgroundColor: '#4a2b2e' },
-		'&.cm-merge-a .cm-changedLine': { backgroundColor: '#4a2b2e !important' },
-		'&.cm-merge-b .cm-changedLine': { backgroundColor: '#2b3f2e !important' },
+		'&': {
+			backgroundColor: 'var(--color-editor)',
+			color: 'var(--color-fg)',
+			fontSize: 'var(--text-sm)',
+			height: '100%',
+		},
+		'.cm-content': { fontFamily: 'var(--font-mono)' },
+		'.cm-gutters': { backgroundColor: 'var(--color-editor)', color: 'var(--color-dim)', border: 'none' },
+		'.cm-changedLine': { backgroundColor: 'var(--color-accent-tint) !important' },
+		'.cm-deletedChunk': { backgroundColor: 'var(--color-danger-tint)' },
+		'&.cm-merge-a .cm-changedLine': { backgroundColor: 'var(--color-danger-tint) !important' },
+		'&.cm-merge-b .cm-changedLine': { backgroundColor: 'var(--color-added-tint) !important' },
 		'.cm-changedText': { backgroundImage: 'none !important' },
-		'&.cm-merge-a .cm-changedText': { backgroundColor: '#7a3a3f88' },
-		'&.cm-merge-b .cm-changedText': { backgroundColor: '#3f6b3a88' },
+		'&.cm-merge-a .cm-changedText': { backgroundColor: '#f2767c40' },
+		'&.cm-merge-b .cm-changedText': { backgroundColor: '#50cd9040' },
 	},
 	{ dark: true },
 );

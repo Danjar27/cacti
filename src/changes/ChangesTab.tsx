@@ -14,10 +14,11 @@ import {
 	button,
 	column,
 	columns,
+	count,
 	empty,
 	fileStatus,
+	list,
 	row as rowClass,
-	scroll,
 	sectionAction,
 	sectionHeader,
 	small,
@@ -32,7 +33,7 @@ export type Side = 'staged' | 'unstaged' | 'untracked' | 'conflicted';
 export type Sel = { file: FileChange; side: Side };
 const EMPTY: Status = { staged: [], unstaged: [], untracked: [], conflicted: [] };
 const POLL_MS = 3000;
-const subsection = 'px-3.5 pt-1 pb-px text-[10px] uppercase tracking-[0.06em] text-dim';
+const subsection = 'px-2 pt-1.5 pb-0.5 text-xs font-medium text-dim';
 
 export default function ChangesTab({ version }: { version: number }) {
 	const [status, setStatus] = useState<Status>(EMPTY);
@@ -162,12 +163,12 @@ export default function ChangesTab({ version }: { version: number }) {
 
 	const groups = groupChanges(status, lists);
 
-	const row = (f: FileChange, side: Side, indent = 18) => {
+	const row = (f: FileChange, side: Side, indent = 8) => {
 		const isSel = sel?.file.path === f.path && sel.side === side;
 		return (
 			<div
 				key={side + f.path}
-				className={cn(rowClass, { 'bg-selection text-white': isSel, 'hover:bg-row-hover': !isSel })}
+				className={cn(rowClass, { 'bg-selection text-fg-strong': isSel, 'hover:bg-row-hover': !isSel })}
 				style={{ paddingLeft: indent }}
 				onClick={() => setSel({ file: f, side })}
 				onContextMenu={(e) => {
@@ -202,11 +203,11 @@ export default function ChangesTab({ version }: { version: number }) {
 			<div className={column} style={{ width: leftW }}>
 				<div className={toolbar}>
 					<button type="button" className={button.icon} title="Refresh" aria-label="Refresh" onClick={load}>
-						<ArrowClockwiseIcon size={14} aria-hidden="true" />
+						<ArrowClockwiseIcon size={16} aria-hidden="true" />
 					</button>
 					<button
 						type="button"
-						className={button.base}
+						className={button.small}
 						disabled={total === 0}
 						onClick={() => rollback([...status.staged, ...status.unstaged, ...status.untracked])}
 						title="Discard every change"
@@ -215,7 +216,7 @@ export default function ChangesTab({ version }: { version: number }) {
 					</button>
 					<button
 						type="button"
-						className={button.base}
+						className={button.small}
 						disabled={status.staged.length + status.unstaged.length + status.untracked.length === 0}
 						onClick={stash}
 					>
@@ -234,15 +235,15 @@ export default function ChangesTab({ version }: { version: number }) {
 							}
 						}}
 					>
-						<PlusIcon size={14} aria-hidden="true" />
+						<PlusIcon size={16} aria-hidden="true" />
 					</button>
 				</div>
-				<div className={scroll}>
+				<div className={list}>
 					{total === 0 && <div className={empty}>No local changes</div>}
 					{status.conflicted.length > 0 && (
 						<>
 							<div className={cn(sectionHeader, 'text-danger')}>
-								Conflicts <span>{status.conflicted.length}</span>
+								Conflicts <span className={cn(count, 'bg-danger-tint text-danger')}>{status.conflicted.length}</span>
 							</div>
 							{status.conflicted.map((f) => row(f, 'conflicted'))}
 						</>
@@ -256,7 +257,7 @@ export default function ChangesTab({ version }: { version: number }) {
 						return (
 							<div key={g.name}>
 								<div className={sectionHeader}>
-									{g.name} <span>{n}</span>
+									{g.name} <span className={count}>{n}</span>
 									<span className="flex-1" />
 									{n > 0 && (
 										<button
@@ -281,16 +282,16 @@ export default function ChangesTab({ version }: { version: number }) {
 									)}
 								</div>
 								{g.staged.length > 0 && <div className={subsection}>Staged</div>}
-								{g.staged.map((f) => row(f, 'staged', 22))}
+								{g.staged.map((f) => row(f, 'staged', 12))}
 								{g.unstaged.length > 0 && <div className={subsection}>Unstaged</div>}
-								{g.unstaged.map((f) => row(f, 'unstaged', 22))}
+								{g.unstaged.map((f) => row(f, 'unstaged', 12))}
 							</div>
 						);
 					})}
 					{status.untracked.length > 0 && (
 						<>
 							<div className={sectionHeader}>
-								Unversioned files <span>{status.untracked.length}</span>
+								Unversioned files <span className={count}>{status.untracked.length}</span>
 								<span className="flex-1" />
 								<button
 									type="button"
@@ -306,7 +307,7 @@ export default function ChangesTab({ version }: { version: number }) {
 				</div>
 			</div>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(200, Math.min(600, w + dx)))} />
-			<div className={cn(column, 'flex-1')}>
+			<div className={cn(column, 'min-w-80 flex-1 bg-editor')}>
 				{sel ? (
 					<WorkingDiff sel={sel} version={version} status={status} />
 				) : (

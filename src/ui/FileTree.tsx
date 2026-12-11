@@ -44,14 +44,14 @@ function Node(p: {
 }) {
 	const [open, setOpen] = useState(true);
 	const { node, depth } = p;
-	const pad = { paddingLeft: 10 + depth * 14 };
+	const pad = { paddingLeft: 8 + depth * 16 };
 	if (node.fullName) {
 		const f = p.byPath.get(node.fullName)!;
 		return (
 			<button
 				type="button"
 				className={cn(row, {
-					'bg-selection text-white': p.selected === f.path,
+					'bg-selection text-fg-strong': p.selected === f.path,
 					'hover:bg-row-hover': p.selected !== f.path,
 				})}
 				style={pad}
