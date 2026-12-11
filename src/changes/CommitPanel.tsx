@@ -62,7 +62,7 @@ export default function CommitPanel({ staged, branch }: Props) {
 				<input type="checkbox" checked={amend} onChange={(e) => onAmend(e.target.checked)} /> Amend last commit
 			</label>
 			<textarea
-				className={cn(field, mono, 'mx-3 h-24 flex-none resize-y select-text border-border bg-editor py-2.5')}
+				className={cn(field, mono, 'mx-3 h-24 flex-none resize-none select-text border-border bg-editor py-2.5')}
 				placeholder={nothingStaged && !amend ? 'Stage changes to commit' : 'Commit message'}
 				value={message}
 				onChange={(e) => setMessage(e.target.value)}

@@ -20,6 +20,7 @@ import type { Worktree } from './bindings/Worktree';
 /** Every backend call goes through the single `call` command (see commands.rs). */
 const invoke = <T>(cmd: string, args: Record<string, unknown> = {}) => tauriInvoke<T>('call', { cmd, args });
 
+export const newWindow = () => invoke<null>('new_window');
 export const openRepo = (path: string) => invoke<RepoInfo>('open_repo', { path });
 export const recentRepos = () => invoke<string[]>('recent_repos');
 export const forgetRecent = (path: string) => invoke<string[]>('forget_recent', { path });
