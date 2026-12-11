@@ -1,5 +1,10 @@
-import { CaretRightIcon, GitBranchIcon, TerminalWindowIcon } from '@phosphor-icons/react';
+import { ArrowCircleUpIcon, CaretRightIcon, GitBranchIcon, TerminalWindowIcon } from '@phosphor-icons/react';
+import { relaunch } from '@tauri-apps/plugin-process';
+import { check, type Update } from '@tauri-apps/plugin-updater';
+import { useEffect, useState } from 'react';
 import { cn } from '../ui/cn';
+import { ask } from '../ui/Dialog';
+import { toast } from '../ui/Toast';
 
 type Props = {
 	root: string;
@@ -50,6 +55,62 @@ export default function StatusBar({ root, branch, detached, changes, consoleOpen
 			>
 				<TerminalWindowIcon size={14} aria-hidden="true" /> Console
 			</button>
+			<UpdateButton />
 		</footer>
+	);
+}
+
+/** Checks for a new release on launch and on click; installs it and restarts when confirmed. */
+function UpdateButton() {
+	const [update, setUpdate] = useState<Update | null>(null);
+	const [busy, setBusy] = useState(false);
+	useEffect(() => {
+		// ponytail: silent check on launch only; a click reports errors. Poll if the app stays open for days.
+		check().then(setUpdate, () => {});
+	}, []);
+
+	async function run() {
+		setBusy(true);
+		try {
+			const next = update ?? (await check());
+			setUpdate(next);
+			if (!next) {
+				toast('Cacti is up to date');
+				return;
+			}
+			const ok = await ask({
+				title: `Update to v${next.version}?`,
+				message: `You have v${next.currentVersion}. Cacti restarts once the update is installed.`,
+				ok: 'Update',
+			});
+			if (ok) {
+				await next.downloadAndInstall();
+				await relaunch();
+			}
+		} catch (e) {
+			toast(`Update failed: ${e}`, 'error');
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	const label = update ? `Update to v${update.version}` : 'Check for updates';
+	return (
+		<button
+			type="button"
+			className={cn(
+				'flex size-6.5 items-center justify-center rounded-full bg-control text-fg-strong hover:bg-active',
+				{
+					'bg-accent-tint text-accent hover:bg-selection': !!update,
+					'animate-pulse': busy,
+				},
+			)}
+			onClick={run}
+			disabled={busy}
+			title={label}
+			aria-label={label}
+		>
+			<ArrowCircleUpIcon size={16} aria-hidden="true" />
+		</button>
 	);
 }

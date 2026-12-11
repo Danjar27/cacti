@@ -19,11 +19,12 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Stamp version
+      # Updater bundles need the signing key, so only CI turns them on; local builds skip them.
+      - name: Stamp version and enable updater bundles
         run: |
           conf=src-tauri/tauri.conf.json
           v=$(jq -r .version "$conf" | cut -d. -f1-2).${{ github.run_number }}
-          jq --arg v "$v" '.version = $v' "$conf" > conf.tmp && mv conf.tmp "$conf"
+          jq --arg v "$v" '.version = $v | .bundle.createUpdaterArtifacts = true' "$conf" > conf.tmp && mv conf.tmp "$conf"
       - uses: oven-sh/setup-bun@v2
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -36,6 +37,8 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: v__VERSION__
           releaseName: Cacti v__VERSION__
