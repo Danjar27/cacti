@@ -21,6 +21,8 @@ export const count = 'rounded-full bg-control px-1.5 text-xs font-medium text-su
 export const sectionHeader = 'flex items-center gap-2 px-2 pt-4 pb-1.5 text-sm font-semibold text-subtle';
 export const sectionAction =
 	'flex h-6 items-center rounded-full px-2 text-sm font-medium text-accent hover:bg-accent-tint';
+/** Icon-only section actions stay gray; the accent is for text actions. */
+export const sectionIcon = cn(sectionAction, 'text-muted hover:bg-active hover:text-fg-strong');
 export const toolbar = 'flex items-center gap-2 p-2';
 export const panelHead = 'flex items-center gap-2.5 px-4 py-2';
 export const columns = 'flex min-h-0 min-w-0 flex-1 px-2';
