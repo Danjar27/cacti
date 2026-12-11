@@ -59,6 +59,14 @@ textarea {
 .muted {
 	color: var(--muted);
 }
+.file-icon {
+	flex: none;
+}
+.caret {
+	flex: none;
+	vertical-align: -2px;
+	color: var(--muted);
+}
 .strong {
 	color: var(--text-strong);
 }

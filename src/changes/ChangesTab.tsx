@@ -6,6 +6,7 @@ import type { FileChange } from '../bindings/FileChange';
 import type { Status } from '../bindings/Status';
 import ContextMenu, { type MenuItem, type MenuState } from '../ui/ContextMenu';
 import { ask, confirmDanger } from '../ui/Dialog';
+import FileIcon from '../ui/FileIcon';
 import Splitter from '../ui/Splitter';
 import { toast } from '../ui/Toast';
 import CommitPanel from './CommitPanel';
@@ -169,6 +170,7 @@ export default function ChangesTab({ version }: { version: number }) {
 						title={side === 'staged' ? 'Unstage' : 'Stage'}
 					/>
 				)}
+				<FileIcon path={f.path} />
 				<span className={`st-${f.status}`}>{f.path.split('/').pop()}</span>
 				<span className="muted small path-dir">
 					{f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : ''}

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { FileChange } from '../bindings/FileChange';
 import { buildTree, compactTree, type TreeNode } from '../branches/buildTree';
+import Caret from './Caret';
+import FileIcon from './FileIcon';
 
 type Props = {
 	files: FileChange[];
@@ -55,6 +57,7 @@ function Node(p: {
 				title={f.old_path ? `${f.old_path} → ${f.path}` : f.path}
 			>
 				{p.prefix?.(f)}
+				<FileIcon path={f.path} />
 				<span className={`st-${f.status}`}>{node.label}</span>
 				{f.old_path && <span className="muted small">← {f.old_path.split('/').pop()}</span>}
 			</button>
@@ -64,7 +67,7 @@ function Node(p: {
 	return (
 		<>
 			<button type="button" className="item" style={pad} onClick={() => setOpen(!open)}>
-				<span className="muted">{open ? '▾' : '▸'}</span> {node.label}
+				<Caret open={open} /> {node.label}
 				<span className="muted small">
 					{count} {count === 1 ? 'file' : 'files'}
 				</span>
