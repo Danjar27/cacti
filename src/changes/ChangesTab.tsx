@@ -21,6 +21,7 @@ import {
 	row as rowClass,
 	sectionAction,
 	sectionHeader,
+	sectionIcon,
 	small,
 	toolbar,
 } from '../ui/styles';
@@ -272,7 +273,7 @@ export default function ChangesTab({ version }: { version: number }) {
 									{custom && n === 0 && (
 										<button
 											type="button"
-											className={sectionAction}
+											className={sectionIcon}
 											title="Delete changelist"
 											aria-label="Delete changelist"
 											onClick={() => saveLists({ lists: lists.lists.filter((l) => l.name !== g.name) })}

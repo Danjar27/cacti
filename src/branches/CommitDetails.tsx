@@ -1,25 +1,25 @@
+import { XIcon } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import * as api from '../api';
 import type { CommitDetails as Details } from '../bindings/CommitDetails';
 import type { FileChange } from '../bindings/FileChange';
 import { cn } from '../ui/cn';
 import FileTree from '../ui/FileTree';
-import { empty, errorText, list, mono, scroll, sectionHeader } from '../ui/styles';
+import { empty, errorText, list, mono, scroll, sectionHeader, sectionIcon } from '../ui/styles';
 import { formatDate } from './LogTable';
 
 export default function CommitDetails({
 	hash,
 	onOpenFile,
+	onClose,
 }: {
-	hash: string | null;
+	hash: string;
 	onOpenFile: (f: FileChange) => void;
+	onClose: () => void;
 }) {
 	const [d, setD] = useState<Details | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	useEffect(() => {
-		if (!hash) {
-			return setD(null);
-		}
 		let live = true;
 		api.getCommitDetails(hash).then(
 			(x) => live && (setD(x), setError(null)),
@@ -30,9 +30,6 @@ export default function CommitDetails({
 		};
 	}, [hash]);
 
-	if (!hash) {
-		return <div className={empty}>Select a commit</div>;
-	}
 	if (error) {
 		return <div className={cn(empty, errorText)}>{error}</div>;
 	}
@@ -44,6 +41,10 @@ export default function CommitDetails({
 			<div className={cn(list, 'border-b border-border')}>
 				<div className={sectionHeader}>
 					{d.files.length} {d.files.length === 1 ? 'file' : 'files'}
+					<span className="flex-1" />
+					<button type="button" className={sectionIcon} title="Close" aria-label="Close" onClick={onClose}>
+						<XIcon aria-hidden="true" />
+					</button>
 				</div>
 				<FileTree files={d.files} onSelect={onOpenFile} />
 			</div>

@@ -8,12 +8,13 @@ import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
 import DiffOverlay from '../ui/DiffOverlay';
 import Splitter from '../ui/Splitter';
-import { column, columns, field, sectionAction, toolbar } from '../ui/styles';
+import { column, columns, field, sectionIcon, toolbar } from '../ui/styles';
 import BranchTree from './BranchTree';
 import CommitDetails from './CommitDetails';
 import LogTable from './LogTable';
 import { defaultLogBranch } from './logBranch';
 import { branchMenu, commitMenu, newBranch, newWorktree, worktreeMenu } from './menus';
+import { loadPins, savePins, togglePin } from './pins';
 import RebaseDialog from './RebaseDialog';
 
 export default function BranchesTab({ version, onOpenRepo }: { version: number; onOpenRepo: (path: string) => void }) {
@@ -32,6 +33,13 @@ export default function BranchesTab({ version, onOpenRepo }: { version: number; 
 	const [rebaseFrom, setRebaseFrom] = useState<string | null>(null);
 	const [leftW, setLeftW] = useState(260);
 	const [rightW, setRightW] = useState(380);
+	const [pins, setPins] = useState<string[]>([]);
+
+	useEffect(() => {
+		if (root) {
+			setPins(loadPins(root));
+		}
+	}, [root]);
 
 	useEffect(() => {
 		api
@@ -66,6 +74,14 @@ export default function BranchesTab({ version, onOpenRepo }: { version: number; 
 	const logKey = useMemo(() => `${head}|${refs.map((r) => r.kind + r.name + r.target).join(',')}`, [refs, head]);
 	const current = refs.find((r) => r.is_current);
 	const at = (e: React.MouseEvent) => ({ x: e.clientX, y: e.clientY });
+	const pinItem = (b: Branch) => ({
+		label: pins.includes(b.kind + b.name) ? 'Unpin branch' : 'Pin branch',
+		onClick: () => {
+			const next = togglePin(pins, b.kind + b.name);
+			setPins(next);
+			savePins(root, next);
+		},
+	});
 
 	return (
 		<div className={columns}>
@@ -75,18 +91,22 @@ export default function BranchesTab({ version, onOpenRepo }: { version: number; 
 					root={root}
 					worktrees={worktrees}
 					selected={selectedRef}
+					pins={pins}
 					onSelect={(b) => {
 						setSelectedRef(b.kind + b.name);
 						setJumpTo(null);
 						queueMicrotask(() => setJumpTo(b.target));
 					}}
 					onActivate={(b) => setLogBranch(b.name)}
-					onBranchContext={(b, e) => setMenu({ ...at(e), items: branchMenu(b, current, root, setLogBranch) })}
+					onBranchContext={(b, e) => {
+						const items = branchMenu(b, current, root, setLogBranch);
+						setMenu({ ...at(e), items: b.kind === 'Tag' ? items : [pinItem(b), ...items] });
+					}}
 					onWorktreeContext={(w, e) => setMenu({ ...at(e), items: worktreeMenu(w, onOpenRepo) })}
 					sectionAction={(s) => (
 						<button
 							type="button"
-							className={sectionAction}
+							className={sectionIcon}
 							title={s === 'Local' ? 'New branch from HEAD' : 'New worktree'}
 							aria-label={s === 'Local' ? 'New branch from HEAD' : 'New worktree'}
 							onClick={() =>
@@ -155,10 +175,14 @@ export default function BranchesTab({ version, onOpenRepo }: { version: number; 
 					/>
 				)}
 			</div>
-			<Splitter onResize={(dx) => setRightW((w) => Math.max(240, Math.min(800, w - dx)))} />
-			<div className={column} style={{ width: rightW }}>
-				<CommitDetails hash={selected} onOpenFile={setDiffFile} />
-			</div>
+			{selected && (
+				<>
+					<Splitter onResize={(dx) => setRightW((w) => Math.max(240, Math.min(800, w - dx)))} />
+					<div className={column} style={{ width: rightW }}>
+						<CommitDetails hash={selected} onOpenFile={setDiffFile} onClose={() => setSelected(null)} />
+					</div>
+				</>
+			)}
 			{diffFile && selected && (
 				<DiffOverlay
 					title={diffFile.old_path ? `${diffFile.old_path} → ${diffFile.path}` : diffFile.path}

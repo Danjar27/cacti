@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, StarIcon } from '@phosphor-icons/react';
+import { ArrowDownIcon, ArrowUpIcon, PushPinIcon, StarIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import type { Branch } from '../bindings/Branch';
 import type { Worktree } from '../bindings/Worktree';
@@ -13,6 +13,8 @@ type Props = {
 	root: string;
 	worktrees: Worktree[];
 	selected: string | null;
+	/** Keys of the branches listed first in their section. */
+	pins: string[];
 	onSelect: (b: Branch) => void;
 	/** Double-click: isolate this branch in the log. */
 	onActivate?: (b: Branch) => void;
@@ -26,6 +28,7 @@ export default function BranchTree({
 	root,
 	worktrees,
 	selected,
+	pins,
 	onSelect,
 	onActivate,
 	onBranchContext,
@@ -40,6 +43,13 @@ export default function BranchTree({
 
 	const section = (title: 'Local' | 'Remote' | 'Tags', kind: Branch['kind']) => {
 		const list = of(kind);
+		const names = list.map((b) => b.name);
+		// Pinned branches sit above the folders, under their full names.
+		const pinned = names.filter((n) => pins.includes(kind + n));
+		const nodes = [
+			...pinned.map((n): TreeNode => ({ label: n, fullName: n, children: [] })),
+			...buildTree(names.filter((n) => !pinned.includes(n))),
+		];
 		return (
 			<Section
 				title={title}
@@ -47,13 +57,13 @@ export default function BranchTree({
 				action={title === 'Local' ? sectionAction?.('Local') : undefined}
 				defaultOpen={title !== 'Tags'}
 			>
-				{buildTree(list.map((b) => b.name)).map((n) => (
+				{nodes.map((n) => (
 					<Node
 						key={n.label + (n.fullName ?? '/')}
 						node={n}
 						depth={0}
 						kind={kind}
-						{...{ byName, selected, onSelect, onActivate, onBranchContext }}
+						{...{ byName, selected, pins, onSelect, onActivate, onBranchContext }}
 					/>
 				))}
 			</Section>
@@ -133,6 +143,7 @@ function Node(p: {
 	kind: Branch['kind'];
 	byName: Map<string, Branch>;
 	selected: string | null;
+	pins: string[];
 	onSelect: Props['onSelect'];
 	onActivate?: Props['onActivate'];
 	onBranchContext?: Props['onBranchContext'];
@@ -170,6 +181,7 @@ function Node(p: {
 		>
 			{b.is_current ? <StarIcon className="flex-none text-warn" weight="fill" aria-label="Current branch" /> : null}
 			<span className={cn({ 'text-fg-strong': b.is_current })}>{p.node.label}</span>
+			{p.pins.includes(key) && <PushPinIcon className="flex-none text-muted" aria-label="Pinned" />}
 			<span className={rowBadge}>
 				{b.upstream_gone && <span className="text-muted">gone</span>}
 				{b.ahead > 0 && (
