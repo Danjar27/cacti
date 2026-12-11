@@ -8,6 +8,7 @@ import { cn } from '../ui/cn';
 import { ask } from '../ui/Dialog';
 import { sectionHeader } from '../ui/styles';
 import { toast } from '../ui/Toast';
+import ForgetButton from './ForgetButton';
 
 type Props = { root: string; name: string; onOpen: (path: string) => void; onPick: () => void };
 
@@ -45,7 +46,14 @@ export default function ProjectMenu({ root, name, onOpen, onPick }: Props) {
 	};
 
 	const project = (path: string) => (
-		<button type="button" key={path} className={item} onClick={() => onOpen(path)} title={path} {...closes}>
+		<button
+			type="button"
+			key={path}
+			className={cn(item, 'pr-10')}
+			onClick={() => onOpen(path)}
+			title={path}
+			{...closes}
+		>
 			<Avatar path={path} />
 			<span className="min-w-0">
 				<span className="block truncate text-fg-strong">{path.split('/').pop()}</span>
@@ -91,7 +99,12 @@ export default function ProjectMenu({ root, name, onOpen, onPick }: Props) {
 				{others.length > 0 && (
 					<>
 						<div className={cn(sectionHeader, 'mt-1 border-t border-border-strong px-2.5 pt-2.5')}>Recent projects</div>
-						{others.map(project)}
+						{others.map((path) => (
+							<div key={path} className="group relative">
+								{project(path)}
+								<ForgetButton path={path} onForgotten={setRecent} />
+							</div>
+						))}
 					</>
 				)}
 			</div>

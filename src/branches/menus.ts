@@ -54,12 +54,7 @@ export async function newWorktree(root: string, branch: string | null, start?: s
 	);
 }
 
-export function branchMenu(
-	b: Branch,
-	current: Branch | undefined,
-	root: string,
-	isolation: { on: boolean; toggle: () => void },
-): MenuItem[] {
+export function branchMenu(b: Branch, current: Branch | undefined, root: string): MenuItem[] {
 	const cur = current?.name ?? 'HEAD';
 	if (b.kind === 'Tag') {
 		return [
@@ -74,8 +69,6 @@ export function branchMenu(
 	}
 	const remote = b.kind === 'RemoteBranch';
 	const items: MenuItem[] = [
-		{ label: isolation.on ? 'Show all branches in log' : 'Show only this branch in log', onClick: isolation.toggle },
-		'sep',
 		{
 			label: 'Checkout',
 			disabled: b.is_current,

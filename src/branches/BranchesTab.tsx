@@ -15,8 +15,11 @@ import LogTable from './LogTable';
 import { branchMenu, commitMenu, newBranch, newWorktree, worktreeMenu } from './menus';
 import { loadPins, savePins, togglePin } from './pins';
 import RebaseDialog from './RebaseDialog';
+import SyncActions, { type Sync } from './SyncActions';
 
-export default function BranchesTab({ version, onOpenRepo }: { version: number; onOpenRepo: (path: string) => void }) {
+type Props = { version: number; onOpenRepo: (path: string) => void; syncing: boolean; onSync: Sync };
+
+export default function BranchesTab({ version, onOpenRepo, syncing, onSync }: Props) {
 	const [refs, setRefs] = useState<Branch[]>([]);
 	const [worktrees, setWorktrees] = useState<Worktree[]>([]);
 	const [root, setRoot] = useState('');
@@ -108,11 +111,16 @@ export default function BranchesTab({ version, onOpenRepo }: { version: number; 
 					isolated={logBranch}
 					onActivate={(b) => toggleIsolation(b.name)}
 					onBranchContext={(b, e) => {
-						const items = branchMenu(b, current, root, {
-							on: logBranch === b.name,
-							toggle: () => toggleIsolation(b.name),
-						});
-						setMenu({ ...at(e), items: b.kind === 'Tag' ? items : [pinItem(b), ...items] });
+						const items = branchMenu(b, current, root);
+						setMenu(
+							b.kind === 'Tag'
+								? { ...at(e), items }
+								: {
+										...at(e),
+										header: <SyncActions branch={b} busy={syncing} onSync={onSync} />,
+										items: [pinItem(b), ...items],
+									},
+						);
 					}}
 					onWorktreeContext={(w, e) => setMenu({ ...at(e), items: worktreeMenu(w, onOpenRepo) })}
 					sectionAction={(s) => (
@@ -139,6 +147,21 @@ export default function BranchesTab({ version, onOpenRepo }: { version: number; 
 						value={filter}
 						onChange={(e) => setFilter(e.target.value)}
 					/>
+					<select
+						className={cn(field, 'max-w-48', { 'text-muted': !logBranch, 'text-accent': logBranch })}
+						aria-label="Branch shown in the log"
+						value={logBranch ?? ''}
+						onChange={(e) => setLogBranch(e.target.value || null)}
+					>
+						<option value="">All branches</option>
+						{refs
+							.filter((r) => r.kind !== 'Tag')
+							.map((r) => (
+								<option key={r.kind + r.name} value={r.name}>
+									{r.name}
+								</option>
+							))}
+					</select>
 				</div>
 				<LogTable
 					version={logKey}

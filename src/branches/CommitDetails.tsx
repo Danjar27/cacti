@@ -1,5 +1,5 @@
 import { GitBranchIcon, XIcon } from '@phosphor-icons/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as api from '../api';
 import type { CommitDetails as Details } from '../bindings/CommitDetails';
 import type { FileChange } from '../bindings/FileChange';
@@ -52,9 +52,9 @@ export default function CommitDetails({
 			</div>
 			<div className={cn(scroll, 'select-text p-4')}>
 				<h2 className="break-words text-lg font-semibold text-fg-strong">{subject}</h2>
-				{body && <p className="mt-2 whitespace-pre-wrap break-words text-subtle">{body}</p>}
+				{body && <Body key={d.hash} text={body} />}
 				{/* No field titles: weight, color and spacing tell the data apart. */}
-				<div className="mt-4 border-t border-border pt-4">
+				<div className="mt-6">
 					<div className="font-medium text-fg-strong">{d.author_name}</div>
 					<div className="break-all text-sm text-muted">{d.author_email}</div>
 					<div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-subtle">
@@ -71,27 +71,86 @@ export default function CommitDetails({
 	);
 }
 
+const toggle = 'flex-none font-medium text-accent hover:underline';
+
+/** The commit message, four lines until expanded. */
+function Body({ text }: { text: string }) {
+	const ref = useRef<HTMLParagraphElement>(null);
+	const [all, setAll] = useState(false);
+	const [clipped, setClipped] = useState(false);
+	// Resizing the panel rewraps the text, so measure again whenever the box changes.
+	useLayoutEffect(() => {
+		const el = ref.current;
+		if (!el) {
+			return;
+		}
+		const size = new ResizeObserver(() => !all && setClipped(el.scrollHeight > el.clientHeight));
+		size.observe(el);
+		return () => size.disconnect();
+	}, [all]);
+	return (
+		<div className="mt-2">
+			<p ref={ref} className={cn('whitespace-pre-wrap break-words text-subtle', { 'line-clamp-4': !all })}>
+				{text}
+			</p>
+			{clipped && (
+				<button type="button" className={cn(toggle, 'text-sm text-fg-strong')} onClick={() => setAll(!all)}>
+					{all ? 'Show less' : '… show more'}
+				</button>
+			)}
+		</div>
+	);
+}
+
 const SHOWN_BRANCHES = 3;
 
 /** The branches containing the commit, on one row until expanded; main's can number in the hundreds. */
 function Branches({ names }: { names: string[] }) {
+	const ref = useRef<HTMLDivElement>(null);
 	const [all, setAll] = useState(false);
-	const hidden = names.length - SHOWN_BRANCHES;
+	const [fit, setFit] = useState({ width: 0, count: SHOWN_BRANCHES });
+	// Start over at every new width, then drop pills until the full names fit.
+	useLayoutEffect(() => {
+		const el = ref.current;
+		if (!el) {
+			return;
+		}
+		const size = new ResizeObserver(() => {
+			const width = el.clientWidth;
+			setFit((f) => (f.width === width ? f : { width, count: SHOWN_BRANCHES }));
+		});
+		size.observe(el);
+		return () => size.disconnect();
+	}, []);
+	useLayoutEffect(() => {
+		const el = ref.current;
+		if (!el) {
+			return;
+		}
+		if (!all && fit.count > 1 && el.scrollWidth > el.clientWidth) {
+			setFit({ ...fit, count: fit.count - 1 });
+		}
+	}, [all, fit]);
+	const shown = all ? names : names.slice(0, fit.count);
+	// A lone name wider than the panel breaks onto more lines rather than being cut.
+	const wraps = all || shown.length === 1;
+	const hidden = names.length - fit.count;
 	return (
-		<div className={cn('mt-4 flex items-center gap-1.5 text-sm', { 'flex-wrap': all })}>
-			{(all ? names : names.slice(0, SHOWN_BRANCHES)).map((n) => (
-				// Long names shrink and truncate, so the row never wraps.
-				<span key={n} className="flex min-w-0 items-center gap-1 rounded-full bg-control px-2 text-subtle" title={n}>
+		<div ref={ref} className={cn('mt-4 flex items-center gap-1.5 text-sm', { 'flex-wrap': all })}>
+			{shown.map((n) => (
+				<span
+					key={n}
+					className={cn('flex items-center gap-1 rounded-full bg-control px-2 text-subtle', {
+						'min-w-0 break-all': wraps,
+						'flex-none whitespace-nowrap': !wraps,
+					})}
+				>
 					<GitBranchIcon className="flex-none text-muted" aria-label="Branch" />
-					<span className="truncate">{n}</span>
+					{n}
 				</span>
 			))}
 			{hidden > 0 && (
-				<button
-					type="button"
-					className="flex-none font-medium text-accent hover:underline"
-					onClick={() => setAll(!all)}
-				>
+				<button type="button" className={cn(toggle, 'whitespace-nowrap')} onClick={() => setAll(!all)}>
 					{all ? 'Show less' : `+${hidden} ${hidden === 1 ? 'branch' : 'branches'}`}
 				</button>
 			)}

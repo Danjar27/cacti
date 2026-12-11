@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { type ReactNode, useEffect } from 'react';
 
 export type MenuItem = { label: string; onClick: () => void; disabled?: boolean } | 'sep';
-export type MenuState = { x: number; y: number; items: MenuItem[] } | null;
+/** `header` sits above the items; a click in it closes the menu like any other click. */
+export type MenuState = { x: number; y: number; items: MenuItem[]; header?: ReactNode } | null;
 
 export default function ContextMenu({ menu, onClose }: { menu: MenuState; onClose: () => void }) {
 	useEffect(() => {
@@ -22,12 +23,13 @@ export default function ContextMenu({ menu, onClose }: { menu: MenuState; onClos
 	if (!menu) {
 		return null;
 	}
-	const top = Math.min(menu.y, window.innerHeight - menu.items.length * 30 - 16);
+	const top = Math.min(menu.y, window.innerHeight - menu.items.length * 30 - (menu.header ? 48 : 0) - 16);
 	return (
 		<div
 			className="fixed z-50 min-w-55 rounded-xl border border-border-strong bg-control p-1.5 shadow-popover"
 			style={{ left: Math.min(menu.x, window.innerWidth - 240), top: Math.max(4, top) }}
 		>
+			{menu.header}
 			{menu.items.map((it, i) =>
 				it === 'sep' ? (
 					<hr key={i} className="mx-2 my-1 border-border-strong" />
