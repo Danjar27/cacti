@@ -1,7 +1,4 @@
-# Builds the latest commit on main and publishes it as a GitHub release. Run it by hand
-# from the Actions tab. Version: major.minor from src-tauri/tauri.conf.json, patch = run number.
-# Only Danjar27 can run it, and the signing key lives in the `release` environment,
-# which only main can use.
+# Builds the latest commit on main and publishes it as a GitHub release.
 name: Release
 
 on:
@@ -16,7 +13,6 @@ concurrency:
 
 jobs:
   macos:
-    if: github.triggering_actor == 'Danjar27' && github.ref == 'refs/heads/main'
     environment: release
     runs-on: macos-latest
     steps:
