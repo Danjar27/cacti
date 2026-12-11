@@ -1,0 +1,36 @@
+# Builds the macOS app and attaches it to a draft GitHub release.
+# Trigger: push a `v*` tag matching `version` in src-tauri/tauri.conf.json,
+# or run it by hand from the Actions tab.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: bun install --frozen-lockfile
+      # ponytail: macOS only, since bin/cacti uses `open`. Add a matrix if Windows/Linux builds are wanted.
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: Cacti v__VERSION__
+          releaseBody: See the commits since the previous release.
+          releaseDraft: true
+          args: --target universal-apple-darwin
