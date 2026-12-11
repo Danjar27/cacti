@@ -1,11 +1,13 @@
 // Lane indexes are bounded by the number of concurrent branches, far below u16::MAX.
 #![allow(clippy::cast_possible_truncation)]
 
-use crate::git::log::Commit;
+use crate::git::log::{Commit, RefKind};
 use serde::Serialize;
 use ts_rs::TS;
 
 pub const PALETTE_SIZE: u16 = 8;
+/// Reserved for main/master and everything below it.
+const TRUNK_COLOR: u16 = 0;
 
 /// A line from this row toward the next row (or, in `merges_in`, into this row's node).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -28,17 +30,24 @@ pub struct GraphRow {
     pub edges: Vec<Edge>,
 }
 
-/// Lane occupancy carried across pages: each slot holds the hash it expects next and its color.
+/// The color of a line and the branch it was named after, if any label has been seen on it.
+#[derive(Debug, Clone)]
+struct Line {
+    color: u16,
+    branch: Option<String>,
+}
+
+/// Lane occupancy carried across pages: each slot holds the hash it expects next and its line.
 #[derive(Debug, Default, Clone)]
 pub struct LaneState {
-    lanes: Vec<Option<(String, u16)>>,
-    next_color: u16,
+    lanes: Vec<Option<(String, Line)>>,
+    colors_used: u16,
 }
 
 impl LaneState {
     fn alloc_color(&mut self) -> u16 {
-        let c = self.next_color;
-        self.next_color = (self.next_color + 1) % PALETTE_SIZE;
+        let c = 1 + self.colors_used % (PALETTE_SIZE - 1);
+        self.colors_used = self.colors_used.wrapping_add(1);
         c
     }
 
@@ -49,6 +58,53 @@ impl LaneState {
             self.lanes.push(None);
             self.lanes.len() - 1
         }
+    }
+}
+
+/// Branch names labelling `commit`, with the remote prefix dropped: `origin/x` is `x`.
+fn branch_names(commit: &Commit) -> Vec<&str> {
+    commit
+        .refs
+        .iter()
+        .filter_map(|r| match r.kind {
+            RefKind::LocalBranch => Some(r.name.as_str()),
+            RefKind::RemoteBranch => r.name.split_once('/').map(|(_, branch)| branch),
+            RefKind::Head | RefKind::Tag => None,
+        })
+        .collect()
+}
+
+/// The line this commit is drawn in, given the one that led to it from above.
+/// Git doesn't record a commit's branch, so this is inferred from the labels.
+fn line_for(st: &mut LaneState, commit: &Commit, above: Option<Line>) -> Line {
+    let names = branch_names(commit);
+    // ponytail: trunk is matched by name; read origin/HEAD if repos use another default branch
+    let trunk = names.iter().find(|n| matches!(**n, "main" | "master"));
+    if let Some(name) = trunk {
+        return Line {
+            color: TRUNK_COLOR,
+            branch: Some((*name).into()),
+        };
+    }
+    let first = names.first().map(|n| (*n).to_string());
+    match above {
+        Some(line) if line.color == TRUNK_COLOR => line,
+        Some(Line {
+            color,
+            branch: None,
+        }) => Line {
+            color,
+            branch: first,
+        },
+        Some(line)
+            if first.is_none() || names.iter().any(|n| line.branch.as_deref() == Some(n)) =>
+        {
+            line
+        }
+        _ => Line {
+            color: st.alloc_color(),
+            branch: first,
+        },
     }
 }
 
@@ -66,18 +122,21 @@ fn layout_one(st: &mut LaneState, commit: &Commit) -> GraphRow {
         .map(|(i, _)| i)
         .collect();
 
-    let (lane, color) = if let Some(&i) = waiting.first() {
-        (i, st.lanes[i].as_ref().unwrap().1)
-    } else {
-        let i = st.free_slot();
-        (i, st.alloc_color())
-    };
+    let lane = waiting.first().copied().unwrap_or_else(|| st.free_slot());
+    // Shared history belongs to the trunk even when a side branch reached it first.
+    let waiting_lines = || waiting.iter().filter_map(|&i| st.lanes[i].as_ref());
+    let above = waiting_lines()
+        .find(|(_, l)| l.color == TRUNK_COLOR)
+        .or_else(|| waiting_lines().next())
+        .map(|(_, l)| l.clone());
+    let line = line_for(st, commit, above);
+    let color = line.color;
 
     let merges_in: Vec<Edge> = waiting
         .iter()
         .skip(1)
         .map(|&j| {
-            let col = st.lanes[j].as_ref().unwrap().1;
+            let col = st.lanes[j].as_ref().unwrap().1.color;
             st.lanes[j] = None;
             Edge {
                 from_lane: j as u16,
@@ -87,7 +146,7 @@ fn layout_one(st: &mut LaneState, commit: &Commit) -> GraphRow {
         })
         .collect();
 
-    st.lanes[lane] = commit.parents.first().map(|p| (p.clone(), color));
+    st.lanes[lane] = commit.parents.first().map(|p| (p.clone(), line));
 
     let mut edges = Vec::new();
     let mut fresh = Vec::new();
@@ -100,12 +159,15 @@ fn layout_one(st: &mut LaneState, commit: &Commit) -> GraphRow {
             k
         } else {
             let k = st.free_slot();
-            let col = st.alloc_color();
-            st.lanes[k] = Some((p.clone(), col));
+            let line = Line {
+                color: st.alloc_color(),
+                branch: None,
+            };
+            st.lanes[k] = Some((p.clone(), line));
             fresh.push(k);
             k
         };
-        let col = st.lanes[k].as_ref().unwrap().1;
+        let col = st.lanes[k].as_ref().unwrap().1.color;
         edges.push(Edge {
             from_lane: lane as u16,
             to_lane: k as u16,
@@ -113,13 +175,13 @@ fn layout_one(st: &mut LaneState, commit: &Commit) -> GraphRow {
         });
     }
     for (j, s) in st.lanes.iter().enumerate() {
-        if let Some((_, col)) = s
+        if let Some((_, line)) = s
             && !fresh.contains(&j)
         {
             edges.push(Edge {
                 from_lane: j as u16,
                 to_lane: j as u16,
-                color: *col,
+                color: line.color,
             });
         }
     }
@@ -140,6 +202,7 @@ fn layout_one(st: &mut LaneState, commit: &Commit) -> GraphRow {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::git::log::RefLabel;
 
     fn c(hash: &str, parents: &[&str]) -> Commit {
         Commit {
@@ -230,5 +293,68 @@ mod tests {
         let rows = layout(&mut LaneState::default(), &commits);
         assert!(rows.iter().all(|r| r.color < 8));
         assert_eq!(rows[8].lane, 8);
+    }
+
+    fn labelled(hash: &str, parents: &[&str], kind: RefKind, name: &str) -> Commit {
+        let mut commit = c(hash, parents);
+        commit.refs.push(RefLabel {
+            name: name.into(),
+            kind,
+        });
+        commit
+    }
+
+    fn colors(commits: &[Commit]) -> Vec<u16> {
+        layout(&mut LaneState::default(), commits)
+            .iter()
+            .map(|r| r.color)
+            .collect()
+    }
+
+    #[test]
+    fn commits_ahead_of_main_get_their_own_color() {
+        let got = colors(&[
+            labelled("F", &["M"], RefKind::LocalBranch, "feature/x"),
+            labelled("M", &["A"], RefKind::RemoteBranch, "origin/main"),
+            c("A", &[]),
+        ]);
+        assert_ne!(got[0], got[1]);
+        assert_eq!(got[1], got[2]);
+    }
+
+    #[test]
+    fn stacked_branches_differ_but_a_lagging_remote_does_not() {
+        let got = colors(&[
+            labelled("D", &["C"], RefKind::LocalBranch, "two"),
+            labelled("C", &["B"], RefKind::RemoteBranch, "origin/two"),
+            labelled("B", &["A"], RefKind::LocalBranch, "one"),
+            c("A", &[]),
+        ]);
+        assert_eq!(got[0], got[1]);
+        assert_ne!(got[1], got[2]);
+        assert_eq!(got[2], got[3]);
+    }
+
+    #[test]
+    fn branches_below_main_stay_main_colored() {
+        let got = colors(&[
+            labelled("M", &["A"], RefKind::LocalBranch, "main"),
+            labelled("A", &[], RefKind::LocalBranch, "stale"),
+        ]);
+        assert_eq!(got[0], got[1]);
+    }
+
+    #[test]
+    fn shared_history_takes_main_color_over_a_side_lane() {
+        let rows = layout(
+            &mut LaneState::default(),
+            &[
+                labelled("F", &["B"], RefKind::LocalBranch, "feature"),
+                labelled("M", &["B"], RefKind::LocalBranch, "main"),
+                c("B", &[]),
+            ],
+        );
+        assert_ne!(rows[0].color, rows[1].color);
+        assert_eq!(rows[2].color, rows[1].color);
     }
 }
