@@ -1,0 +1,43 @@
+# Builds the macOS app and publishes it as a GitHub release on every push to main.
+# Version: major.minor from src-tauri/tauri.conf.json, patch = workflow run number.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stamp version
+        run: |
+          conf=src-tauri/tauri.conf.json
+          v=$(jq -r .version "$conf" | cut -d. -f1-2).${{ github.run_number }}
+          jq --arg v "$v" '.version = $v' "$conf" > conf.tmp && mv conf.tmp "$conf"
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: bun install --frozen-lockfile
+      # ponytail: macOS only, since bin/cacti uses `open`. Add a matrix if Windows/Linux builds are wanted.
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: Cacti v__VERSION__
+          releaseBody: ${{ github.event.head_commit.message }}
+          args: --target universal-apple-darwin
