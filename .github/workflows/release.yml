@@ -1,21 +1,29 @@
-# Builds the macOS app and attaches it to a draft GitHub release.
-# Trigger: push a `v*` tag matching `version` in src-tauri/tauri.conf.json,
-# or run it by hand from the Actions tab.
+# Builds the macOS app and publishes it as a GitHub release on every push to main.
+# Version: major.minor from src-tauri/tauri.conf.json, patch = workflow run number.
 name: Release
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   macos:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Stamp version
+        run: |
+          conf=src-tauri/tauri.conf.json
+          v=$(jq -r .version "$conf" | cut -d. -f1-2).${{ github.run_number }}
+          jq --arg v "$v" '.version = $v' "$conf" > conf.tmp && mv conf.tmp "$conf"
       - uses: oven-sh/setup-bun@v2
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -31,6 +39,5 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: Cacti v__VERSION__
-          releaseBody: See the commits since the previous release.
-          releaseDraft: true
+          releaseBody: ${{ github.event.head_commit.message }}
           args: --target universal-apple-darwin
