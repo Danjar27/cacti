@@ -1,4 +1,4 @@
-use crate::git::{run_git, ConsoleLog, GitError};
+use crate::git::{ConsoleLog, GitError, run_git};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use ts_rs::TS;
@@ -68,24 +68,65 @@ pub fn parse_name_status_z(raw: &str) -> Vec<FileChange> {
         let Some(first) = toks.next() else { break };
         if matches!(status, FileStatus::Renamed | FileStatus::Copied) {
             let Some(second) = toks.next() else { break };
-            out.push(FileChange { path: second.into(), old_path: Some(first.into()), status });
+            out.push(FileChange {
+                path: second.into(),
+                old_path: Some(first.into()),
+                status,
+            });
         } else {
-            out.push(FileChange { path: first.into(), old_path: None, status });
+            out.push(FileChange {
+                path: first.into(),
+                old_path: None,
+                status,
+            });
         }
     }
     out
 }
 
-pub fn commit_details(repo: &Path, hash: &str, console: &ConsoleLog) -> Result<CommitDetails, GitError> {
-    let meta = run_git(repo, &["show", "-s", "--format=%an%x1f%ae%x1f%cn%x1f%at%x1f%B", hash], console)?;
+pub fn commit_details(
+    repo: &Path,
+    hash: &str,
+    console: &ConsoleLog,
+) -> Result<CommitDetails, GitError> {
+    let meta = run_git(
+        repo,
+        &[
+            "show",
+            "-s",
+            "--format=%an%x1f%ae%x1f%cn%x1f%at%x1f%B",
+            hash,
+        ],
+        console,
+    )?;
     let f: Vec<&str> = meta.stdout.splitn(5, '\x1f').collect();
     let get = |i: usize| f.get(i).copied().unwrap_or("").to_string();
     let files = run_git(
         repo,
-        &["diff-tree", "-r", "-z", "-M", "--root", "--no-commit-id", "--name-status", "--diff-merges=first-parent", hash],
+        &[
+            "diff-tree",
+            "-r",
+            "-z",
+            "-M",
+            "--root",
+            "--no-commit-id",
+            "--name-status",
+            "--diff-merges=first-parent",
+            hash,
+        ],
         console,
     )?;
-    let contained = run_git(repo, &["branch", "-a", "--contains", hash, "--format=%(refname:short)"], console)?;
+    let contained = run_git(
+        repo,
+        &[
+            "branch",
+            "-a",
+            "--contains",
+            hash,
+            "--format=%(refname:short)",
+        ],
+        console,
+    )?;
     Ok(CommitDetails {
         hash: hash.into(),
         message: get(4).trim_end().to_string(),
@@ -119,12 +160,27 @@ pub fn is_binary(s: &str) -> bool {
 
 pub fn make_diff(path: &str, old_text: String, new_text: String) -> FileDiff {
     if is_binary(&old_text) || is_binary(&new_text) {
-        return FileDiff { path: path.into(), old_text: String::new(), new_text: String::new(), binary: true };
+        return FileDiff {
+            path: path.into(),
+            old_text: String::new(),
+            new_text: String::new(),
+            binary: true,
+        };
     }
-    FileDiff { path: path.into(), old_text, new_text, binary: false }
+    FileDiff {
+        path: path.into(),
+        old_text,
+        new_text,
+        binary: false,
+    }
 }
 
-pub fn file_diff(repo: &Path, hash: &str, change: &FileChange, console: &ConsoleLog) -> Result<FileDiff, GitError> {
+pub fn file_diff(
+    repo: &Path,
+    hash: &str,
+    change: &FileChange,
+    console: &ConsoleLog,
+) -> Result<FileDiff, GitError> {
     let old_path = change.old_path.as_deref().unwrap_or(&change.path);
     let old = if change.status == FileStatus::Added {
         String::new()
@@ -142,8 +198,8 @@ pub fn file_diff(repo: &Path, hash: &str, change: &FileChange, console: &Console
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::git::test_support::TempRepo;
     use crate::git::ConsoleLog;
+    use crate::git::test_support::TempRepo;
 
     #[test]
     fn details_message_and_files() {
@@ -155,9 +211,16 @@ mod tests {
         std::fs::remove_file(repo.path().join("gone.txt")).unwrap();
         let h = repo.commit("a.txt", "2", "Subject line\n\nBody line one\nBody line two");
         let d = commit_details(repo.path(), &h, &ConsoleLog::default()).unwrap();
-        assert_eq!(d.message.trim_end(), "Subject line\n\nBody line one\nBody line two");
+        assert_eq!(
+            d.message.trim_end(),
+            "Subject line\n\nBody line one\nBody line two"
+        );
         assert_eq!(d.author_name, "Test User");
-        let mut files: Vec<(String, FileStatus)> = d.files.iter().map(|f| (f.path.clone(), f.status.clone())).collect();
+        let mut files: Vec<(String, FileStatus)> = d
+            .files
+            .iter()
+            .map(|f| (f.path.clone(), f.status.clone()))
+            .collect();
         files.sort_by(|a, b| a.0.cmp(&b.0));
         assert_eq!(
             files,
@@ -204,10 +267,16 @@ mod tests {
         let d = commit_details(repo.path(), &h, &c).unwrap();
         let a = d.files.iter().find(|f| f.path == "a.txt").unwrap();
         let fd = file_diff(repo.path(), &h, a, &c).unwrap();
-        assert_eq!((fd.old_text.as_str(), fd.new_text.as_str()), ("old\n", "new\n"));
+        assert_eq!(
+            (fd.old_text.as_str(), fd.new_text.as_str()),
+            ("old\n", "new\n")
+        );
         let b = d.files.iter().find(|f| f.path == "b.txt").unwrap();
         let fd = file_diff(repo.path(), &h, b, &c).unwrap();
-        assert_eq!((fd.old_text.as_str(), fd.new_text.as_str()), ("", "new file\n"));
+        assert_eq!(
+            (fd.old_text.as_str(), fd.new_text.as_str()),
+            ("", "new file\n")
+        );
         assert!(!fd.binary);
     }
 

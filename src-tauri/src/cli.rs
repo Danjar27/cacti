@@ -5,7 +5,11 @@ const LINK: &str = "/usr/local/bin/cacti";
 
 /// `Contents/Resources/cacti`; None outside a macOS app bundle (dev runs, dev bridge).
 fn bundled_script() -> Option<PathBuf> {
-    let script = std::env::current_exe().ok()?.parent()?.parent()?.join("Resources/cacti");
+    let script = std::env::current_exe()
+        .ok()?
+        .parent()?
+        .parent()?
+        .join("Resources/cacti");
     (cfg!(target_os = "macos") && script.is_file()).then_some(script)
 }
 
@@ -29,7 +33,8 @@ fn link(script: &Path, dest: &Path) -> std::io::Result<()> {
 
 #[cfg(unix)]
 pub fn install() -> Result<(), String> {
-    let script = bundled_script().ok_or("The cacti command is only available from the installed app")?;
+    let script =
+        bundled_script().ok_or("The cacti command is only available from the installed app")?;
     if link(&script, Path::new(LINK)).is_ok() {
         return Ok(());
     }
@@ -47,7 +52,10 @@ pub fn install() -> Result<(), String> {
     if out.status.success() {
         Ok(())
     } else {
-        Err(format!("Could not add cacti to PATH: {}", String::from_utf8_lossy(&out.stderr).trim()))
+        Err(format!(
+            "Could not add cacti to PATH: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        ))
     }
 }
 

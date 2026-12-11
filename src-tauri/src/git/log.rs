@@ -1,4 +1,4 @@
-use crate::git::{run_git, ConsoleLog, GitError};
+use crate::git::{ConsoleLog, GitError, run_git};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use ts_rs::TS;
@@ -37,21 +37,30 @@ pub const LOG_FORMAT: &str = "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%D%x1f%s
 
 fn parse_ref(full: &str) -> Option<RefLabel> {
     if let Some(n) = full.strip_prefix("tag: refs/tags/") {
-        return Some(RefLabel { name: n.into(), kind: RefKind::Tag });
+        return Some(RefLabel {
+            name: n.into(),
+            kind: RefKind::Tag,
+        });
     }
     if let Some(n) = full.strip_prefix("refs/heads/") {
-        return Some(RefLabel { name: n.into(), kind: RefKind::LocalBranch });
+        return Some(RefLabel {
+            name: n.into(),
+            kind: RefKind::LocalBranch,
+        });
     }
     if let Some(n) = full.strip_prefix("refs/remotes/") {
         if n.ends_with("/HEAD") {
             return None;
         }
-        return Some(RefLabel { name: n.into(), kind: RefKind::RemoteBranch });
+        return Some(RefLabel {
+            name: n.into(),
+            kind: RefKind::RemoteBranch,
+        });
     }
     None // refs/stash and other namespaces are not shown as labels
 }
 
-/// Parses `%D` from `--decorate=full`; returns (labels, is_head).
+/// Parses `%D` from `--decorate=full`; returns (labels, `is_head`).
 fn parse_decorations(d: &str) -> (Vec<RefLabel>, bool) {
     let mut refs = Vec::new();
     let mut is_head = false;
@@ -61,7 +70,10 @@ fn parse_decorations(d: &str) -> (Vec<RefLabel>, bool) {
             refs.extend(parse_ref(target));
         } else if part == "HEAD" {
             is_head = true;
-            refs.push(RefLabel { name: "HEAD".into(), kind: RefKind::Head });
+            refs.push(RefLabel {
+                name: "HEAD".into(),
+                kind: RefKind::Head,
+            });
         } else {
             refs.extend(parse_ref(part));
         }
@@ -94,10 +106,23 @@ pub fn parse_log(raw: &str) -> Vec<Commit> {
 }
 
 /// `branch`: only that branch's history; `None`: every branch, remote, tag and HEAD.
-pub fn load_log(repo: &Path, branch: Option<&str>, skip: usize, limit: usize, console: &ConsoleLog) -> Result<Vec<Commit>, GitError> {
+pub fn load_log(
+    repo: &Path,
+    branch: Option<&str>,
+    skip: usize,
+    limit: usize,
+    console: &ConsoleLog,
+) -> Result<Vec<Commit>, GitError> {
     let skip = format!("--skip={skip}");
     let max = format!("--max-count={limit}");
-    let mut args = vec!["log", "--topo-order", "--decorate=full", LOG_FORMAT, &skip, &max];
+    let mut args = vec![
+        "log",
+        "--topo-order",
+        "--decorate=full",
+        LOG_FORMAT,
+        &skip,
+        &max,
+    ];
     if let Some(b) = branch {
         // --end-of-options: a name like `--all` is a revision, never a flag.
         args.extend(["--end-of-options", b]);
@@ -110,7 +135,9 @@ pub fn load_log(repo: &Path, branch: Option<&str>, skip: usize, limit: usize, co
     }
     match run_git(repo, &args, console) {
         Ok(out) => Ok(parse_log(&out.stdout)),
-        Err(GitError::Failed { stderr, .. }) if stderr.contains("does not have any commits") => Ok(vec![]),
+        Err(GitError::Failed { stderr, .. }) if stderr.contains("does not have any commits") => {
+            Ok(vec![])
+        }
         Err(e) => Err(e),
     }
 }
@@ -118,8 +145,8 @@ pub fn load_log(repo: &Path, branch: Option<&str>, skip: usize, limit: usize, co
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::git::test_support::TempRepo;
     use crate::git::ConsoleLog;
+    use crate::git::test_support::TempRepo;
 
     fn rec(hash: &str, parents: &str, refs: &str, subject: &str) -> String {
         format!("{hash}\x1f{parents}\x1fAna\x1fana@x.io\x1f1700000000\x1f{refs}\x1f{subject}\x1e\n")
@@ -141,12 +168,21 @@ mod tests {
         assert_eq!(
             c.refs,
             vec![
-                RefLabel { name: "main".into(), kind: RefKind::LocalBranch },
-                RefLabel { name: "origin/main".into(), kind: RefKind::RemoteBranch },
-                RefLabel { name: "v1".into(), kind: RefKind::Tag },
+                RefLabel {
+                    name: "main".into(),
+                    kind: RefKind::LocalBranch
+                },
+                RefLabel {
+                    name: "origin/main".into(),
+                    kind: RefKind::RemoteBranch
+                },
+                RefLabel {
+                    name: "v1".into(),
+                    kind: RefKind::Tag
+                },
             ]
         );
-        assert_eq!(c.timestamp, 1700000000);
+        assert_eq!(c.timestamp, 1_700_000_000);
         assert!(commits[1].parents.is_empty());
         assert!(!commits[1].is_head);
     }
@@ -164,8 +200,14 @@ mod tests {
         assert_eq!(
             commits[0].refs,
             vec![
-                RefLabel { name: "HEAD".into(), kind: RefKind::Head },
-                RefLabel { name: "x".into(), kind: RefKind::LocalBranch },
+                RefLabel {
+                    name: "HEAD".into(),
+                    kind: RefKind::Head
+                },
+                RefLabel {
+                    name: "x".into(),
+                    kind: RefKind::LocalBranch
+                },
             ]
         );
     }
@@ -178,7 +220,10 @@ mod tests {
         }
         let console = ConsoleLog::default();
         let first = load_log(repo.path(), None, 0, 3, &console).unwrap();
-        assert_eq!(first.iter().map(|c| c.subject.as_str()).collect::<Vec<_>>(), ["c4", "c3", "c2"]);
+        assert_eq!(
+            first.iter().map(|c| c.subject.as_str()).collect::<Vec<_>>(),
+            ["c4", "c3", "c2"]
+        );
         let second = load_log(repo.path(), None, 3, 3, &console).unwrap();
         assert_eq!(second.len(), 2);
         assert_eq!(second[1].subject, "c0");
@@ -191,7 +236,10 @@ mod tests {
         repo.write("f.txt", b"2");
         repo.git(&["stash", "push", "-q", "-m", "wip"]);
         let log = load_log(repo.path(), None, 0, 100, &ConsoleLog::default()).unwrap();
-        assert_eq!(log.iter().map(|c| c.subject.as_str()).collect::<Vec<_>>(), ["real"]);
+        assert_eq!(
+            log.iter().map(|c| c.subject.as_str()).collect::<Vec<_>>(),
+            ["real"]
+        );
     }
 
     #[test]
@@ -208,7 +256,11 @@ mod tests {
     fn load_log_empty_repo() {
         let repo = TempRepo::new();
         let console = ConsoleLog::default();
-        assert!(load_log(repo.path(), None, 0, 100, &console).unwrap().is_empty());
+        assert!(
+            load_log(repo.path(), None, 0, 100, &console)
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]
@@ -220,7 +272,13 @@ mod tests {
         repo.git(&["checkout", "-q", "main"]);
         repo.commit("a", "2", "main work");
         let c = ConsoleLog::default();
-        let subjects = |b: Option<&str>| load_log(repo.path(), b, 0, 50, &c).unwrap().into_iter().map(|x| x.subject).collect::<Vec<_>>();
+        let subjects = |b: Option<&str>| {
+            load_log(repo.path(), b, 0, 50, &c)
+                .unwrap()
+                .into_iter()
+                .map(|x| x.subject)
+                .collect::<Vec<_>>()
+        };
         assert_eq!(subjects(Some("main")), ["main work", "base"]);
         assert_eq!(subjects(Some("side")), ["side work", "base"]);
         assert_eq!(subjects(None).len(), 3);

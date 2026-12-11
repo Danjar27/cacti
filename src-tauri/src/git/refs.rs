@@ -1,5 +1,5 @@
 use crate::git::log::RefKind;
-use crate::git::{run_git, ConsoleLog, GitError};
+use crate::git::{ConsoleLog, GitError, run_git};
 use serde::Serialize;
 use std::path::Path;
 use ts_rs::TS;
@@ -75,10 +75,9 @@ pub fn list_refs(repo: &Path, console: &ConsoleLog) -> Result<Vec<Branch>, GitEr
                     return None;
                 }
                 (n, RefKind::RemoteBranch)
-            } else if let Some(n) = f[0].strip_prefix("refs/tags/") {
-                (n, RefKind::Tag)
             } else {
-                return None;
+                let n = f[0].strip_prefix("refs/tags/")?;
+                (n, RefKind::Tag)
             };
             let (ahead, behind, gone) = parse_track(f[3]);
             // annotated tags point at a tag object; %(*objectname) is the commit
@@ -105,7 +104,12 @@ pub fn list_worktrees(repo: &Path, console: &ConsoleLog) -> Result<Vec<Worktree>
         .filter(|r| !r.trim().is_empty())
         .enumerate()
         .map(|(i, rec)| {
-            let mut w = Worktree { path: String::new(), branch: None, head: String::new(), is_main: i == 0 };
+            let mut w = Worktree {
+                path: String::new(),
+                branch: None,
+                head: String::new(),
+                is_main: i == 0,
+            };
             for l in rec.lines() {
                 if let Some(p) = l.strip_prefix("worktree ") {
                     w.path = p.into();
@@ -124,7 +128,11 @@ pub fn head_info(repo: &Path, console: &ConsoleLog) -> Result<HeadInfo, GitError
     let branch = run_git(repo, &["symbolic-ref", "-q", "--short", "HEAD"], console)
         .ok()
         .map(|o| o.stdout.trim().to_string());
-    let short_hash = match run_git(repo, &["rev-parse", "--short", "-q", "--verify", "HEAD"], console) {
+    let short_hash = match run_git(
+        repo,
+        &["rev-parse", "--short", "-q", "--verify", "HEAD"],
+        console,
+    ) {
         Ok(o) => Some(o.stdout.trim().to_string()),
         Err(GitError::Failed { .. }) => None,
         Err(e) => return Err(e),
@@ -135,8 +143,8 @@ pub fn head_info(repo: &Path, console: &ConsoleLog) -> Result<HeadInfo, GitError
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::git::test_support::{git_in, TempRepo};
     use crate::git::ConsoleLog;
+    use crate::git::test_support::{TempRepo, git_in};
 
     fn with_origin() -> (TempRepo, tempfile::TempDir) {
         let repo = TempRepo::new();
@@ -155,14 +163,21 @@ mod tests {
         repo.git(&["branch", "feat/x"]);
         repo.git(&["tag", "v1"]);
         let refs = list_refs(repo.path(), &ConsoleLog::default()).unwrap();
-        let find = |n: &str| refs.iter().find(|b| b.name == n).unwrap_or_else(|| panic!("{n} missing: {refs:?}"));
+        let find = |n: &str| {
+            refs.iter()
+                .find(|b| b.name == n)
+                .unwrap_or_else(|| panic!("{n} missing: {refs:?}"))
+        };
         assert!(find("main").is_current);
         assert_eq!(find("main").kind, RefKind::LocalBranch);
         assert_eq!(find("feat/x").kind, RefKind::LocalBranch);
         assert!(!find("feat/x").is_current);
         assert_eq!(find("origin/main").kind, RefKind::RemoteBranch);
         assert_eq!(find("v1").kind, RefKind::Tag);
-        assert!(refs.iter().all(|b| b.name != "origin/HEAD" && b.name != "origin"));
+        assert!(
+            refs.iter()
+                .all(|b| b.name != "origin/HEAD" && b.name != "origin")
+        );
     }
 
     #[test]
@@ -179,8 +194,19 @@ mod tests {
     fn worktrees() {
         let repo = TempRepo::new();
         repo.commit("a.txt", "1", "first");
-        let wt = repo.path().parent().unwrap().join(format!("wt-{}", std::process::id()));
-        repo.git(&["worktree", "add", "-q", wt.to_str().unwrap(), "-b", "wt-branch"]);
+        let wt = repo
+            .path()
+            .parent()
+            .unwrap()
+            .join(format!("wt-{}", std::process::id()));
+        repo.git(&[
+            "worktree",
+            "add",
+            "-q",
+            wt.to_str().unwrap(),
+            "-b",
+            "wt-branch",
+        ]);
         let list = list_worktrees(repo.path(), &ConsoleLog::default()).unwrap();
         std::fs::remove_dir_all(&wt).ok();
         assert_eq!(list.len(), 2);
@@ -196,7 +222,10 @@ mod tests {
         let h = repo.commit("a.txt", "1", "first");
         repo.commit("a.txt", "2", "second");
         let c = ConsoleLog::default();
-        assert_eq!(head_info(repo.path(), &c).unwrap().branch.as_deref(), Some("main"));
+        assert_eq!(
+            head_info(repo.path(), &c).unwrap().branch.as_deref(),
+            Some("main")
+        );
         repo.git(&["checkout", "-q", &h]);
         let info = head_info(repo.path(), &c).unwrap();
         assert_eq!(info.branch, None);

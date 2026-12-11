@@ -28,7 +28,11 @@ impl From<GitError> for String {
         match e {
             GitError::Failed { stderr, code } => {
                 let s = stderr.trim();
-                if s.is_empty() { format!("git exited with {code}") } else { s.to_string() }
+                if s.is_empty() {
+                    format!("git exited with {code}")
+                } else {
+                    s.to_string()
+                }
             }
             GitError::Spawn(s) => format!("Could not run git: {s}"),
         }
@@ -88,8 +92,7 @@ pub fn run_git_full(
 ) -> Result<GitOutput, GitError> {
     let started_at_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0);
+        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
     let t = Instant::now();
     let mut cmd = Command::new("git");
     cmd.current_dir(repo)
@@ -111,7 +114,12 @@ pub fn run_git_full(
                 .stderr(Stdio::piped())
                 .spawn()
                 .map_err(|e| GitError::Spawn(e.to_string()))?;
-            child.stdin.take().unwrap().write_all(input).map_err(|e| GitError::Spawn(e.to_string()))?;
+            child
+                .stdin
+                .take()
+                .unwrap()
+                .write_all(input)
+                .map_err(|e| GitError::Spawn(e.to_string()))?;
             child.wait_with_output()
         }
     }
@@ -119,16 +127,20 @@ pub fn run_git_full(
     let code = out.status.code().unwrap_or(-1);
     let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
     console.push(ConsoleEntry {
-        args: args.iter().map(|s| s.to_string()).collect(),
+        args: args.iter().map(std::string::ToString::to_string).collect(),
         code,
         stderr: stderr.clone(),
         started_at_ms,
-        duration_ms: t.elapsed().as_millis() as u32,
+        duration_ms: u32::try_from(t.elapsed().as_millis()).unwrap_or(u32::MAX),
     });
     if code != 0 {
         return Err(GitError::Failed { code, stderr });
     }
-    Ok(GitOutput { stdout: String::from_utf8_lossy(&out.stdout).into_owned(), stderr, code })
+    Ok(GitOutput {
+        stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
+        stderr,
+        code,
+    })
 }
 
 #[cfg(test)]
@@ -140,7 +152,12 @@ mod tests {
     fn runs_git_and_records_console() {
         let repo = TempRepo::new();
         let console = ConsoleLog::default();
-        let out = run_git(repo.path(), &["rev-parse", "--is-inside-work-tree"], &console).unwrap();
+        let out = run_git(
+            repo.path(),
+            &["rev-parse", "--is-inside-work-tree"],
+            &console,
+        )
+        .unwrap();
         assert_eq!(out.stdout, "true\n");
         let entries = console.entries();
         assert_eq!(entries.len(), 1);
@@ -162,8 +179,18 @@ mod tests {
     fn stdin_is_passed_to_git() {
         let repo = TempRepo::new();
         let console = ConsoleLog::default();
-        let out = run_git_full(repo.path(), &["hash-object", "--stdin"], &[], Some(b"hello\n"), &console).unwrap();
-        assert_eq!(out.stdout.trim(), "ce013625030ba8dba906f756967f9e9ca394464a");
+        let out = run_git_full(
+            repo.path(),
+            &["hash-object", "--stdin"],
+            &[],
+            Some(b"hello\n"),
+            &console,
+        )
+        .unwrap();
+        assert_eq!(
+            out.stdout.trim(),
+            "ce013625030ba8dba906f756967f9e9ca394464a"
+        );
     }
 
     #[test]

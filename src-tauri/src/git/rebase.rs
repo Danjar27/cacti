@@ -1,6 +1,7 @@
-use crate::git::log::{parse_log, Commit, LOG_FORMAT};
-use crate::git::{run_git, run_git_env, ConsoleLog};
+use crate::git::log::{Commit, LOG_FORMAT, parse_log};
+use crate::git::{ConsoleLog, run_git, run_git_env};
 use serde::{Deserialize, Serialize};
+use std::fmt::Write as _;
 use std::path::Path;
 use ts_rs::TS;
 
@@ -27,7 +28,9 @@ pub struct RebaseStep {
 /// `from^` as a revision range start, or None when `from` is a root commit.
 fn base_of(repo: &Path, from: &str, c: &ConsoleLog) -> Option<String> {
     let parent = format!("{from}^");
-    run_git(repo, &["rev-parse", "-q", "--verify", &parent], c).ok().map(|o| o.stdout.trim().to_string())
+    run_git(repo, &["rev-parse", "-q", "--verify", &parent], c)
+        .ok()
+        .map(|o| o.stdout.trim().to_string())
 }
 
 /// Commits from `from` (inclusive) to HEAD, oldest first.
@@ -43,7 +46,11 @@ pub fn rebase_plan(repo: &Path, from: &str, c: &ConsoleLog) -> Result<Vec<Commit
     if !merges.trim().is_empty() {
         return Err("Interactive rebase across merge commits isn't supported yet".into());
     }
-    let out = run_git(repo, &["log", "--reverse", "--decorate=full", LOG_FORMAT, &range], c)?;
+    let out = run_git(
+        repo,
+        &["log", "--reverse", "--decorate=full", LOG_FORMAT, &range],
+        c,
+    )?;
     Ok(parse_log(&out.stdout))
 }
 
@@ -53,10 +60,16 @@ fn shell_quote(p: &Path) -> String {
 
 /// Runs `git rebase -i` from `from`'s parent with `steps` as the todo list.
 /// `work` is a scratch directory for the todo and reword messages.
-pub fn rebase_start(repo: &Path, from: &str, steps: &[RebaseStep], work: &Path, c: &ConsoleLog) -> Result<(), String> {
+pub fn rebase_start(
+    repo: &Path,
+    from: &str,
+    steps: &[RebaseStep],
+    work: &Path,
+    c: &ConsoleLog,
+) -> Result<(), String> {
     match steps.iter().find(|s| s.action != RebaseAction::Drop) {
         Some(s) if matches!(s.action, RebaseAction::Squash | RebaseAction::Fixup) => {
-            return Err("The first commit can't be squashed or fixed up".into())
+            return Err("The first commit can't be squashed or fixed up".into());
         }
         _ => {}
     }
@@ -70,7 +83,7 @@ pub fn rebase_start(repo: &Path, from: &str, steps: &[RebaseStep], work: &Path, 
             RebaseAction::Fixup => "fixup",
             RebaseAction::Drop => "drop",
         };
-        todo.push_str(&format!("{verb} {}\n", s.hash));
+        writeln!(todo, "{verb} {}", s.hash).map_err(|e| e.to_string())?;
         if s.action == RebaseAction::Reword {
             let msg = s.message.as_deref().unwrap_or("").trim();
             if msg.is_empty() {
@@ -78,7 +91,12 @@ pub fn rebase_start(repo: &Path, from: &str, steps: &[RebaseStep], work: &Path, 
             }
             let f = work.join(format!("reword-{i}.txt"));
             std::fs::write(&f, msg).map_err(|e| e.to_string())?;
-            todo.push_str(&format!("exec git commit --amend --allow-empty -q -F {}\n", shell_quote(&f)));
+            writeln!(
+                todo,
+                "exec git commit --amend --allow-empty -q -F {}",
+                shell_quote(&f)
+            )
+            .map_err(|e| e.to_string())?;
         }
     }
     let todo_file = work.join("todo.txt");
@@ -90,32 +108,46 @@ pub fn rebase_start(repo: &Path, from: &str, steps: &[RebaseStep], work: &Path, 
         Some(b) => args.push(b),
         None => args.push("--root"),
     }
-    run_git_env(repo, &args, &[("GIT_SEQUENCE_EDITOR", &seq_editor), ("GIT_EDITOR", "true")], c)?;
+    run_git_env(
+        repo,
+        &args,
+        &[("GIT_SEQUENCE_EDITOR", &seq_editor), ("GIT_EDITOR", "true")],
+        c,
+    )?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::git::test_support::TempRepo;
     use crate::git::ConsoleLog;
+    use crate::git::test_support::TempRepo;
 
     fn setup() -> (TempRepo, Vec<String>) {
         let repo = TempRepo::new();
         repo.commit("base.txt", "b", "base");
-        let hs = (1..=4).map(|i| repo.commit(&format!("f{i}.txt"), "x", &format!("c{i}"))).collect();
+        let hs = (1..=4)
+            .map(|i| repo.commit(&format!("f{i}.txt"), "x", &format!("c{i}")))
+            .collect();
         (repo, hs)
     }
 
     fn step(action: RebaseAction, hash: &str, message: Option<&str>) -> RebaseStep {
-        RebaseStep { action, hash: hash.into(), message: message.map(String::from) }
+        RebaseStep {
+            action,
+            hash: hash.into(),
+            message: message.map(String::from),
+        }
     }
 
     #[test]
     fn plan_lists_from_commit_oldest_first() {
         let (repo, hs) = setup();
         let plan = rebase_plan(repo.path(), &hs[0], &ConsoleLog::default()).unwrap();
-        assert_eq!(plan.iter().map(|c| c.subject.as_str()).collect::<Vec<_>>(), ["c1", "c2", "c3", "c4"]);
+        assert_eq!(
+            plan.iter().map(|c| c.subject.as_str()).collect::<Vec<_>>(),
+            ["c1", "c2", "c3", "c4"]
+        );
     }
 
     #[test]
@@ -138,8 +170,18 @@ mod tests {
             step(RebaseAction::Fixup, &hs[3], None),
             step(RebaseAction::Drop, &hs[2], None),
         ];
-        rebase_start(repo.path(), &hs[0], &steps, dir.path(), &ConsoleLog::default()).unwrap();
-        assert_eq!(repo.git(&["log", "--format=%s"]).trim(), "renamed\nc1\nbase");
+        rebase_start(
+            repo.path(),
+            &hs[0],
+            &steps,
+            dir.path(),
+            &ConsoleLog::default(),
+        )
+        .unwrap();
+        assert_eq!(
+            repo.git(&["log", "--format=%s"]).trim(),
+            "renamed\nc1\nbase"
+        );
         assert_eq!(repo.git(&["log", "-1", "--format=%b"]).trim(), "with body");
         assert!(repo.path().join("f4.txt").exists());
         assert!(!repo.path().join("f3.txt").exists());
@@ -153,7 +195,14 @@ mod tests {
             step(RebaseAction::Pick, &hs[2], None),
             step(RebaseAction::Squash, &hs[3], None),
         ];
-        rebase_start(repo.path(), &hs[2], &steps, dir.path(), &ConsoleLog::default()).unwrap();
+        rebase_start(
+            repo.path(),
+            &hs[2],
+            &steps,
+            dir.path(),
+            &ConsoleLog::default(),
+        )
+        .unwrap();
         assert_eq!(repo.git(&["rev-list", "--count", "HEAD"]).trim(), "4");
         let msg = repo.git(&["log", "-1", "--format=%B"]);
         assert!(msg.contains("c3") && msg.contains("c4"), "{msg}");
@@ -162,12 +211,25 @@ mod tests {
     #[test]
     fn rebase_from_root_commit() {
         let (repo, _) = setup();
-        let root = repo.git(&["rev-list", "--max-parents=0", "HEAD"]).trim().to_string();
+        let root = repo
+            .git(&["rev-list", "--max-parents=0", "HEAD"])
+            .trim()
+            .to_string();
         let plan = rebase_plan(repo.path(), &root, &ConsoleLog::default()).unwrap();
-        let mut steps: Vec<_> = plan.iter().map(|c| step(RebaseAction::Pick, &c.hash, None)).collect();
+        let mut steps: Vec<_> = plan
+            .iter()
+            .map(|c| step(RebaseAction::Pick, &c.hash, None))
+            .collect();
         steps[1].action = RebaseAction::Drop;
         let dir = tempfile::TempDir::new().unwrap();
-        rebase_start(repo.path(), &root, &steps, dir.path(), &ConsoleLog::default()).unwrap();
+        rebase_start(
+            repo.path(),
+            &root,
+            &steps,
+            dir.path(),
+            &ConsoleLog::default(),
+        )
+        .unwrap();
         assert_eq!(repo.git(&["log", "--format=%s"]).trim(), "c4\nc3\nc2\nbase");
     }
 
@@ -175,8 +237,14 @@ mod tests {
     fn first_step_cannot_squash() {
         let (repo, hs) = setup();
         let dir = tempfile::TempDir::new().unwrap();
-        let err = rebase_start(repo.path(), &hs[0], &[step(RebaseAction::Squash, &hs[0], None)], dir.path(), &ConsoleLog::default())
-            .unwrap_err();
+        let err = rebase_start(
+            repo.path(),
+            &hs[0],
+            &[step(RebaseAction::Squash, &hs[0], None)],
+            dir.path(),
+            &ConsoleLog::default(),
+        )
+        .unwrap_err();
         assert_eq!(err, "The first commit can't be squashed or fixed up");
     }
 }

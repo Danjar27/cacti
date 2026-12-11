@@ -6,6 +6,12 @@ pub struct TempRepo {
     pub dir: TempDir,
 }
 
+impl Default for TempRepo {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl TempRepo {
     pub fn new() -> Self {
         let dir = TempDir::new().unwrap();

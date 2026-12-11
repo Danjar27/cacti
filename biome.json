@@ -1,0 +1,76 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"includes": ["**", "!src/bindings", "!src-tauri", "!docs"]
+	},
+	"formatter": {
+		"indentStyle": "tab",
+		"lineWidth": 120
+	},
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "single"
+		}
+	},
+	"linter": {
+		"rules": {
+			"preset": "recommended",
+			"style": {
+				"useBlockStatements": "error",
+				"useImportType": "error",
+				"useExportType": "error",
+				"noExcessiveLinesPerFile": {
+					"level": "error",
+					"options": {
+						"maxLines": 1000
+					}
+				},
+				"noNestedTernary": "error",
+				"useCollapsedIf": "error",
+				"useCollapsedElseIf": "error",
+				"noParameterAssign": "error"
+			},
+			"suspicious": {
+				"noVar": "error",
+				"noArrayIndexKey": "warn"
+			},
+			"a11y": {
+				"noAutofocus": "off",
+				"noStaticElementInteractions": "warn",
+				"useKeyWithClickEvents": "warn",
+				"noNoninteractiveTabindex": "warn"
+			},
+			"correctness": {
+				"useExhaustiveDependencies": "warn"
+			},
+			"complexity": {
+				"noExcessiveCognitiveComplexity": {
+					"level": "error",
+					"options": {
+						"maxAllowedComplexity": 15
+					}
+				},
+				"noExcessiveLinesPerFunction": {
+					"level": "error",
+					"options": {
+						"maxLines": 200
+					}
+				},
+				"useMaxParams": {
+					"level": "error",
+					"options": {
+						"max": 7
+					}
+				}
+			},
+			"nursery": {
+				"noNestedTemplateLiterals": "error"
+			}
+		}
+	}
+}

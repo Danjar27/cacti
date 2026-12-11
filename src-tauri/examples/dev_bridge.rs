@@ -2,7 +2,7 @@
 //! in a plain browser (`bun run dev`) against real git. Not part of the app bundle.
 //! Run: `cargo run --example dev_bridge -- [repo-path]`
 use cacti_lib::{commands::dispatch, state::AppState};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 
