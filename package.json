@@ -8,7 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "install:app": "tauri build --bundles app && rm -rf /Applications/Cacti.app && ditto src-tauri/target/release/bundle/macos/Cacti.app /Applications/Cacti.app",
+    "install:app": "tauri build --bundles app && rm -rf /Applications/Cacti.app && mv src-tauri/target/release/bundle/macos/Cacti.app /Applications/Cacti.app",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {

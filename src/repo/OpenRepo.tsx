@@ -21,6 +21,7 @@ export default function OpenRepo({ onOpen, onPick, error }: Props) {
   return (
     <div className="welcome">
       <div className="welcome-card">
+        <img className="logo" src="/logo.svg" alt="" width={72} height={72} />
         <h1>Cacti</h1>
         <button className="btn pri" onClick={onPick}>Open repository…</button>
         <span className="muted small">⌘O</span>
