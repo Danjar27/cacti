@@ -6,7 +6,7 @@
 		"useIgnoreFile": true
 	},
 	"files": {
-		"includes": ["**", "!src/bindings", "!src-tauri", "!docs"]
+		"includes": ["**", "!src/bindings", "!src-tauri", "!.agents", "!openspec"]
 	},
 	"formatter": {
 		"indentStyle": "tab",
