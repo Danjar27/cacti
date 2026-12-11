@@ -1,4 +1,4 @@
-import { GitBranchIcon, GitDiffIcon, StackIcon } from '@phosphor-icons/react';
+import { FilesIcon, GitBranchIcon, GitDiffIcon, StackIcon } from '@phosphor-icons/react';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useCallback, useEffect, useState } from 'react';
 import { act, cleanError } from './actions';
@@ -8,6 +8,7 @@ import type { RepoOp } from './bindings/RepoOp';
 import BranchesTab from './branches/BranchesTab';
 import ChangesTab from './changes/ChangesTab';
 import ConsoleDrawer from './console/ConsoleDrawer';
+import FilesTab from './files/FilesTab';
 import OpBanner from './repo/OpBanner';
 import OpenRepo from './repo/OpenRepo';
 import ProjectMenu from './repo/ProjectMenu';
@@ -18,9 +19,9 @@ import { ask, DialogHost } from './ui/Dialog';
 import { count } from './ui/styles';
 import { ToastHost, toast } from './ui/Toast';
 
-export type Tab = 'branches' | 'stashes' | 'changes';
+export type Tab = 'branches' | 'files' | 'stashes' | 'changes';
 /** In header order: ⌘1 opens the first. */
-const TABS: Tab[] = ['branches', 'stashes', 'changes'];
+const TABS: Tab[] = ['branches', 'files', 'stashes', 'changes'];
 
 export default function App() {
 	const [repo, setRepo] = useState<RepoInfo | null>(null);
@@ -164,6 +165,7 @@ export default function App() {
 				<ProjectMenu root={repo.root} name={repo.name} onOpen={openPath} onPick={pickRepo} />
 				<nav className="ml-2 flex gap-1">
 					{tabBtn('branches', 'Branches', GitBranchIcon)}
+					{tabBtn('files', 'Files', FilesIcon)}
 					{tabBtn('stashes', 'Stashes', StackIcon, counts.stashes)}
 					{tabBtn('changes', 'Changes', GitDiffIcon, counts.changes)}
 				</nav>
@@ -182,6 +184,7 @@ export default function App() {
 						setLogBranch={setLogBranch}
 					/>
 				)}
+				{tab === 'files' && <FilesTab />}
 				{tab === 'stashes' && <StashesTab version={version} />}
 				{tab === 'changes' && <ChangesTab version={version} />}
 			</main>

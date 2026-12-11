@@ -4,9 +4,10 @@ import { EditorView, lineNumbers } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
 import type { FileDiff } from '../bindings/FileDiff';
 import { cn } from './cn';
+import { highlight, languageFor } from './highlight';
 import { empty, errorText } from './styles';
 
-const theme = EditorView.theme(
+export const editorTheme = EditorView.theme(
 	{
 		'&': {
 			backgroundColor: 'var(--color-editor)',
@@ -27,7 +28,7 @@ const theme = EditorView.theme(
 	{ dark: true },
 );
 
-const ext = [lineNumbers(), EditorView.editable.of(false), EditorState.readOnly.of(true), theme];
+const ext = [lineNumbers(), EditorView.editable.of(false), EditorState.readOnly.of(true), editorTheme];
 
 /** Read-only side-by-side diff. */
 export default function DiffView({ diff }: { diff: FileDiff }) {
@@ -36,14 +37,25 @@ export default function DiffView({ diff }: { diff: FileDiff }) {
 		if (!host.current || diff.binary) {
 			return;
 		}
-		const view = new MergeView({
-			a: { doc: diff.old_text, extensions: ext },
-			b: { doc: diff.new_text, extensions: ext },
-			parent: host.current,
-			collapseUnchanged: { margin: 4, minSize: 8 },
-			gutter: true,
+		let view: MergeView | undefined;
+		let stale = false;
+		languageFor(diff.path).then((lang) => {
+			if (stale || !host.current) {
+				return;
+			}
+			const extensions = [...ext, highlight, lang ?? []];
+			view = new MergeView({
+				a: { doc: diff.old_text, extensions },
+				b: { doc: diff.new_text, extensions },
+				parent: host.current,
+				collapseUnchanged: { margin: 4, minSize: 8 },
+				gutter: true,
+			});
 		});
-		return () => view.destroy();
+		return () => {
+			stale = true;
+			view?.destroy();
+		};
 	}, [diff]);
 	if (diff.binary) {
 		return <div className={empty}>Binary file</div>;

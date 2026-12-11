@@ -22,7 +22,7 @@ export function installDevShim() {
 				throw new Error(`dev shim: unsupported ${cmd}`);
 			}
 			const res = await fetch('http://127.0.0.1:7777/', { method: 'POST', body: JSON.stringify(args) }).catch(() => {
-				throw 'Dev bridge not running. Start it with: cargo run --example dev_bridge (in src-tauri)';
+				throw 'Dev bridge not running. Start it with: bun run dev';
 			});
 			const body = await res.json();
 			if ('err' in body) {

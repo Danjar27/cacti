@@ -1,6 +1,6 @@
 //! Dev-only: serves `commands::dispatch` over HTTP on 127.0.0.1:7777 so the UI can run
-//! in a plain browser (`bun run dev`) against real git. Not part of the app bundle.
-//! Run: `cargo run --example dev_bridge -- [repo-path]`
+//! in a plain browser (`bun run dev`, which also starts this) against real git. Not part of the app bundle.
+//! Run alone: `bun run bridge -- [repo-path]`
 use cacti_lib::{commands::dispatch, state::AppState};
 use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Read, Write};

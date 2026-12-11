@@ -47,6 +47,43 @@ pub struct FileDiff {
     pub binary: bool,
 }
 
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export, export_to = "../../src/bindings/")]
+pub struct FileText {
+    pub text: String,
+    pub binary: bool,
+}
+
+/// Every file tracked at HEAD, by path.
+pub fn tree_files(repo: &Path, console: &ConsoleLog) -> Result<Vec<String>, GitError> {
+    let out = match run_git(
+        repo,
+        &["ls-tree", "-r", "-z", "--name-only", "HEAD"],
+        console,
+    ) {
+        Ok(o) => o,
+        // No commits yet: nothing to list.
+        Err(GitError::Failed { .. }) => return Ok(vec![]),
+        Err(e) => return Err(e),
+    };
+    Ok(out
+        .stdout
+        .split('\0')
+        .filter(|n| !n.is_empty())
+        .map(String::from)
+        .collect())
+}
+
+/// A file's content at HEAD.
+pub fn file_at_head(repo: &Path, path: &str, console: &ConsoleLog) -> Result<FileText, GitError> {
+    let text = read_blob(repo, &format!("HEAD:{path}"), console)?;
+    let binary = is_binary(&text);
+    Ok(FileText {
+        text: if binary { String::new() } else { text },
+        binary,
+    })
+}
+
 pub fn status_from_letter(c: char) -> FileStatus {
     match c {
         'A' => FileStatus::Added,
@@ -200,6 +237,21 @@ mod tests {
     use super::*;
     use crate::git::ConsoleLog;
     use crate::git::test_support::TempRepo;
+
+    #[test]
+    fn lists_and_reads_files_at_head() {
+        let repo = TempRepo::new();
+        let c = ConsoleLog::default();
+        assert!(tree_files(repo.path(), &c).unwrap().is_empty());
+        repo.commit("a.txt", "one", "first");
+        repo.commit("dir/b.txt", "two", "second");
+        repo.write("a.txt", b"uncommitted");
+        let mut files = tree_files(repo.path(), &c).unwrap();
+        files.sort();
+        assert_eq!(files, ["a.txt", "dir/b.txt"]);
+        let a = file_at_head(repo.path(), "a.txt", &c).unwrap();
+        assert_eq!((a.text.as_str(), a.binary), ("one", false));
+    }
 
     #[test]
     fn details_message_and_files() {

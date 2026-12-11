@@ -4,7 +4,10 @@
 	"version": "0.1.0",
 	"type": "module",
 	"scripts": {
-		"dev": "vite",
+		"web": "vite",
+		"bridge": "cargo run --manifest-path src-tauri/Cargo.toml --example dev_bridge --",
+		"dev": "bun run bridge & bun run web",
+		"start": "tauri dev",
 		"build": "tsc && vite build",
 		"preview": "vite preview",
 		"tauri": "tauri",
@@ -18,11 +21,14 @@
 		"validate": "bun run typecheck && bun run lint && bun run test"
 	},
 	"dependencies": {
+		"@codemirror/language": "^6.13.1",
+		"@codemirror/language-data": "^6.5.2",
 		"@codemirror/merge": "^6.13.0",
 		"@codemirror/state": "^6.7.6",
 		"@codemirror/view": "^6.44.3",
 		"@fontsource-variable/geist": "^5.3.1",
 		"@fontsource-variable/geist-mono": "^5.3.1",
+		"@lezer/highlight": "^1.2.5",
 		"@phosphor-icons/react": "2.1.10",
 		"@react-symbols/icons": "1.4.1",
 		"@tanstack/react-virtual": "^3.14.34",
