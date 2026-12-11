@@ -38,6 +38,8 @@ pub fn run() {
     inherit_shell_path();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(state::AppState::default())
         .invoke_handler(tauri::generate_handler![commands::call])
         .run(tauri::generate_context!())

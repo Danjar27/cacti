@@ -18,6 +18,9 @@ export function installDevShim() {
 				const { title } = args.options as { title: string };
 				return (await ask({ title, input, ok: 'Choose' }))?.value ?? null;
 			}
+			if (cmd.startsWith('plugin:updater|')) {
+				return null; // the browser build never has an update
+			}
 			if (cmd !== 'call') {
 				throw new Error(`dev shim: unsupported ${cmd}`);
 			}
