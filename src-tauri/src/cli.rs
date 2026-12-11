@@ -85,4 +85,17 @@ mod tests {
         link(&script, &bin.join("cacti")).unwrap();
         assert!(on_path(&path));
     }
+
+    /// tauri-build copies `bundle.resources` into target/debug, where a resource named
+    /// `cacti` overwrites the app binary and macOS then refuses to open file panels.
+    #[test]
+    fn terminal_script_is_only_added_at_bundle_time() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert!(conf["bundle"]["resources"].is_null());
+        assert_eq!(
+            conf["bundle"]["macOS"]["files"]["Resources/cacti"],
+            "../bin/cacti"
+        );
+    }
 }
