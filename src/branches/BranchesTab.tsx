@@ -1,11 +1,14 @@
+import { PlusIcon, XIcon } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
 import * as api from '../api';
 import type { Branch } from '../bindings/Branch';
 import type { FileChange } from '../bindings/FileChange';
 import type { Worktree } from '../bindings/Worktree';
 import ContextMenu, { type MenuState } from '../ui/ContextMenu';
+import { cn } from '../ui/cn';
 import DiffOverlay from '../ui/DiffOverlay';
 import Splitter from '../ui/Splitter';
+import { column, columns, field, sectionAction, toolbar } from '../ui/styles';
 import BranchTree from './BranchTree';
 import CommitDetails from './CommitDetails';
 import LogTable from './LogTable';
@@ -65,8 +68,8 @@ export default function BranchesTab({ version, onOpenRepo }: { version: number; 
 	const at = (e: React.MouseEvent) => ({ x: e.clientX, y: e.clientY });
 
 	return (
-		<div className="cols">
-			<div className="col" style={{ width: leftW }}>
+		<div className={columns}>
+			<div className={column} style={{ width: leftW }}>
 				<BranchTree
 					refs={refs}
 					root={root}
@@ -83,32 +86,43 @@ export default function BranchesTab({ version, onOpenRepo }: { version: number; 
 					sectionAction={(s) => (
 						<button
 							type="button"
-							className="sec-add"
+							className={sectionAction}
 							title={s === 'Local' ? 'New branch from HEAD' : 'New worktree'}
+							aria-label={s === 'Local' ? 'New branch from HEAD' : 'New worktree'}
 							onClick={() =>
 								s === 'Local' ? newBranch('HEAD', current?.name ?? 'HEAD') : newWorktree(root, null, 'HEAD')
 							}
 						>
-							+
+							<PlusIcon aria-hidden="true" />
 						</button>
 					)}
 				/>
 			</div>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(160, Math.min(600, w + dx)))} />
-			<div className="col" style={{ flex: 1 }}>
-				<div className="toolbar">
+			<div className={cn(column, 'flex-1')}>
+				<div className={toolbar}>
 					<input
-						className="search"
+						className={cn(field, 'flex-1')}
 						placeholder="Text, hash or author"
 						value={filter}
 						onChange={(e) => setFilter(e.target.value)}
 					/>
 					<label
-						className={logBranch ? 'chip on' : 'chip'}
+						className={cn(
+							'ml-2 inline-flex h-6.5 items-center gap-1 whitespace-nowrap rounded-sm border pr-1 pl-2 text-[12px]',
+							{
+								'border-accent': logBranch,
+								'border-border text-muted': !logBranch,
+							},
+						)}
 						title="Show only one branch's commits (double-click a branch to isolate it)"
 					>
 						Branch:
-						<select value={logBranch ?? ''} onChange={(e) => setLogBranch(e.target.value || null)}>
+						<select
+							className="max-w-55 bg-transparent outline-none"
+							value={logBranch ?? ''}
+							onChange={(e) => setLogBranch(e.target.value || null)}
+						>
 							<option value="">All</option>
 							{branchNames.map((n) => (
 								<option key={n} value={n}>
@@ -117,8 +131,14 @@ export default function BranchesTab({ version, onOpenRepo }: { version: number; 
 							))}
 						</select>
 						{logBranch && (
-							<button type="button" className="chip-x" title="Show all branches" onClick={() => setLogBranch(null)}>
-								×
+							<button
+								type="button"
+								className="flex cursor-pointer items-center px-1"
+								title="Show all branches"
+								aria-label="Show all branches"
+								onClick={() => setLogBranch(null)}
+							>
+								<XIcon aria-hidden="true" />
 							</button>
 						)}
 					</label>
@@ -136,7 +156,7 @@ export default function BranchesTab({ version, onOpenRepo }: { version: number; 
 				)}
 			</div>
 			<Splitter onResize={(dx) => setRightW((w) => Math.max(240, Math.min(800, w - dx)))} />
-			<div className="col details" style={{ width: rightW }}>
+			<div className={column} style={{ width: rightW }}>
 				<CommitDetails hash={selected} onOpenFile={setDiffFile} />
 			</div>
 			{diffFile && selected && (

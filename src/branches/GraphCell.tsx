@@ -17,12 +17,12 @@ export default function GraphCell({
 	const cx = laneX(row.lane, LANE_WIDTH);
 	const cy = ROW_HEIGHT / 2;
 	return (
-		<svg width={width} height={ROW_HEIGHT} className="graph-cell" aria-hidden="true">
+		<svg width={width} height={ROW_HEIGHT} className="ml-1 flex-none" aria-hidden="true">
 			{rowPaths(row, LANE_WIDTH, ROW_HEIGHT, prev).map((p, i) => (
 				<path key={i} d={p.d} stroke={color(p.color)} strokeWidth={1.6} fill="none" />
 			))}
 			{row.is_merge ? (
-				<circle cx={cx} cy={cy} r={4.5} fill="var(--bg)" stroke={color(row.color)} strokeWidth={2} />
+				<circle cx={cx} cy={cy} r={4.5} fill="var(--color-bg)" stroke={color(row.color)} strokeWidth={2} />
 			) : (
 				<circle cx={cx} cy={cy} r={3.5} fill={color(row.color)} />
 			)}

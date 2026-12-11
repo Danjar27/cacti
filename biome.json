@@ -1,5 +1,6 @@
 {
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"plugins": ["./config/biome/class-conditions.grit"],
 	"vcs": {
 		"enabled": true,
 		"clientKind": "git",
@@ -11,6 +12,11 @@
 	"formatter": {
 		"indentStyle": "tab",
 		"lineWidth": 120
+	},
+	"css": {
+		"parser": {
+			"tailwindDirectives": true
+		}
 	},
 	"javascript": {
 		"formatter": {

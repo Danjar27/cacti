@@ -24,14 +24,18 @@ export default function ContextMenu({ menu, onClose }: { menu: MenuState; onClos
 	}
 	const top = Math.min(menu.y, window.innerHeight - menu.items.length * 26 - 16);
 	return (
-		<div className="ctx" style={{ left: Math.min(menu.x, window.innerWidth - 240), top: Math.max(4, top) }}>
+		<div
+			className="fixed z-50 min-w-55 rounded-md border border-control bg-panel p-1 shadow-[0_8px_30px_#000a]"
+			style={{ left: Math.min(menu.x, window.innerWidth - 240), top: Math.max(4, top) }}
+		>
 			{menu.items.map((it, i) =>
 				it === 'sep' ? (
-					<hr key={i} />
+					<hr key={i} className="my-1 border-border" />
 				) : (
 					<button
 						type="button"
 						key={i}
+						className="block w-full rounded-sm px-2.5 py-1 text-left enabled:hover:bg-accent enabled:hover:text-white"
 						disabled={it.disabled}
 						onClick={() => {
 							onClose();
