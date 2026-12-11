@@ -28,7 +28,6 @@ jobs:
         with:
           workspaces: src-tauri
       - run: bun install --frozen-lockfile
-      # ponytail: Apple Silicon only (the runner is arm64). Add --target universal-apple-darwin for Intel Macs.
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
