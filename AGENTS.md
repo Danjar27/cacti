@@ -1,0 +1,42 @@
+# Cacti
+
+A desktop Git client: a Tauri 2 shell with a Rust backend that runs the `git` CLI, and a React UI.
+
+## Stack
+
+- **Backend:** Rust (edition 2024) in `src-tauri/`. `ts-rs` generates the TypeScript types.
+- **Frontend:** React 19, TypeScript and Vite in `src/`, managed with `bun`.
+- **Styling:** plain CSS in one global stylesheet, `src/theme.css`. Dark theme only; widgets are hand-built in `src/ui/`.
+- **UI libraries:** CodeMirror merge (diffs), TanStack Virtual (long lists), Phosphor (UI icons), `@react-symbols/icons` (file-type icons).
+- **Quality:** Biome and `bun test` for TypeScript; rustfmt, Clippy (pedantic) and `cargo test` for Rust.
+
+## Architecture
+
+- Every backend call is one Tauri command, `call`, routed by `dispatch` in `src-tauri/src/commands.rs`. A new backend operation is a match arm there plus a typed wrapper in `src/api.ts`.
+- Git runs through `src-tauri/src/git/runner.rs`, which records each call in the in-app console.
+- `src/bindings/` is generated and committed. Change the Rust type, then run `bun run test:rust` to regenerate.
+- The UI also runs in a plain browser: `bun run dev`, plus `cargo run --example dev_bridge -- [repo-path]` in `src-tauri/`. `src/devShim.ts` routes calls to it.
+- Ask for input or confirmation with `ask()` from `src/ui/Dialog.tsx`: `window.prompt` fails in Electron-based browsers.
+
+## Commands
+
+Scripts live in `package.json`. `bun run tauri dev` runs the app. `bun run validate` (types, lint, tests) must pass before a PR; Biome warnings are existing debt, so add no new ones.
+
+## Changes
+
+- Work on a branch and open a PR; PRs are squash-merged into `main`.
+- Commit and PR text carries no co-author or AI attribution lines.
+- Substantial features go through OpenSpec (`openspec/`). Defects and small gaps need no spec.
+- `docs/` holds local, untracked notes.
+
+## Agent files
+
+The repository is agent-agnostic. Shared agent assets live in `.agents/`, and this file is the entry point. If your agent expects its own location, symlink to them locally and keep the links untracked:
+
+```sh
+mkdir -p .claude/skills
+for s in .agents/skills/*; do ln -sfn "../../$s" ".claude/skills/$(basename "$s")"; done
+ln -sfn AGENTS.md CLAUDE.md
+```
+
+Harness paths belong in `.gitignore`; edit the originals, never a copy.
