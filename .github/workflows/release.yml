@@ -1,10 +1,10 @@
-# Builds the macOS app and publishes it as a GitHub release on every push to main.
-# Version: major.minor from src-tauri/tauri.conf.json, patch = workflow run number.
+# Builds the latest commit on main and publishes it as a GitHub release. Run it by hand
+# from the Actions tab. Version: major.minor from src-tauri/tauri.conf.json, patch = run number.
+# Only Danjar27 can run it, and the signing key lives in the `release` environment,
+# which only main can use.
 name: Release
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   macos:
+    if: github.triggering_actor == 'Danjar27' && github.ref == 'refs/heads/main'
+    environment: release
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
