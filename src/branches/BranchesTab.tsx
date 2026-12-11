@@ -7,6 +7,7 @@ import type { Worktree } from '../bindings/Worktree';
 import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
 import DiffOverlay from '../ui/DiffOverlay';
+import Select from '../ui/Select';
 import Splitter from '../ui/Splitter';
 import { column, columns, field, sectionIcon, toolbar } from '../ui/styles';
 import BranchTree from './BranchTree';
@@ -70,7 +71,7 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync, logB
 	}, [version]);
 
 	useEffect(() => {
-		if (logBranch && !refs.some((r) => r.name === logBranch)) {
+		if (logBranch && refs.length > 0 && !refs.some((r) => r.name === logBranch)) {
 			setLogBranch(null); // the isolated branch was deleted or renamed
 		}
 	}, [refs, logBranch, setLogBranch]);
@@ -154,21 +155,16 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync, logB
 						value={filter}
 						onChange={(e) => setFilter(e.target.value)}
 					/>
-					<select
-						className={cn(field, 'max-w-48', { 'text-muted': !logBranch, 'text-accent': logBranch })}
-						aria-label="Branch shown in the log"
+					<Select
+						className={cn({ 'text-muted': !logBranch, 'text-accent': logBranch })}
+						label="Branch shown in the log"
 						value={logBranch ?? ''}
-						onChange={(e) => setLogBranch(e.target.value || null)}
-					>
-						<option value="">All branches</option>
-						{refs
-							.filter((r) => r.kind !== 'Tag')
-							.map((r) => (
-								<option key={r.kind + r.name} value={r.name}>
-									{r.name}
-								</option>
-							))}
-					</select>
+						onChange={(v) => setLogBranch(v || null)}
+						options={[
+							{ value: '', label: 'All branches' },
+							...refs.filter((r) => r.kind !== 'Tag').map((r) => ({ value: r.name, label: r.name })),
+						]}
+					/>
 				</div>
 				<LogTable
 					version={logKey}
