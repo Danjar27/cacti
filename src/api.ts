@@ -43,7 +43,6 @@ export const startupPath = () => invoke<string | null>('startup_path');
 
 export const getStatus = () => invoke<Status>('get_status');
 export const getOp = () => invoke<RepoOp | null>('get_op');
-export const getUnpushed = () => invoke<Commit[]>('get_unpushed');
 export const getWorkingDiff = (path: string, oldPath: string | null, staged: boolean) =>
 	invoke<FileDiff>('get_working_diff', { path, oldPath, staged });
 export const getHunks = (path: string, staged: boolean) => invoke<Hunk[]>('get_hunks', { path, staged });

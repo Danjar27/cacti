@@ -1,4 +1,3 @@
-use crate::git::log::{Commit, LOG_FORMAT, parse_log};
 use crate::git::show::{
     FileChange, FileDiff, FileStatus, make_diff, read_blob, status_from_letter,
 };
@@ -277,28 +276,6 @@ pub fn stage_hunk(
     Ok(())
 }
 
-/// Commits on HEAD not yet pushed: vs upstream if set, else commits on no remote.
-pub fn unpushed(repo: &Path, c: &ConsoleLog) -> Result<Vec<Commit>, GitError> {
-    if !has_head(repo, c) {
-        return Ok(vec![]);
-    }
-    let has_upstream = run_git(repo, &["rev-parse", "-q", "--verify", "@{u}"], c).is_ok();
-    let args: Vec<&str> = if has_upstream {
-        vec!["log", "--decorate=full", LOG_FORMAT, "@{u}..HEAD"]
-    } else {
-        vec![
-            "log",
-            "--decorate=full",
-            LOG_FORMAT,
-            "--max-count=50",
-            "HEAD",
-            "--not",
-            "--remotes",
-        ]
-    };
-    Ok(parse_log(&run_git(repo, &args, c)?.stdout))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -563,42 +540,5 @@ mod tests {
             (ut.old_text.as_str(), ut.new_text.as_str()),
             ("", "untracked\n")
         );
-    }
-
-    #[test]
-    fn unpushed_without_and_with_upstream() {
-        let repo = TempRepo::new();
-        repo.commit("a", "1", "one");
-        repo.commit("a", "2", "two");
-        let c = ConsoleLog::default();
-        assert_eq!(unpushed(repo.path(), &c).unwrap().len(), 2);
-        let bare = tempfile::TempDir::new().unwrap();
-        crate::git::test_support::git_in(bare.path(), &["init", "-q", "--bare", "-b", "main"]);
-        repo.git(&["remote", "add", "origin", bare.path().to_str().unwrap()]);
-        repo.git(&["push", "-q", "-u", "origin", "main"]);
-        repo.commit("a", "3", "three");
-        let u = unpushed(repo.path(), &c).unwrap();
-        assert_eq!(u.len(), 1);
-        assert_eq!(u[0].subject, "three");
-    }
-
-    #[test]
-    fn unpushed_lists_head_first_even_with_skewed_dates() {
-        let repo = TempRepo::new();
-        repo.commit("a", "1", "one");
-        repo.git(&["checkout", "-q", "-b", "side"]);
-        repo.write("b", b"x");
-        repo.git(&["add", "b"]);
-        let st = std::process::Command::new("git")
-            .current_dir(repo.path())
-            .env("GIT_COMMITTER_DATE", "2099-01-01T00:00:00")
-            .args(["commit", "-q", "-m", "future"])
-            .status()
-            .unwrap();
-        assert!(st.success());
-        repo.git(&["checkout", "-q", "main"]);
-        repo.git(&["merge", "-q", "--no-ff", "-m", "merge side", "side"]);
-        let u = unpushed(repo.path(), &ConsoleLog::default()).unwrap();
-        assert!(u[0].is_head, "first unpushed was {:?}", u[0].subject);
     }
 }

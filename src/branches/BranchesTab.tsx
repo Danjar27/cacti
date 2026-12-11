@@ -16,7 +16,7 @@ import LogTable from './LogTable';
 import { branchMenu, commitMenu, newWorktree, worktreeMenu } from './menus';
 import { loadPins, savePins, togglePin } from './pins';
 import RebaseDialog from './RebaseDialog';
-import SyncActions, { type Sync } from './SyncActions';
+import { type Sync, syncItems } from './SyncActions';
 import { shortNames } from './shortNames';
 
 type Props = {
@@ -127,8 +127,7 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync, logB
 								? { ...at(e), items }
 								: {
 										...at(e),
-										header: <SyncActions branch={b} busy={syncing} onSync={onSync} />,
-										items: [pinItem(b), ...items],
+										items: [...(b.kind === 'LocalBranch' ? syncItems(b, syncing, onSync) : []), pinItem(b), ...items],
 									},
 						);
 					}}

@@ -2,7 +2,6 @@ import { ArrowClockwiseIcon, ArrowCounterClockwiseIcon, PlusIcon, XIcon } from '
 import { useCallback, useEffect, useState } from 'react';
 import { act, attempt } from '../actions';
 import * as api from '../api';
-import type { Commit } from '../bindings/Commit';
 import type { FileChange } from '../bindings/FileChange';
 import type { Status } from '../bindings/Status';
 import ContextMenu, { type MenuItem, type MenuState } from '../ui/ContextMenu';
@@ -39,7 +38,6 @@ const subsection = 'px-2 pt-1.5 pb-0.5 text-xs font-medium text-dim';
 export default function ChangesTab({ version }: { version: number }) {
 	const [status, setStatus] = useState<Status>(EMPTY);
 	const [lists, setLists] = useState<ChangelistData>({ lists: [] });
-	const [unpushed, setUnpushed] = useState<Commit[]>([]);
 	const [sel, setSel] = useState<Sel | null>(null);
 	const [menu, setMenu] = useState<MenuState>(null);
 	const [branch, setBranch] = useState<string | null>(null);
@@ -50,10 +48,6 @@ export default function ChangesTab({ version }: { version: number }) {
 			.getStatus()
 			.then(setStatus)
 			.catch(() => setStatus(EMPTY));
-		api
-			.getUnpushed()
-			.then(setUnpushed)
-			.catch(() => setUnpushed([]));
 	}, []);
 
 	useEffect(() => {
@@ -305,7 +299,7 @@ export default function ChangesTab({ version }: { version: number }) {
 						</>
 					)}
 				</div>
-				<CommitPanel staged={status.staged.length} unpushed={unpushed} branch={branch} />
+				<CommitPanel staged={status.staged.length} branch={branch} />
 			</div>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(260, Math.min(700, w + dx)))} />
 			<div className={cn(column, 'min-w-80 flex-1 bg-editor')}>
