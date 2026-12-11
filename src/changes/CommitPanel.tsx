@@ -3,7 +3,8 @@ import { act, attempt } from '../actions';
 import * as api from '../api';
 import type { Commit } from '../bindings/Commit';
 import RebaseDialog from '../branches/RebaseDialog';
-import { ask, confirmDanger } from '../ui/Dialog';
+import { rewordCommit } from '../branches/reword';
+import { confirmDanger } from '../ui/Dialog';
 import { toast } from '../ui/Toast';
 
 type Props = { width: number; staged: number; unpushed: Commit[]; branch: string | null };
@@ -60,15 +61,7 @@ export default function CommitPanel({ width, staged, unpushed, branch }: Props) 
 		if (!isHead) {
 			return setRebaseFrom(c.hash);
 		}
-		const d = await api.getCommitDetails('HEAD');
-		const r = await ask({
-			title: 'Reword last commit',
-			input: { label: 'Message', value: d.message, multiline: true },
-			ok: 'Reword',
-		});
-		if (r) {
-			await attempt(() => api.rewordHead(r.value), 'Commit reworded');
-		}
+		await rewordCommit(c.hash);
 	};
 
 	return (

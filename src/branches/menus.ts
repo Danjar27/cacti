@@ -6,6 +6,7 @@ import type { Worktree } from '../bindings/Worktree';
 import type { MenuItem } from '../ui/ContextMenu';
 import { ask, confirmDanger } from '../ui/Dialog';
 import { toast } from '../ui/Toast';
+import { rewordCommit } from './reword';
 
 const askName = (title: string, value = '', label = 'Name') =>
 	ask({ title, input: { label, value }, ok: 'Create' }).then((r) => r?.value ?? null);
@@ -195,6 +196,7 @@ export function commitMenu(
 			label: `Cherry-pick onto '${cur}'`,
 			onClick: () => act({ type: 'CherryPick', hash: h }, `Cherry-picked ${short}`),
 		},
+		{ label: 'Reword commit…', disabled: !current, onClick: () => rewordCommit(h) },
 		{ label: 'Revert commit', onClick: () => act({ type: 'Revert', hash: h }, `Reverted ${short}`) },
 		'sep',
 		{ label: `Reset '${cur}' here (soft: keep changes staged)`, onClick: reset('Soft') },
