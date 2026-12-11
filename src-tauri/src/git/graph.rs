@@ -1,3 +1,6 @@
+// Lane indexes are bounded by the number of concurrent branches, far below u16::MAX.
+#![allow(clippy::cast_possible_truncation)]
+
 use crate::git::log::Commit;
 use serde::Serialize;
 use ts_rs::TS;
@@ -40,12 +43,11 @@ impl LaneState {
     }
 
     fn free_slot(&mut self) -> usize {
-        match self.lanes.iter().position(|s| s.is_none()) {
-            Some(i) => i,
-            None => {
-                self.lanes.push(None);
-                self.lanes.len() - 1
-            }
+        if let Some(i) = self.lanes.iter().position(std::option::Option::is_none) {
+            i
+        } else {
+            self.lanes.push(None);
+            self.lanes.len() - 1
         }
     }
 }
@@ -64,12 +66,11 @@ fn layout_one(st: &mut LaneState, commit: &Commit) -> GraphRow {
         .map(|(i, _)| i)
         .collect();
 
-    let (lane, color) = match waiting.first() {
-        Some(&i) => (i, st.lanes[i].as_ref().unwrap().1),
-        None => {
-            let i = st.free_slot();
-            (i, st.alloc_color())
-        }
+    let (lane, color) = if let Some(&i) = waiting.first() {
+        (i, st.lanes[i].as_ref().unwrap().1)
+    } else {
+        let i = st.free_slot();
+        (i, st.alloc_color())
     };
 
     let merges_in: Vec<Edge> = waiting
@@ -78,7 +79,11 @@ fn layout_one(st: &mut LaneState, commit: &Commit) -> GraphRow {
         .map(|&j| {
             let col = st.lanes[j].as_ref().unwrap().1;
             st.lanes[j] = None;
-            Edge { from_lane: j as u16, to_lane: lane as u16, color: col }
+            Edge {
+                from_lane: j as u16,
+                to_lane: lane as u16,
+                color: col,
+            }
         })
         .collect();
 
@@ -87,25 +92,35 @@ fn layout_one(st: &mut LaneState, commit: &Commit) -> GraphRow {
     let mut edges = Vec::new();
     let mut fresh = Vec::new();
     for p in commit.parents.iter().skip(1) {
-        let existing = st.lanes.iter().position(|s| s.as_ref().is_some_and(|(h, _)| h == p));
-        let k = match existing {
-            Some(k) => k,
-            None => {
-                let k = st.free_slot();
-                let col = st.alloc_color();
-                st.lanes[k] = Some((p.clone(), col));
-                fresh.push(k);
-                k
-            }
+        let existing = st
+            .lanes
+            .iter()
+            .position(|s| s.as_ref().is_some_and(|(h, _)| h == p));
+        let k = if let Some(k) = existing {
+            k
+        } else {
+            let k = st.free_slot();
+            let col = st.alloc_color();
+            st.lanes[k] = Some((p.clone(), col));
+            fresh.push(k);
+            k
         };
         let col = st.lanes[k].as_ref().unwrap().1;
-        edges.push(Edge { from_lane: lane as u16, to_lane: k as u16, color: col });
+        edges.push(Edge {
+            from_lane: lane as u16,
+            to_lane: k as u16,
+            color: col,
+        });
     }
     for (j, s) in st.lanes.iter().enumerate() {
-        if let Some((_, col)) = s {
-            if !fresh.contains(&j) {
-                edges.push(Edge { from_lane: j as u16, to_lane: j as u16, color: *col });
-            }
+        if let Some((_, col)) = s
+            && !fresh.contains(&j)
+        {
+            edges.push(Edge {
+                from_lane: j as u16,
+                to_lane: j as u16,
+                color: *col,
+            });
         }
     }
     edges.sort_by_key(|e| (e.to_lane, e.from_lane));
@@ -113,7 +128,13 @@ fn layout_one(st: &mut LaneState, commit: &Commit) -> GraphRow {
         st.lanes.pop();
     }
 
-    GraphRow { lane: lane as u16, color, is_merge: commit.parents.len() > 1, merges_in, edges }
+    GraphRow {
+        lane: lane as u16,
+        color,
+        is_merge: commit.parents.len() > 1,
+        merges_in,
+        edges,
+    }
 }
 
 #[cfg(test)]
@@ -123,7 +144,7 @@ mod tests {
     fn c(hash: &str, parents: &[&str]) -> Commit {
         Commit {
             hash: hash.into(),
-            parents: parents.iter().map(|s| s.to_string()).collect(),
+            parents: parents.iter().map(ToString::to_string).collect(),
             author_name: String::new(),
             author_email: String::new(),
             timestamp: 0,
@@ -143,7 +164,10 @@ mod tests {
 
     #[test]
     fn linear_history_one_lane() {
-        let rows = layout(&mut LaneState::default(), &[c("C", &["B"]), c("B", &["A"]), c("A", &[])]);
+        let rows = layout(
+            &mut LaneState::default(),
+            &[c("C", &["B"]), c("B", &["A"]), c("A", &[])],
+        );
         assert!(rows.iter().all(|r| r.lane == 0));
         assert_eq!(edges(&rows[0]), vec![e(0, 0)]);
         assert_eq!(edges(&rows[1]), vec![e(0, 0)]);
@@ -154,7 +178,12 @@ mod tests {
     fn branch_and_merge() {
         let rows = layout(
             &mut LaneState::default(),
-            &[c("M", &["P1", "P2"]), c("P1", &["B"]), c("P2", &["B"]), c("B", &[])],
+            &[
+                c("M", &["P1", "P2"]),
+                c("P1", &["B"]),
+                c("P2", &["B"]),
+                c("B", &[]),
+            ],
         );
         assert_eq!(rows[0].lane, 0);
         assert!(rows[0].is_merge);
@@ -163,7 +192,11 @@ mod tests {
         assert_eq!(rows[2].lane, 1);
         assert_ne!(rows[2].color, rows[1].color);
         assert_eq!(rows[3].lane, 0);
-        let mi: Vec<_> = rows[3].merges_in.iter().map(|x| (x.from_lane, x.to_lane)).collect();
+        let mi: Vec<_> = rows[3]
+            .merges_in
+            .iter()
+            .map(|x| (x.from_lane, x.to_lane))
+            .collect();
         assert_eq!(mi, vec![e(1, 0)]);
     }
 

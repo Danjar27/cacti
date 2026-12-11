@@ -10,4 +10,6 @@ pub mod status;
 #[cfg(test)]
 pub mod test_support;
 
-pub use runner::{run_git, run_git_env, run_git_full, ConsoleEntry, ConsoleLog, GitError, GitOutput};
+pub use runner::{
+    ConsoleEntry, ConsoleLog, GitError, GitOutput, run_git, run_git_env, run_git_full,
+};

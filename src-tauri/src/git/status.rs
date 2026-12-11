@@ -1,6 +1,8 @@
-use crate::git::log::{parse_log, Commit, LOG_FORMAT};
-use crate::git::show::{make_diff, read_blob, status_from_letter, FileChange, FileDiff, FileStatus};
-use crate::git::{run_git, run_git_full, ConsoleLog, GitError};
+use crate::git::log::{Commit, LOG_FORMAT, parse_log};
+use crate::git::show::{
+    FileChange, FileDiff, FileStatus, make_diff, read_blob, status_from_letter,
+};
+use crate::git::{ConsoleLog, GitError, run_git, run_git_full};
 use serde::Serialize;
 use std::path::Path;
 use ts_rs::TS;
@@ -22,7 +24,11 @@ pub struct Hunk {
 }
 
 fn change(letter: char, path: &str, old: Option<&str>) -> FileChange {
-    FileChange { path: path.into(), old_path: old.map(String::from), status: status_from_letter(letter) }
+    FileChange {
+        path: path.into(),
+        old_path: old.map(String::from),
+        status: status_from_letter(letter),
+    }
 }
 
 /// Parses `git status --porcelain=v2 -z`.
@@ -50,10 +56,18 @@ pub fn parse_status_v2(raw: &str) -> Status {
             }
             b'u' => {
                 if let Some(path) = t.splitn(11, ' ').nth(10) {
-                    s.conflicted.push(FileChange { path: path.into(), old_path: None, status: FileStatus::Conflicted });
+                    s.conflicted.push(FileChange {
+                        path: path.into(),
+                        old_path: None,
+                        status: FileStatus::Conflicted,
+                    });
                 }
             }
-            b'?' => s.untracked.push(FileChange { path: t[2..].into(), old_path: None, status: FileStatus::Untracked }),
+            b'?' => s.untracked.push(FileChange {
+                path: t[2..].into(),
+                old_path: None,
+                status: FileStatus::Untracked,
+            }),
             _ => {}
         }
     }
@@ -61,7 +75,11 @@ pub fn parse_status_v2(raw: &str) -> Status {
 }
 
 pub fn status(repo: &Path, c: &ConsoleLog) -> Result<Status, GitError> {
-    let out = run_git(repo, &["status", "--porcelain=v2", "-z", "--untracked-files=all"], c)?;
+    let out = run_git(
+        repo,
+        &["status", "--porcelain=v2", "-z", "--untracked-files=all"],
+        c,
+    )?;
     Ok(parse_status_v2(&out.stdout))
 }
 
@@ -92,8 +110,11 @@ pub fn unstage(repo: &Path, paths: &[String], c: &ConsoleLog) -> Result<(), GitE
 pub fn discard(repo: &Path, files: &[FileChange], c: &ConsoleLog) -> Result<(), GitError> {
     let (mut restore, mut remove, mut clean) = (Vec::new(), Vec::new(), Vec::new());
     let mut seen = std::collections::HashSet::new();
-    let added: std::collections::HashSet<&str> =
-        files.iter().filter(|f| f.status == FileStatus::Added).map(|f| f.path.as_str()).collect();
+    let added: std::collections::HashSet<&str> = files
+        .iter()
+        .filter(|f| f.status == FileStatus::Added)
+        .map(|f| f.path.as_str())
+        .collect();
     for f in files {
         if !seen.insert(f.path.clone()) {
             continue;
@@ -114,7 +135,14 @@ pub fn discard(repo: &Path, files: &[FileChange], c: &ConsoleLog) -> Result<(), 
         run_git(repo, &with_paths(&["rm", "-f", "-q", "-r"], &remove), c)?;
     }
     if !restore.is_empty() {
-        run_git(repo, &with_paths(&["restore", "--source=HEAD", "--staged", "--worktree"], &restore), c)?;
+        run_git(
+            repo,
+            &with_paths(
+                &["restore", "--source=HEAD", "--staged", "--worktree"],
+                &restore,
+            ),
+            c,
+        )?;
     }
     if !clean.is_empty() {
         run_git(repo, &with_paths(&["clean", "-f", "-q"], &clean), c)?;
@@ -139,7 +167,13 @@ pub fn reword_head(repo: &Path, message: &str, c: &ConsoleLog) -> Result<(), Str
     if message.trim().is_empty() {
         return Err("Commit message is empty".into());
     }
-    run_git_full(repo, &["commit", "-q", "--amend", "--only", "-F", "-"], &[], Some(message.as_bytes()), c)?;
+    run_git_full(
+        repo,
+        &["commit", "-q", "--amend", "--only", "-F", "-"],
+        &[],
+        Some(message.as_bytes()),
+        c,
+    )?;
     Ok(())
 }
 
@@ -152,9 +186,13 @@ pub fn working_file_diff(
     c: &ConsoleLog,
 ) -> Result<FileDiff, GitError> {
     let (old, new) = if staged {
-        (read_blob(repo, &format!("HEAD:{}", old_path.unwrap_or(path)), c)?, read_blob(repo, &format!(":{path}"), c)?)
+        (
+            read_blob(repo, &format!("HEAD:{}", old_path.unwrap_or(path)), c)?,
+            read_blob(repo, &format!(":{path}"), c)?,
+        )
     } else {
-        let disk = std::fs::read(repo.join(path)).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+        let disk = std::fs::read(repo.join(path))
+            .map_or_default(|b| String::from_utf8_lossy(&b).into_owned());
         (read_blob(repo, &format!(":{path}"), c)?, disk)
     };
     Ok(make_diff(path, old, new))
@@ -162,7 +200,14 @@ pub fn working_file_diff(
 
 fn raw_diff(repo: &Path, path: &str, staged: bool, c: &ConsoleLog) -> Result<String, GitError> {
     // Fixed a/ b/ prefixes so `git apply` accepts the patch whatever the user's diff config.
-    let mut args = vec!["diff", "--no-color", "--no-ext-diff", "-U3", "--src-prefix=a/", "--dst-prefix=b/"];
+    let mut args = vec![
+        "diff",
+        "--no-color",
+        "--no-ext-diff",
+        "-U3",
+        "--src-prefix=a/",
+        "--dst-prefix=b/",
+    ];
     if staged {
         args.push("--cached");
     }
@@ -175,9 +220,17 @@ fn split_hunks(diff: &str) -> (String, Vec<Hunk>) {
     let mut header = String::new();
     let mut hunks: Vec<Hunk> = Vec::new();
     // Split on \n only: CRLF files keep their \r so the rebuilt patch still applies.
-    for line in diff.strip_suffix('\n').unwrap_or(diff).split('\n').filter(|_| !diff.is_empty()) {
+    for line in diff
+        .strip_suffix('\n')
+        .unwrap_or(diff)
+        .split('\n')
+        .filter(|_| !diff.is_empty())
+    {
         if line.starts_with("@@") {
-            hunks.push(Hunk { header: line.into(), lines: Vec::new() });
+            hunks.push(Hunk {
+                header: line.into(),
+                lines: Vec::new(),
+            });
         } else if let Some(h) = hunks.last_mut() {
             h.lines.push(line.into());
         } else {
@@ -188,14 +241,27 @@ fn split_hunks(diff: &str) -> (String, Vec<Hunk>) {
     (header, hunks)
 }
 
-pub fn working_hunks(repo: &Path, path: &str, staged: bool, c: &ConsoleLog) -> Result<Vec<Hunk>, GitError> {
+pub fn working_hunks(
+    repo: &Path,
+    path: &str,
+    staged: bool,
+    c: &ConsoleLog,
+) -> Result<Vec<Hunk>, GitError> {
     Ok(split_hunks(&raw_diff(repo, path, staged, c)?).1)
 }
 
 /// Stages hunk `index` of the unstaged diff, or unstages it from the staged diff when `staged`.
-pub fn stage_hunk(repo: &Path, path: &str, index: usize, staged: bool, c: &ConsoleLog) -> Result<(), String> {
+pub fn stage_hunk(
+    repo: &Path,
+    path: &str,
+    index: usize,
+    staged: bool,
+    c: &ConsoleLog,
+) -> Result<(), String> {
     let (header, hunks) = split_hunks(&raw_diff(repo, path, staged, c)?);
-    let h = hunks.get(index).ok_or("That change is no longer there; refresh and try again")?;
+    let h = hunks
+        .get(index)
+        .ok_or("That change is no longer there; refresh and try again")?;
     let mut patch = header;
     patch.push_str(&h.header);
     patch.push('\n');
@@ -220,7 +286,15 @@ pub fn unpushed(repo: &Path, c: &ConsoleLog) -> Result<Vec<Commit>, GitError> {
     let args: Vec<&str> = if has_upstream {
         vec!["log", "--decorate=full", LOG_FORMAT, "@{u}..HEAD"]
     } else {
-        vec!["log", "--decorate=full", LOG_FORMAT, "--max-count=50", "HEAD", "--not", "--remotes"]
+        vec![
+            "log",
+            "--decorate=full",
+            LOG_FORMAT,
+            "--max-count=50",
+            "HEAD",
+            "--not",
+            "--remotes",
+        ]
     };
     Ok(parse_log(&run_git(repo, &args, c)?.stdout))
 }
@@ -228,9 +302,9 @@ pub fn unpushed(repo: &Path, c: &ConsoleLog) -> Result<Vec<Commit>, GitError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::git::ConsoleLog;
     use crate::git::show::FileStatus;
     use crate::git::test_support::TempRepo;
-    use crate::git::ConsoleLog;
 
     fn paths(v: &[FileChange]) -> Vec<&str> {
         v.iter().map(|f| f.path.as_str()).collect()
@@ -245,7 +319,10 @@ mod tests {
                    u UU N... 100644 100644 100644 100644 a b c conflict.txt\0\
                    ? untracked dir/x.txt\0";
         let s = parse_status_v2(raw);
-        assert_eq!(paths(&s.staged), ["staged file.txt", "both.txt", "new name.txt"]);
+        assert_eq!(
+            paths(&s.staged),
+            ["staged file.txt", "both.txt", "new name.txt"]
+        );
         assert_eq!(s.staged[2].status, FileStatus::Renamed);
         assert_eq!(s.staged[2].old_path.as_deref(), Some("old name.txt"));
         assert_eq!(paths(&s.unstaged), ["work.txt", "both.txt"]);
@@ -276,8 +353,14 @@ mod tests {
         assert_eq!(paths(&s.untracked), ["new.txt"]);
 
         commit(repo.path(), "second\n\nbody", false, &c).unwrap();
-        assert_eq!(repo.git(&["log", "-1", "--format=%B"]).trim(), "second\n\nbody");
-        assert_eq!(paths(&status(repo.path(), &c).unwrap().untracked), ["new.txt"]);
+        assert_eq!(
+            repo.git(&["log", "-1", "--format=%B"]).trim(),
+            "second\n\nbody"
+        );
+        assert_eq!(
+            paths(&status(repo.path(), &c).unwrap().untracked),
+            ["new.txt"]
+        );
     }
 
     #[test]
@@ -285,12 +368,18 @@ mod tests {
         let repo = TempRepo::new();
         repo.commit("a.txt", "1", "first");
         let c = ConsoleLog::default();
-        assert_eq!(commit(repo.path(), "  \n", false, &c).unwrap_err(), "Commit message is empty");
+        assert_eq!(
+            commit(repo.path(), "  \n", false, &c).unwrap_err(),
+            "Commit message is empty"
+        );
         repo.write("a.txt", b"2");
         stage(repo.path(), &["a.txt".into()], &c).unwrap();
         commit(repo.path(), "first (amended)", true, &c).unwrap();
         assert_eq!(repo.git(&["rev-list", "--count", "HEAD"]).trim(), "1");
-        assert_eq!(repo.git(&["log", "-1", "--format=%s"]).trim(), "first (amended)");
+        assert_eq!(
+            repo.git(&["log", "-1", "--format=%s"]).trim(),
+            "first (amended)"
+        );
     }
 
     #[test]
@@ -301,7 +390,10 @@ mod tests {
         let c = ConsoleLog::default();
         stage(repo.path(), &["a.txt".into()], &c).unwrap();
         reword_head(repo.path(), "fixed message", &c).unwrap();
-        assert_eq!(repo.git(&["log", "-1", "--format=%s"]).trim(), "fixed message");
+        assert_eq!(
+            repo.git(&["log", "-1", "--format=%s"]).trim(),
+            "fixed message"
+        );
         assert_eq!(paths(&status(repo.path(), &c).unwrap().staged), ["a.txt"]);
     }
 
@@ -312,7 +404,10 @@ mod tests {
         let c = ConsoleLog::default();
         stage(repo.path(), &["a.txt".into()], &c).unwrap();
         unstage(repo.path(), &["a.txt".into()], &c).unwrap();
-        assert_eq!(paths(&status(repo.path(), &c).unwrap().untracked), ["a.txt"]);
+        assert_eq!(
+            paths(&status(repo.path(), &c).unwrap().untracked),
+            ["a.txt"]
+        );
     }
 
     #[test]
@@ -325,11 +420,23 @@ mod tests {
         let c = ConsoleLog::default();
         stage(repo.path(), &["added.txt".into()], &c).unwrap();
         let s = status(repo.path(), &c).unwrap();
-        let all: Vec<FileChange> = s.staged.iter().chain(&s.unstaged).chain(&s.untracked).cloned().collect();
+        let all: Vec<FileChange> = s
+            .staged
+            .iter()
+            .chain(&s.unstaged)
+            .chain(&s.untracked)
+            .cloned()
+            .collect();
         discard(repo.path(), &all, &c).unwrap();
         let s = status(repo.path(), &c).unwrap();
-        assert!(s.staged.is_empty() && s.unstaged.is_empty() && s.untracked.is_empty(), "{s:?}");
-        assert_eq!(std::fs::read_to_string(repo.path().join("a.txt")).unwrap(), "1\n");
+        assert!(
+            s.staged.is_empty() && s.unstaged.is_empty() && s.untracked.is_empty(),
+            "{s:?}"
+        );
+        assert_eq!(
+            std::fs::read_to_string(repo.path().join("a.txt")).unwrap(),
+            "1\n"
+        );
         assert!(!repo.path().join("added.txt").exists());
     }
 
@@ -341,13 +448,23 @@ mod tests {
         repo.write("app/i.tsx", b"mine");
         repo.write("app/d.tsx", b"mine too");
         let c = ConsoleLog::default();
-        let target = FileChange { path: "app/[id].tsx".into(), old_path: None, status: FileStatus::Untracked };
+        let target = FileChange {
+            path: "app/[id].tsx".into(),
+            old_path: None,
+            status: FileStatus::Untracked,
+        };
         discard(repo.path(), &[target], &c).unwrap();
         assert!(!repo.path().join("app/[id].tsx").exists());
-        assert!(repo.path().join("app/i.tsx").exists(), "glob matched an unselected file");
+        assert!(
+            repo.path().join("app/i.tsx").exists(),
+            "glob matched an unselected file"
+        );
         assert!(repo.path().join("app/d.tsx").exists());
         stage(repo.path(), &["app/[id].tsx".into()], &c).ok();
-        assert!(status(repo.path(), &c).unwrap().staged.is_empty(), "glob staged unselected files");
+        assert!(
+            status(repo.path(), &c).unwrap().staged.is_empty(),
+            "glob staged unselected files"
+        );
     }
 
     #[test]
@@ -356,10 +473,18 @@ mod tests {
         repo.git(&["config", "core.autocrlf", "false"]);
         let base: String = (1..=30).map(|i| format!("line {i}\r\n")).collect();
         repo.commit("w.txt", &base, "first");
-        repo.write("w.txt", base.replace("line 2\r\n", "two\r\n").replace("line 28\r\n", "28!\r\n").as_bytes());
+        repo.write(
+            "w.txt",
+            base.replace("line 2\r\n", "two\r\n")
+                .replace("line 28\r\n", "28!\r\n")
+                .as_bytes(),
+        );
         let c = ConsoleLog::default();
         stage_hunk(repo.path(), "w.txt", 0, false, &c).unwrap();
-        assert_eq!(working_hunks(repo.path(), "w.txt", true, &c).unwrap().len(), 1);
+        assert_eq!(
+            working_hunks(repo.path(), "w.txt", true, &c).unwrap().len(),
+            1
+        );
     }
 
     #[test]
@@ -371,7 +496,10 @@ mod tests {
         repo.write("f.txt", base.replace("line 2\n", "two\n").as_bytes());
         let c = ConsoleLog::default();
         stage_hunk(repo.path(), "f.txt", 0, false, &c).unwrap();
-        assert_eq!(working_hunks(repo.path(), "f.txt", true, &c).unwrap().len(), 1);
+        assert_eq!(
+            working_hunks(repo.path(), "f.txt", true, &c).unwrap().len(),
+            1
+        );
     }
 
     #[test]
@@ -379,7 +507,9 @@ mod tests {
         let repo = TempRepo::new();
         let base: String = (1..=30).map(|i| format!("line {i}\n")).collect();
         repo.commit("f.txt", &base, "first");
-        let changed = base.replace("line 2\n", "line two\n").replace("line 28\n", "line twenty-eight\n");
+        let changed = base
+            .replace("line 2\n", "line two\n")
+            .replace("line 28\n", "line twenty-eight\n");
         repo.write("f.txt", changed.as_bytes());
         let c = ConsoleLog::default();
         let hunks = working_hunks(repo.path(), "f.txt", false, &c).unwrap();
@@ -389,10 +519,24 @@ mod tests {
         let staged = working_hunks(repo.path(), "f.txt", true, &c).unwrap();
         assert_eq!(staged.len(), 1);
         assert!(staged[0].lines.iter().any(|l| l == "+line twenty-eight"));
-        assert_eq!(working_hunks(repo.path(), "f.txt", false, &c).unwrap().len(), 1);
+        assert_eq!(
+            working_hunks(repo.path(), "f.txt", false, &c)
+                .unwrap()
+                .len(),
+            1
+        );
         stage_hunk(repo.path(), "f.txt", 0, true, &c).unwrap(); // unstage it again
-        assert!(working_hunks(repo.path(), "f.txt", true, &c).unwrap().is_empty());
-        assert_eq!(working_hunks(repo.path(), "f.txt", false, &c).unwrap().len(), 2);
+        assert!(
+            working_hunks(repo.path(), "f.txt", true, &c)
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            working_hunks(repo.path(), "f.txt", false, &c)
+                .unwrap()
+                .len(),
+            2
+        );
     }
 
     #[test]
@@ -405,11 +549,20 @@ mod tests {
         repo.write("a.txt", b"work\n");
         repo.write("u.txt", b"untracked\n");
         let st = working_file_diff(repo.path(), "a.txt", None, true, &c).unwrap();
-        assert_eq!((st.old_text.as_str(), st.new_text.as_str()), ("head\n", "index\n"));
+        assert_eq!(
+            (st.old_text.as_str(), st.new_text.as_str()),
+            ("head\n", "index\n")
+        );
         let un = working_file_diff(repo.path(), "a.txt", None, false, &c).unwrap();
-        assert_eq!((un.old_text.as_str(), un.new_text.as_str()), ("index\n", "work\n"));
+        assert_eq!(
+            (un.old_text.as_str(), un.new_text.as_str()),
+            ("index\n", "work\n")
+        );
         let ut = working_file_diff(repo.path(), "u.txt", None, false, &c).unwrap();
-        assert_eq!((ut.old_text.as_str(), ut.new_text.as_str()), ("", "untracked\n"));
+        assert_eq!(
+            (ut.old_text.as_str(), ut.new_text.as_str()),
+            ("", "untracked\n")
+        );
     }
 
     #[test]

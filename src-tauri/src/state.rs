@@ -1,7 +1,7 @@
-use crate::git::graph::{layout, GraphRow, LaneState};
-use crate::git::log::{load_log, Commit};
-use crate::git::refs::{head_info, HeadInfo};
-use crate::git::{run_git, ConsoleLog};
+use crate::git::graph::{GraphRow, LaneState, layout};
+use crate::git::log::{Commit, load_log};
+use crate::git::refs::{HeadInfo, head_info};
+use crate::git::{ConsoleLog, run_git};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -20,7 +20,11 @@ pub struct AppState {
 
 impl AppState {
     pub fn repo_path(&self) -> Result<PathBuf, String> {
-        self.repo.lock().unwrap().clone().ok_or_else(|| "No repository open".to_string())
+        self.repo
+            .lock()
+            .unwrap()
+            .clone()
+            .ok_or_else(|| "No repository open".to_string())
     }
 }
 
@@ -42,7 +46,9 @@ pub struct LogRow {
 pub fn repo_info(root: &Path, st: &AppState) -> Result<RepoInfo, String> {
     Ok(RepoInfo {
         root: root.to_string_lossy().into_owned(),
-        name: root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+        name: root
+            .file_name()
+            .map_or_default(|n| n.to_string_lossy().into_owned()),
         head: head_info(root, &st.console)?,
     })
 }
@@ -52,7 +58,8 @@ pub fn open_repo_at(path: &Path, st: &AppState) -> Result<RepoInfo, String> {
     if !path.is_dir() {
         return Err(not_repo());
     }
-    let out = run_git(path, &["rev-parse", "--show-toplevel"], &st.console).map_err(|_| not_repo())?;
+    let out =
+        run_git(path, &["rev-parse", "--show-toplevel"], &st.console).map_err(|_| not_repo())?;
     let root = PathBuf::from(out.stdout.trim());
     *st.repo.lock().unwrap() = Some(root.clone());
     *st.lanes.lock().unwrap() = (LaneState::default(), 0, None);
@@ -61,16 +68,25 @@ pub fn open_repo_at(path: &Path, st: &AppState) -> Result<RepoInfo, String> {
 
 /// Returns log rows [skip, skip+limit) with graph layout. Pages are expected in order;
 /// any other request recomputes the layout from the top.
-pub fn get_log_rows(st: &AppState, branch: Option<String>, skip: usize, limit: usize) -> Result<Vec<LogRow>, String> {
+pub fn get_log_rows(
+    st: &AppState,
+    branch: Option<&str>,
+    skip: usize,
+    limit: usize,
+) -> Result<Vec<LogRow>, String> {
     let repo = st.repo_path()?;
     let mut lanes = st.lanes.lock().unwrap();
     // ponytail: out-of-order pages relayout from row 0; fine while pages are requested sequentially
-    let same = skip == lanes.1 && skip != 0 && lanes.2 == branch;
-    let (from, take) = if same { (skip, limit) } else { (0, skip + limit) };
+    let same = skip == lanes.1 && skip != 0 && lanes.2.as_deref() == branch;
+    let (from, take) = if same {
+        (skip, limit)
+    } else {
+        (0, skip + limit)
+    };
     if from == 0 {
-        *lanes = (LaneState::default(), 0, branch.clone());
+        *lanes = (LaneState::default(), 0, branch.map(String::from));
     }
-    let commits = load_log(&repo, branch.as_deref(), from, take, &st.console)?;
+    let commits = load_log(&repo, branch, from, take, &st.console)?;
     let rows = layout(&mut lanes.0, &commits);
     lanes.1 = from + commits.len();
     Ok(commits
@@ -82,7 +98,11 @@ pub fn get_log_rows(st: &AppState, branch: Option<String>, skip: usize, limit: u
 }
 
 fn changelist_file(dir: &Path, root: &Path) -> PathBuf {
-    let name: String = root.to_string_lossy().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
+    let name: String = root
+        .to_string_lossy()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect();
     dir.join("changelists").join(format!("{name}.json"))
 }
 
@@ -117,7 +137,10 @@ pub fn push_recent(dir: &Path, root: &str) -> Vec<String> {
     list.insert(0, root.to_string());
     list.truncate(RECENT_MAX);
     let _ = std::fs::create_dir_all(dir);
-    let _ = std::fs::write(recent_file(dir), serde_json::to_string(&list).unwrap_or_default());
+    let _ = std::fs::write(
+        recent_file(dir),
+        serde_json::to_string(&list).unwrap_or_default(),
+    );
     list
 }
 
@@ -136,7 +159,10 @@ mod tests {
             std::fs::canonicalize(&info.root).unwrap(),
             std::fs::canonicalize(repo.path()).unwrap()
         );
-        assert_eq!(info.name, repo.path().file_name().unwrap().to_string_lossy());
+        assert_eq!(
+            info.name,
+            repo.path().file_name().unwrap().to_string_lossy()
+        );
     }
 
     #[test]
@@ -183,14 +209,26 @@ mod tests {
         open_repo_at(repo.path(), &st).unwrap();
         get_log_rows(&st, None, 0, 2).unwrap();
         // Same skip as the cached position, but a different filter: must start over for `main`.
-        let rows = get_log_rows(&st, Some("main".into()), 2, 2).unwrap();
-        assert_eq!(rows.iter().map(|r| r.commit.subject.as_str()).collect::<Vec<_>>(), ["m0"]);
-        assert_eq!(st.lanes.lock().unwrap().2.as_deref(), Some("main"), "layout must be rebuilt for the new filter");
+        let rows = get_log_rows(&st, Some("main"), 2, 2).unwrap();
+        assert_eq!(
+            rows.iter()
+                .map(|r| r.commit.subject.as_str())
+                .collect::<Vec<_>>(),
+            ["m0"]
+        );
+        assert_eq!(
+            st.lanes.lock().unwrap().2.as_deref(),
+            Some("main"),
+            "layout must be rebuilt for the new filter"
+        );
     }
 
     #[test]
     fn no_repo_is_error() {
-        assert_eq!(get_log_rows(&AppState::default(), None, 0, 1).unwrap_err(), "No repository open");
+        assert_eq!(
+            get_log_rows(&AppState::default(), None, 0, 1).unwrap_err(),
+            "No repository open"
+        );
     }
 
     #[test]
