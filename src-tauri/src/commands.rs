@@ -26,6 +26,10 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
             ok(info)
         }
         "recent_repos" => ok(state::load_recent(data_dir)),
+        "forget_recent" => ok(state::forget_recent(
+            data_dir,
+            &arg::<String>(args, "path")?,
+        )),
         "init_repo" => ok(ops::init(Path::new(&arg::<String>(args, "path")?), c)?),
         "clone_repo" => {
             let askpass = ops::ensure_askpass(data_dir).ok();

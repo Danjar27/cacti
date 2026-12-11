@@ -3,6 +3,7 @@ import * as api from '../api';
 import { cn } from '../ui/cn';
 import { button, card, errorText, sectionHeader, small } from '../ui/styles';
 import { toast } from '../ui/Toast';
+import ForgetButton from './ForgetButton';
 
 type Props = { onOpen: (path: string) => void; onPick: () => void; error: string | null };
 
@@ -42,16 +43,17 @@ export default function OpenRepo({ onOpen, onPick, error }: Props) {
 						<div className={cn(sectionHeader, 'px-0')}>Recent</div>
 						<ul className="w-full">
 							{recent.map((r) => (
-								<li key={r}>
+								<li key={r} className="group relative">
 									<button
 										type="button"
-										className="flex w-full flex-col items-start rounded-lg px-2 py-1.5 text-left hover:bg-row-hover"
+										className="flex w-full flex-col items-start rounded-lg py-1.5 pr-10 pl-2 text-left hover:bg-row-hover"
 										onClick={() => onOpen(r)}
 										title={r}
 									>
 										<span className="text-fg-strong">{r.split('/').pop()}</span>
 										<span className={cn(small, 'text-muted')}>{r}</span>
 									</button>
+									<ForgetButton path={r} onForgotten={setRecent} />
 								</li>
 							))}
 						</ul>

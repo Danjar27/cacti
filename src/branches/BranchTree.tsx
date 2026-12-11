@@ -157,7 +157,12 @@ function Node(p: {
 	if (!p.node.fullName) {
 		return (
 			<>
-				<button type="button" className={cn(row, 'hover:bg-row-hover')} style={pad} onClick={() => setOpen(!open)}>
+				<button
+					type="button"
+					className={cn(row, 'opacity-60 hover:bg-row-hover')}
+					style={pad}
+					onClick={() => setOpen(!open)}
+				>
 					<Caret open={open} /> {p.node.label}
 				</button>
 				{open &&

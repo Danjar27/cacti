@@ -1,16 +1,8 @@
-import {
-	ArrowDownIcon,
-	ArrowsClockwiseIcon,
-	ArrowUpIcon,
-	GitBranchIcon,
-	GitDiffIcon,
-	StackIcon,
-} from '@phosphor-icons/react';
+import { GitBranchIcon, GitDiffIcon, StackIcon } from '@phosphor-icons/react';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useCallback, useEffect, useState } from 'react';
 import { act } from './actions';
 import * as api from './api';
-import type { Branch } from './bindings/Branch';
 import type { RepoInfo } from './bindings/RepoInfo';
 import type { RepoOp } from './bindings/RepoOp';
 import BranchesTab from './branches/BranchesTab';
@@ -23,7 +15,7 @@ import StatusBar from './repo/StatusBar';
 import StashesTab from './stashes/StashesTab';
 import { cn } from './ui/cn';
 import { DialogHost } from './ui/Dialog';
-import { button, count } from './ui/styles';
+import { count } from './ui/styles';
 import { ToastHost } from './ui/Toast';
 
 export type Tab = 'branches' | 'stashes' | 'changes';
@@ -37,7 +29,6 @@ export default function App() {
 	const [openError, setOpenError] = useState<string | null>(null);
 	// Bumped whenever the repository may have changed; every view reloads on it.
 	const [version, setVersion] = useState(0);
-	const [current, setCurrent] = useState<Branch | null>(null);
 	const [counts, setCounts] = useState({ changes: 0, conflicts: 0, stashes: 0 });
 	const [op, setOp] = useState<RepoOp | null>(null);
 	const [busy, setBusy] = useState<string | null>(null);
@@ -90,7 +81,7 @@ export default function App() {
 		};
 	}, [pickRepo]);
 
-	// Header state: branch, ahead/behind, counts, in-progress operation.
+	// Header state: counts, in-progress operation.
 	useEffect(() => {
 		if (!repo) {
 			return;
@@ -99,10 +90,6 @@ export default function App() {
 			.getRepoInfo()
 			.then(setRepo)
 			.catch(() => {});
-		api
-			.getRefs()
-			.then((refs) => setCurrent(refs.find((r) => r.is_current) ?? null))
-			.catch(() => setCurrent(null));
 		api
 			.getOp()
 			.then(setOp)
@@ -160,36 +147,10 @@ export default function App() {
 				</nav>
 				<div data-tauri-drag-region className="h-full flex-1" />
 				{busy && <span className="mr-1 text-sm text-muted">{busy}…</span>}
-				<button
-					type="button"
-					className={button.base}
-					disabled={!!busy}
-					onClick={() => remote('Fetching', { type: 'Fetch' }, 'Fetched')}
-				>
-					<ArrowsClockwiseIcon aria-hidden="true" /> Fetch
-				</button>
-				<button
-					type="button"
-					className={button.base}
-					disabled={!!busy}
-					onClick={() => remote('Pulling', { type: 'Pull' }, 'Pulled')}
-				>
-					<ArrowDownIcon aria-hidden="true" /> Pull
-					{current?.behind ? <span className={cn(count, 'bg-warn-tint text-warn')}>{current.behind}</span> : null}
-				</button>
-				<button
-					type="button"
-					className={button.base}
-					disabled={!!busy || !repo.head.branch}
-					onClick={() => remote('Pushing', { type: 'Push', force: false }, 'Pushed')}
-				>
-					<ArrowUpIcon aria-hidden="true" /> Push
-					{current?.ahead ? <span className={cn(count, 'bg-added-tint text-added')}>{current.ahead}</span> : null}
-				</button>
 			</header>
 			{op && <OpBanner op={op} conflicts={counts.conflicts} tab={tab} onShowConflicts={() => setTab('changes')} />}
 			<main className="flex min-h-0 flex-1" key={repo.root}>
-				{tab === 'branches' && <BranchesTab version={version} onOpenRepo={openPath} />}
+				{tab === 'branches' && <BranchesTab version={version} onOpenRepo={openPath} syncing={!!busy} onSync={remote} />}
 				{tab === 'stashes' && <StashesTab version={version} />}
 				{tab === 'changes' && <ChangesTab version={version} />}
 			</main>

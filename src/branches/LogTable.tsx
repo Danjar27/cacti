@@ -8,6 +8,7 @@ import { cn } from '../ui/cn';
 import { empty, errorText, mono, scroll } from '../ui/styles';
 import GraphCell from './GraphCell';
 import { LANE_WIDTH, ROW_HEIGHT } from './graphPaths';
+import { visibleRefs } from './visibleRefs';
 
 const PAGE = 500;
 const MAX_GRAPH_LANES = 12;
@@ -195,7 +196,7 @@ export default function LogTable({ version, branch, selected, onSelect, jumpTo, 
 								<span className={cn({ 'text-fg-strong': r.commit.is_head })}>{r.commit.subject}</span>
 							</span>
 							<span className="flex min-w-0 max-w-[45%] flex-initial gap-1.5 overflow-hidden">
-								{r.commit.refs.map((ref) => (
+								{visibleRefs(r.commit.refs).map((ref) => (
 									<RefPill key={ref.kind + ref.name} r={ref} />
 								))}
 							</span>
@@ -214,9 +215,15 @@ export default function LogTable({ version, branch, selected, onSelect, jumpTo, 
 
 function RefPill({ r }: { r: RefLabel }) {
 	return (
-		<span className={cn('inline-flex h-5 items-center gap-1 rounded-full px-2 text-xs font-medium', REF[r.kind])}>
+		<span
+			className={cn('inline-flex h-5 items-center gap-1 rounded-full px-2 text-xs font-medium', REF[r.kind], {
+				'flex-none': r.kind === 'Tag',
+				'min-w-0': r.kind !== 'Tag',
+			})}
+			title={r.name}
+		>
 			{r.kind === 'Tag' ? <TagIcon aria-label="Tag" /> : null}
-			{r.name}
+			<span className="truncate">{r.name}</span>
 		</span>
 	);
 }

@@ -136,6 +136,17 @@ pub fn push_recent(dir: &Path, root: &str) -> Vec<String> {
     list.retain(|r| r != root);
     list.insert(0, root.to_string());
     list.truncate(RECENT_MAX);
+    save_recent(dir, list)
+}
+
+/// Drops `root` from the list; the folder itself is untouched.
+pub fn forget_recent(dir: &Path, root: &str) -> Vec<String> {
+    let mut list = load_recent(dir);
+    list.retain(|r| r != root);
+    save_recent(dir, list)
+}
+
+fn save_recent(dir: &Path, list: Vec<String>) -> Vec<String> {
     let _ = std::fs::create_dir_all(dir);
     let _ = std::fs::write(
         recent_file(dir),
@@ -252,5 +263,8 @@ mod tests {
         assert_eq!(list[0], "/r3");
         assert_eq!(list.iter().filter(|r| *r == "/r3").count(), 1);
         assert_eq!(load_recent(dir.path()), list);
+        let rest = forget_recent(dir.path(), "/r3");
+        assert_eq!(rest, list[1..]);
+        assert_eq!(load_recent(dir.path()), rest);
     }
 }
