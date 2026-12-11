@@ -1,4 +1,4 @@
-import { CaretDownIcon, FolderOpenIcon, GitForkIcon, PlusIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, FolderOpenIcon, GitForkIcon } from '@phosphor-icons/react';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useState } from 'react';
 import { cleanError } from '../actions';
@@ -25,16 +25,6 @@ const pickFolder = async (title: string) => {
 /** The project name in the header: create, open or clone a repository, or switch to a recent one. */
 export default function ProjectMenu({ root, name, onOpen, onPick }: Props) {
 	const [recent, setRecent] = useState<string[]>([]);
-
-	const create = async () => {
-		const dir = await pickFolder('Choose a folder for the new project');
-		if (dir) {
-			await api.initRepo(dir).then(
-				() => onOpen(dir),
-				(e) => toast(cleanError(e), 'error'),
-			);
-		}
-	};
 
 	const clone = async () => {
 		const url = await ask({ title: 'Clone repository', input: { label: 'Repository URL' }, ok: 'Next' });
@@ -85,9 +75,6 @@ export default function ProjectMenu({ root, name, onOpen, onPick }: Props) {
 					}
 				}}
 			>
-				<button type="button" className={item} onClick={create} {...closes}>
-					<PlusIcon aria-hidden="true" /> New project…
-				</button>
 				<button type="button" className={item} onClick={onPick} {...closes}>
 					<FolderOpenIcon aria-hidden="true" /> Open…<span className="ml-auto text-sm text-muted">⌘O</span>
 				</button>

@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, FunnelIcon, PushPinIcon, StarIcon } from '@phosphor-icons/react';
+import { ArrowDownIcon, ArrowUpIcon, PushPinIcon, StarIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import type { Branch } from '../bindings/Branch';
 import type { Worktree } from '../bindings/Worktree';
@@ -6,6 +6,7 @@ import Caret from '../ui/Caret';
 import { cn } from '../ui/cn';
 import { count as countBadge, field, list, row, rowBadge, sectionHeader, small, toolbar } from '../ui/styles';
 import { buildTree, type TreeNode } from './buildTree';
+import { loadSectionOpen, saveSectionOpen } from './pins';
 
 type Props = {
 	refs: Branch[];
@@ -22,7 +23,7 @@ type Props = {
 	onActivate?: (b: Branch) => void;
 	onBranchContext?: (b: Branch, e: React.MouseEvent) => void;
 	onWorktreeContext?: (w: Worktree, e: React.MouseEvent) => void;
-	sectionAction?: (section: 'Local' | 'Worktrees') => React.ReactNode;
+	worktreeAction?: React.ReactNode;
 };
 
 export default function BranchTree({
@@ -36,7 +37,7 @@ export default function BranchTree({
 	onActivate,
 	onBranchContext,
 	onWorktreeContext,
-	sectionAction,
+	worktreeAction,
 }: Props) {
 	const [q, setQ] = useState('');
 	const match = (n: string) => n.toLowerCase().includes(q.trim().toLowerCase());
@@ -47,19 +48,20 @@ export default function BranchTree({
 	const section = (title: 'Local' | 'Remote' | 'Tags', kind: Branch['kind']) => {
 		const list = of(kind);
 		const names = list.map((b) => b.name);
-		// Pinned branches sit above the folders, under their full names.
-		const pinned = names.filter((n) => pins.includes(kind + n));
+		// The checked-out branch leads its folder. At the top level it sits above the pinned ones, which come before the folders, under their full names.
+		const current = list.find((b) => b.is_current)?.name;
+		const pinned = names
+			.filter((n) => pins.includes(kind + n) || (n === current && !n.includes('/')))
+			.sort((a, b) => Number(b === current) - Number(a === current));
 		const nodes = [
 			...pinned.map((n): TreeNode => ({ label: n, fullName: n, children: [] })),
-			...buildTree(names.filter((n) => !pinned.includes(n))),
+			...buildTree(
+				names.filter((n) => !pinned.includes(n)),
+				current,
+			),
 		];
 		return (
-			<Section
-				title={title}
-				count={list.length}
-				action={title === 'Local' ? sectionAction?.('Local') : undefined}
-				defaultOpen={title !== 'Tags'}
-			>
+			<Section title={title} count={list.length} searching={!!q}>
 				{nodes.map((n) => (
 					<Node
 						key={n.label + (n.fullName ?? '/')}
@@ -87,7 +89,7 @@ export default function BranchTree({
 				{section('Local', 'LocalBranch')}
 				{section('Remote', 'RemoteBranch')}
 				{section('Tags', 'Tag')}
-				<Section title="Worktrees" count={wts.length} action={sectionAction?.('Worktrees')} defaultOpen>
+				<Section title="Worktrees" count={wts.length} action={worktreeAction} searching={!!q}>
 					{wts.map((w) => (
 						<button
 							type="button"
@@ -116,15 +118,21 @@ function Section({
 	count,
 	children,
 	action,
-	defaultOpen,
+	searching,
 }: {
 	title: string;
 	count: number;
 	children: React.ReactNode;
 	action?: React.ReactNode;
-	defaultOpen: boolean;
+	/** A search shows its matches even in collapsed sections. */
+	searching: boolean;
 }) {
-	const [open, setOpen] = useState(defaultOpen);
+	const [expanded, setExpanded] = useState(() => loadSectionOpen(title));
+	const open = expanded || searching;
+	const setOpen = (next: boolean) => {
+		setExpanded(next);
+		saveSectionOpen(title, next);
+	};
 	return (
 		<>
 			<div className={sectionHeader}>
@@ -163,7 +171,7 @@ function Node(p: {
 					style={pad}
 					onClick={() => setOpen(!open)}
 				>
-					<Caret open={open} /> {p.node.label}
+					<Caret open={open} /> <span className="truncate">{p.node.label}</span>
 				</button>
 				{open &&
 					p.node.children.map((c) => <Node key={c.label + (c.fullName ?? '/')} {...p} node={c} depth={p.depth + 1} />)}
@@ -189,10 +197,12 @@ function Node(p: {
 			title={b.upstream ? `${b.name} → ${b.upstream}` : b.name}
 		>
 			{b.is_current ? <StarIcon className="flex-none text-warn" weight="fill" aria-label="Current branch" /> : null}
-			<span className={cn({ 'text-fg-strong': b.is_current })}>{p.node.label}</span>
-			{p.isolated === b.name && (
-				<FunnelIcon className="flex-none text-accent" weight="fill" aria-label="Only this branch is shown" />
-			)}
+			<span
+				className={cn('truncate', { 'text-fg-strong': b.is_current, 'text-accent': p.isolated === b.name })}
+				title={p.isolated === b.name ? 'Only this branch is shown in the log' : undefined}
+			>
+				{p.node.label}
+			</span>
 			{p.pins.includes(key) && <PushPinIcon className="flex-none text-muted" aria-label="Pinned" />}
 			<span className={rowBadge}>
 				{b.upstream_gone && <span className="text-muted">gone</span>}

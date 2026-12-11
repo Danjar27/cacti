@@ -1,7 +1,10 @@
 export type TreeNode = { label: string; fullName?: string; children: TreeNode[] };
 
-/** Turns slash-separated names into a folder tree: folders first, then leaves, alphabetical. */
-export function buildTree(names: string[]): TreeNode[] {
+/**
+ * Turns slash-separated names into a folder tree: folders first, then leaves, alphabetical.
+ * `first`, if given, leads its own folder.
+ */
+export function buildTree(names: string[], first?: string): TreeNode[] {
 	const root: TreeNode = { label: '', children: [] };
 	for (const name of names) {
 		const parts = name.split('/');
@@ -18,7 +21,12 @@ export function buildTree(names: string[]): TreeNode[] {
 	}
 	const sort = (nodes: TreeNode[]): TreeNode[] =>
 		nodes
-			.sort((a, b) => Number(!!a.fullName) - Number(!!b.fullName) || a.label.localeCompare(b.label))
+			.sort(
+				(a, b) =>
+					Number(b.fullName === first) - Number(a.fullName === first) ||
+					Number(!!a.fullName) - Number(!!b.fullName) ||
+					a.label.localeCompare(b.label),
+			)
 			.map((n) => ({ ...n, children: sort(n.children) }));
 	return sort(root.children);
 }

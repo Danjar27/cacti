@@ -64,9 +64,9 @@ function Node(p: {
 			>
 				{p.prefix?.(f)}
 				<FileIcon path={f.path} />
-				<span className={fileStatus[f.status]}>{node.label}</span>
+				<span className={cn('min-w-0 truncate', fileStatus[f.status])}>{node.label}</span>
 				{f.old_path && (
-					<span className={cn(small, 'flex items-center gap-1 text-muted')}>
+					<span className={cn(small, 'flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-muted')}>
 						<ArrowLeftIcon aria-hidden="true" /> {f.old_path.split('/').pop()}
 					</span>
 				)}
@@ -77,7 +77,7 @@ function Node(p: {
 	return (
 		<>
 			<button type="button" className={cn(row, 'hover:bg-row-hover')} style={pad} onClick={() => setOpen(!open)}>
-				<Caret open={open} /> {node.label}
+				<Caret open={open} /> <span className="min-w-0 truncate">{node.label}</span>
 				<span className={cn(small, 'text-muted')}>
 					{count} {count === 1 ? 'file' : 'files'}
 				</span>

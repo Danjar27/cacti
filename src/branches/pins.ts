@@ -10,3 +10,16 @@ export const togglePin = (pins: string[], key: string): string[] =>
 
 export const loadPins = (root: string) => parsePins(localStorage.getItem(storageKey(root)));
 export const savePins = (root: string, pins: string[]) => localStorage.setItem(storageKey(root), JSON.stringify(pins));
+
+// Sections start collapsed; the ones the user opens stay open.
+const SECTIONS_KEY = 'cacti:sections';
+const readSections = (): Record<string, boolean> => {
+	try {
+		return JSON.parse(localStorage.getItem(SECTIONS_KEY) ?? '{}');
+	} catch {
+		return {};
+	}
+};
+export const loadSectionOpen = (title: string) => readSections()[title] === true;
+export const saveSectionOpen = (title: string, open: boolean) =>
+	localStorage.setItem(SECTIONS_KEY, JSON.stringify({ ...readSections(), [title]: open }));
