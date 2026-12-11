@@ -1,9 +1,10 @@
-import { MergeView } from '@codemirror/merge';
+import { unifiedMergeView } from '@codemirror/merge';
 import { EditorState } from '@codemirror/state';
-import { EditorView, lineNumbers } from '@codemirror/view';
+import { EditorView } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
 import type { FileDiff } from '../bindings/FileDiff';
 import { cn } from './cn';
+import { diffGutters } from './diffGutters';
 import { highlight, languageFor } from './highlight';
 import { empty, errorText } from './styles';
 
@@ -17,39 +18,52 @@ export const editorTheme = EditorView.theme(
 		},
 		'.cm-content': { fontFamily: 'var(--font-mono)' },
 		'.cm-gutters': { backgroundColor: 'var(--color-editor)', color: 'var(--color-dim)', border: 'none' },
-		'.cm-changedLine': { backgroundColor: 'var(--color-accent-tint) !important' },
+		'.cm-changedLine': { backgroundColor: 'var(--color-added-tint)' },
 		'.cm-deletedChunk': { backgroundColor: 'var(--color-danger-tint)' },
-		'&.cm-merge-a .cm-changedLine': { backgroundColor: 'var(--color-danger-tint) !important' },
-		'&.cm-merge-b .cm-changedLine': { backgroundColor: 'var(--color-added-tint) !important' },
-		'.cm-changedText': { backgroundImage: 'none !important' },
-		'&.cm-merge-a .cm-changedText': { backgroundColor: '#f2767c40' },
-		'&.cm-merge-b .cm-changedText': { backgroundColor: '#50cd9040' },
+		'.cm-changedText': { backgroundImage: 'none !important', backgroundColor: '#50cd9040' },
+		'.cm-deletedText': { backgroundColor: '#f2767c40' },
+		'.cm-collapsedLines': {
+			backgroundColor: 'rgb(255 255 255 / 0.04)',
+			color: 'var(--color-muted)',
+			padding: '4px 12px',
+			cursor: 'pointer',
+		},
 	},
 	{ dark: true },
 );
 
-const ext = [lineNumbers(), EditorView.editable.of(false), EditorState.readOnly.of(true), editorTheme];
+const ext = [EditorView.editable.of(false), EditorState.readOnly.of(true), editorTheme];
 
-/** Read-only side-by-side diff. */
+/** Read-only unified diff: removed lines sit above the added ones, long unchanged stretches are collapsed. */
 export default function DiffView({ diff }: { diff: FileDiff }) {
 	const host = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		if (!host.current || diff.binary) {
 			return;
 		}
-		let view: MergeView | undefined;
+		let view: EditorView | undefined;
 		let stale = false;
 		languageFor(diff.path).then((lang) => {
 			if (stale || !host.current) {
 				return;
 			}
-			const extensions = [...ext, highlight, lang ?? []];
-			view = new MergeView({
-				a: { doc: diff.old_text, extensions },
-				b: { doc: diff.new_text, extensions },
+			view = new EditorView({
 				parent: host.current,
-				collapseUnchanged: { margin: 4, minSize: 8 },
-				gutter: true,
+				state: EditorState.create({
+					doc: diff.new_text,
+					extensions: [
+						unifiedMergeView({
+							original: diff.old_text,
+							gutter: false,
+							mergeControls: false,
+							collapseUnchanged: { margin: 4, minSize: 8 },
+						}),
+						diffGutters,
+						...ext,
+						highlight,
+						lang ?? [],
+					],
+				}),
 			});
 		});
 		return () => {
@@ -60,7 +74,7 @@ export default function DiffView({ diff }: { diff: FileDiff }) {
 	if (diff.binary) {
 		return <div className={empty}>Binary file</div>;
 	}
-	return <div className="min-h-0 flex-1 overflow-auto [&_.cm-mergeView]:h-full" ref={host} />;
+	return <div className="min-h-0 flex-1 overflow-hidden [&_.cm-editor]:h-full" ref={host} />;
 }
 
 /** The diff once loaded, with its loading and error states. */
