@@ -1,7 +1,10 @@
+import { ArrowDownIcon, ArrowUpIcon, StarIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import type { Branch } from '../bindings/Branch';
 import type { Worktree } from '../bindings/Worktree';
 import Caret from '../ui/Caret';
+import { cn } from '../ui/cn';
+import { field, row, rowBadge, scroll, sectionHeader, small, toolbar } from '../ui/styles';
 import { buildTree, type TreeNode } from './buildTree';
 
 type Props = {
@@ -59,10 +62,15 @@ export default function BranchTree({
 
 	return (
 		<>
-			<div className="toolbar">
-				<input className="search" placeholder="Branch or tag" value={q} onChange={(e) => setQ(e.target.value)} />
+			<div className={toolbar}>
+				<input
+					className={cn(field, 'flex-1')}
+					placeholder="Branch or tag"
+					value={q}
+					onChange={(e) => setQ(e.target.value)}
+				/>
 			</div>
-			<div className="scroll">
+			<div className={scroll}>
 				{section('Local', 'LocalBranch')}
 				{section('Remote', 'RemoteBranch')}
 				{section('Tags', 'Tag')}
@@ -71,7 +79,7 @@ export default function BranchTree({
 						<button
 							type="button"
 							key={w.path}
-							className="item"
+							className={cn(row, 'hover:bg-row-hover')}
 							style={{ paddingLeft: 18 }}
 							title={w.path}
 							onContextMenu={(e) => {
@@ -80,8 +88,8 @@ export default function BranchTree({
 							}}
 						>
 							<span>{w.path.split('/').pop()}</span>
-							{w.is_main && <span className="muted small">main</span>}
-							<span className="badge">{w.branch ?? w.head.slice(0, 8)}</span>
+							{w.is_main && <span className={cn(small, 'text-muted')}>main</span>}
+							<span className={rowBadge}>{w.branch ?? w.head.slice(0, 8)}</span>
 						</button>
 					))}
 				</Section>
@@ -106,12 +114,12 @@ function Section({
 	const [open, setOpen] = useState(defaultOpen);
 	return (
 		<>
-			<div className="sec">
-				<button type="button" onClick={() => setOpen(!open)}>
+			<div className={sectionHeader}>
+				<button type="button" className="flex items-center gap-1" onClick={() => setOpen(!open)}>
 					<Caret open={open} /> {title}
 				</button>
 				<span>{count}</span>
-				<span className="spacer" />
+				<span className="flex-1" />
 				{action}
 			</div>
 			{open && children}
@@ -134,7 +142,7 @@ function Node(p: {
 	if (!p.node.fullName) {
 		return (
 			<>
-				<button type="button" className="item" style={pad} onClick={() => setOpen(!open)}>
+				<button type="button" className={cn(row, 'hover:bg-row-hover')} style={pad} onClick={() => setOpen(!open)}>
 					<Caret open={open} /> {p.node.label}
 				</button>
 				{open &&
@@ -147,7 +155,7 @@ function Node(p: {
 	return (
 		<button
 			type="button"
-			className={p.selected === key ? 'item sel' : 'item'}
+			className={cn(row, { 'bg-selection text-white': p.selected === key, 'hover:bg-row-hover': p.selected !== key })}
 			style={pad}
 			onClick={() => p.onSelect(b)}
 			onDoubleClick={() => p.onActivate?.(b)}
@@ -157,12 +165,24 @@ function Node(p: {
 			}}
 			title={b.upstream ? `${b.name} → ${b.upstream}` : b.name}
 		>
-			{b.is_current ? <span className="star">★</span> : null}
-			<span className={b.is_current ? 'strong' : ''}>{p.node.label}</span>
-			<span className="badge">
-				{b.upstream_gone && <span className="muted">gone</span>}
-				{b.ahead > 0 && <span className="up">↑{b.ahead} </span>}
-				{b.behind > 0 && <span className="down">↓{b.behind}</span>}
+			{b.is_current ? (
+				<StarIcon className="flex-none text-[#e0a94a]" weight="fill" aria-label="Current branch" />
+			) : null}
+			<span className={cn({ 'text-fg-strong': b.is_current })}>{p.node.label}</span>
+			<span className={rowBadge}>
+				{b.upstream_gone && <span className="text-muted">gone</span>}
+				{b.ahead > 0 && (
+					<span className="flex items-center text-added">
+						<ArrowUpIcon aria-label="ahead" />
+						{b.ahead}
+					</span>
+				)}
+				{b.behind > 0 && (
+					<span className="flex items-center text-warn">
+						<ArrowDownIcon aria-label="behind" />
+						{b.behind}
+					</span>
+				)}
 			</span>
 		</button>
 	);

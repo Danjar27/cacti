@@ -1,8 +1,11 @@
+import { ArrowLeftIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import type { FileChange } from '../bindings/FileChange';
 import { buildTree, compactTree, type TreeNode } from '../branches/buildTree';
 import Caret from './Caret';
+import { cn } from './cn';
 import FileIcon from './FileIcon';
+import { fileStatus, row, small } from './styles';
 
 type Props = {
 	files: FileChange[];
@@ -47,7 +50,10 @@ function Node(p: {
 		return (
 			<button
 				type="button"
-				className={p.selected === f.path ? 'item sel' : 'item'}
+				className={cn(row, {
+					'bg-selection text-white': p.selected === f.path,
+					'hover:bg-row-hover': p.selected !== f.path,
+				})}
 				style={pad}
 				onClick={() => p.onSelect(f)}
 				onContextMenu={(e) => {
@@ -58,17 +64,21 @@ function Node(p: {
 			>
 				{p.prefix?.(f)}
 				<FileIcon path={f.path} />
-				<span className={`st-${f.status}`}>{node.label}</span>
-				{f.old_path && <span className="muted small">← {f.old_path.split('/').pop()}</span>}
+				<span className={fileStatus[f.status]}>{node.label}</span>
+				{f.old_path && (
+					<span className={cn(small, 'flex items-center gap-1 text-muted')}>
+						<ArrowLeftIcon aria-hidden="true" /> {f.old_path.split('/').pop()}
+					</span>
+				)}
 			</button>
 		);
 	}
 	const count = countLeaves(node);
 	return (
 		<>
-			<button type="button" className="item" style={pad} onClick={() => setOpen(!open)}>
+			<button type="button" className={cn(row, 'hover:bg-row-hover')} style={pad} onClick={() => setOpen(!open)}>
 				<Caret open={open} /> {node.label}
-				<span className="muted small">
+				<span className={cn(small, 'text-muted')}>
 					{count} {count === 1 ? 'file' : 'files'}
 				</span>
 			</button>

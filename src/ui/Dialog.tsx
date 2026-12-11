@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { cn } from './cn';
+import { button, dialog, dialogButtons, dialogTitle, field, overlay, small } from './styles';
 
 export type DialogSpec = {
 	title: string;
@@ -51,9 +53,9 @@ export function DialogHost() {
 	const canOk = !p.input || p.input.optional || value.trim().length > 0;
 	const submit = () => canOk && close({ value: value.trim(), checked });
 	return (
-		<div className="overlay" onMouseDown={() => close(null)}>
+		<div className={overlay} onMouseDown={() => close(null)}>
 			<form
-				className="dialog"
+				className={dialog}
 				onMouseDown={(e) => e.stopPropagation()}
 				onSubmit={(e) => {
 					e.preventDefault();
@@ -61,16 +63,16 @@ export function DialogHost() {
 				}}
 				onKeyDown={(e) => e.key === 'Escape' && close(null)}
 			>
-				<div className="dialog-title">{p.title}</div>
-				{p.message && <p className="dialog-msg">{p.message}</p>}
+				<div className={dialogTitle}>{p.title}</div>
+				{p.message && <p className="leading-normal">{p.message}</p>}
 				{p.input && (
 					// biome-ignore lint/a11y/noLabelWithoutControl: the input or textarea is nested below
-					<label className="dialog-field">
-						{p.input.label && <span className="muted small">{p.input.label}</span>}
+					<label className="flex flex-col gap-1">
+						{p.input.label && <span className={cn(small, 'text-muted')}>{p.input.label}</span>}
 						{p.input.multiline ? (
 							<textarea
 								ref={input}
-								className="search dialog-textarea"
+								className={cn(field, 'min-w-105 resize-y px-2 py-1.25')}
 								rows={6}
 								value={value}
 								placeholder={p.input.placeholder}
@@ -81,7 +83,7 @@ export function DialogHost() {
 						) : (
 							<input
 								ref={input}
-								className="search"
+								className={cn(field, 'py-1.25')}
 								value={value}
 								placeholder={p.input.placeholder}
 								onChange={(e) => setValue(e.target.value)}
@@ -91,18 +93,18 @@ export function DialogHost() {
 					</label>
 				)}
 				{p.checkbox && (
-					<label className="check">
+					<label className="flex items-center gap-1.5">
 						<input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />{' '}
 						{p.checkbox.label}
 					</label>
 				)}
-				<div className="dialog-buttons">
-					<button type="button" className="btn" onClick={() => close(null)}>
+				<div className={dialogButtons}>
+					<button type="button" className={button.base} onClick={() => close(null)}>
 						Cancel
 					</button>
 					<button
 						type="submit"
-						className={p.danger ? 'btn danger-btn' : 'btn pri'}
+						className={cn({ [button.danger]: p.danger, [button.primary]: !p.danger })}
 						disabled={!canOk}
 						autoFocus={!p.input}
 					>

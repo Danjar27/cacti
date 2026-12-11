@@ -1,13 +1,22 @@
+import { TagIcon } from '@phosphor-icons/react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../api';
 import type { LogRow } from '../bindings/LogRow';
 import type { RefLabel } from '../bindings/RefLabel';
+import { cn } from '../ui/cn';
+import { empty, errorText, mono, scroll } from '../ui/styles';
 import GraphCell from './GraphCell';
 import { LANE_WIDTH, ROW_HEIGHT } from './graphPaths';
 
 const PAGE = 500;
 const MAX_GRAPH_LANES = 12;
+const REF: Record<RefLabel['kind'], string> = {
+	LocalBranch: 'border-[#5a4fb0] text-[#a99bff]',
+	RemoteBranch: 'border-control text-subtle',
+	Tag: 'border-[#2d6a64] text-[#4fb3a9]',
+	Head: 'border-white font-semibold text-white',
+};
 
 type Props = {
 	/** Changes whenever the log must reload. */
@@ -152,22 +161,27 @@ export default function LogTable({ version, branch, selected, onSelect, jumpTo, 
 	};
 
 	if (error) {
-		return <div className="empty error">{error}</div>;
+		return <div className={cn(empty, errorText)}>{error}</div>;
 	}
 	if (done && rows.length === 0) {
-		return <div className="empty">No commits yet</div>;
+		return <div className={empty}>No commits yet</div>;
 	}
 
 	return (
-		<div className="scroll log" ref={scroller} tabIndex={0} onKeyDown={onKey}>
+		<div className={cn(scroll, 'group/log outline-none')} ref={scroller} tabIndex={0} onKeyDown={onKey}>
 			<div style={{ height: virt.getTotalSize(), position: 'relative' }}>
 				{items.map((it) => {
 					const r = visible[it.index];
 					const prev = q ? undefined : visible[it.index - 1]?.graph;
+					const isSel = r.commit.hash === selected;
+					const meta = cn('flex-none', { 'text-on-selection': isSel, 'text-subtle': !isSel });
 					return (
 						<div
 							key={r.commit.hash}
-							className={r.commit.hash === selected ? 'log-row sel' : 'log-row'}
+							className={cn('absolute inset-x-0 flex h-5.5 items-center gap-2 whitespace-nowrap pr-2.5', {
+								'bg-selection text-white group-focus/log:bg-selection-focus': isSel,
+								'hover:bg-row-hover': !isSel,
+							})}
 							style={{ transform: `translateY(${it.start}px)` }}
 							onClick={() => onSelect(r.commit.hash)}
 							onContextMenu={(e) => {
@@ -177,17 +191,19 @@ export default function LogTable({ version, branch, selected, onSelect, jumpTo, 
 							}}
 						>
 							{graphWidth > 0 && <GraphCell row={r.graph} prev={prev} width={graphWidth} head={r.commit.is_head} />}
-							<span className="subject">
-								<span className={r.commit.is_head ? 'strong' : ''}>{r.commit.subject}</span>
+							<span className="min-w-40 flex-1 overflow-hidden text-ellipsis pl-1">
+								<span className={cn({ 'text-fg-strong': r.commit.is_head })}>{r.commit.subject}</span>
 							</span>
-							<span className="refs">
+							<span className="flex max-w-[30%] flex-initial gap-1 overflow-hidden">
 								{r.commit.refs.map((ref) => (
 									<RefPill key={ref.kind + ref.name} r={ref} />
 								))}
 							</span>
-							<span className="hash mono">{r.commit.hash.slice(0, 8)}</span>
-							<span className="author">{r.commit.author_name}</span>
-							<span className="date">{formatDate(r.commit.timestamp)}</span>
+							<span className={cn(mono, 'w-17.5 flex-none', { 'text-on-selection': isSel, 'text-muted': !isSel })}>
+								{r.commit.hash.slice(0, 8)}
+							</span>
+							<span className={cn(meta, 'w-27.5 overflow-hidden text-ellipsis')}>{r.commit.author_name}</span>
+							<span className={cn(meta, 'w-28 text-right')}>{formatDate(r.commit.timestamp)}</span>
 						</div>
 					);
 				})}
@@ -198,8 +214,10 @@ export default function LogTable({ version, branch, selected, onSelect, jumpTo, 
 
 function RefPill({ r }: { r: RefLabel }) {
 	return (
-		<span className={`ref ref-${r.kind}`}>
-			{r.kind === 'Tag' ? '🏷 ' : ''}
+		<span
+			className={cn('inline-flex items-center gap-1 rounded-[3px] border px-1.25 text-[11px] leading-4', REF[r.kind])}
+		>
+			{r.kind === 'Tag' ? <TagIcon aria-label="Tag" /> : null}
 			{r.name}
 		</span>
 	);

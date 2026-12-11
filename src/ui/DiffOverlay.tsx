@@ -1,6 +1,9 @@
+import { XIcon } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import type { FileDiff } from '../bindings/FileDiff';
+import { cn } from './cn';
 import { DiffPane } from './DiffView';
+import { button, mono, overlay, panelHead } from './styles';
 
 /** Modal diff window; `load` fetches the diff. Esc closes. */
 export default function DiffOverlay({
@@ -22,13 +25,16 @@ export default function DiffOverlay({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 	return (
-		<div className="overlay" onClick={onClose}>
-			<div className="overlay-win" onClick={(e) => e.stopPropagation()}>
-				<div className="drawer-head">
-					<span className="strong mono">{title}</span>
-					<div className="spacer" />
-					<button type="button" className="btn icon" onClick={onClose}>
-						✕
+		<div className={overlay} onClick={onClose}>
+			<div
+				className="flex h-[88vh] w-[92vw] flex-col overflow-hidden rounded-lg border border-control bg-bg"
+				onClick={(e) => e.stopPropagation()}
+			>
+				<div className={panelHead}>
+					<span className={cn(mono, 'text-fg-strong')}>{title}</span>
+					<div className="flex-1" />
+					<button type="button" className={button.icon} onClick={onClose} aria-label="Close">
+						<XIcon size={14} aria-hidden="true" />
 					</button>
 				</div>
 				<DiffPane diff={diff} error={error} />

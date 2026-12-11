@@ -1,8 +1,22 @@
+import { DotsSixVerticalIcon } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { attempt } from '../actions';
 import * as api from '../api';
 import type { Commit } from '../bindings/Commit';
 import type { RebaseAction } from '../bindings/RebaseAction';
+import { cn } from '../ui/cn';
+import {
+	button,
+	dialog,
+	dialogButtons,
+	dialogTitle,
+	empty,
+	errorText,
+	field,
+	mono,
+	overlay,
+	small,
+} from '../ui/styles';
 
 const ACTIONS: RebaseAction[] = ['Pick', 'Reword', 'Edit', 'Squash', 'Fixup', 'Drop'];
 const HINT: Record<RebaseAction, string> = {
@@ -91,17 +105,20 @@ export default function RebaseDialog({ from, branch, onClose }: { from: string; 
 	};
 
 	return (
-		<div className="overlay" onMouseDown={onClose}>
-			<div className="dialog rebase" onMouseDown={(e) => e.stopPropagation()}>
-				<div className="dialog-title">Interactive rebase of {branch}</div>
-				<p className="dialog-msg muted">Newest on top. Drag to reorder; pick what happens to each commit.</p>
-				{error && <p className="error">{error}</p>}
-				{!rows && !error && <div className="empty">Loading…</div>}
-				<div className="rebase-list">
+		<div className={overlay} onMouseDown={onClose}>
+			<div className={cn(dialog, 'w-190')} onMouseDown={(e) => e.stopPropagation()}>
+				<div className={dialogTitle}>Interactive rebase of {branch}</div>
+				<p className="leading-normal text-muted">Newest on top. Drag to reorder; pick what happens to each commit.</p>
+				{error && <p className={errorText}>{error}</p>}
+				{!rows && !error && <div className={empty}>Loading…</div>}
+				<div className="flex max-h-[55vh] flex-col gap-0.75 overflow-auto">
 					{rows?.map((r, i) => (
 						<div
 							key={r.commit.hash}
-							className={`rebase-row ${r.action === 'Drop' ? 'dropped' : ''} ${drag === i ? 'dragging' : ''}`}
+							className={cn('flex items-center gap-2.5 rounded-sm border bg-bg px-2 py-1', {
+								'border-accent opacity-70': drag === i,
+								'border-border': drag !== i,
+							})}
 							draggable
 							onDragStart={() => setDrag(i)}
 							onDragOver={(e) => {
@@ -113,8 +130,9 @@ export default function RebaseDialog({ from, branch, onClose }: { from: string; 
 							}}
 							onDragEnd={() => setDrag(null)}
 						>
-							<span className="grip">⋮⋮</span>
+							<DotsSixVerticalIcon className="flex-none cursor-grab text-muted" size={14} aria-hidden="true" />
 							<select
+								className="rounded-sm border border-control bg-panel px-1 py-px text-fg-strong"
 								value={r.action}
 								onChange={(e) => setAction(i, e.target.value as RebaseAction)}
 								title={HINT[r.action]}
@@ -125,29 +143,35 @@ export default function RebaseDialog({ from, branch, onClose }: { from: string; 
 									</option>
 								))}
 							</select>
-							<span className="mono muted">{r.commit.hash.slice(0, 8)}</span>
+							<span className={cn(mono, 'text-muted')}>{r.commit.hash.slice(0, 8)}</span>
 							{r.action === 'Reword' ? (
 								<textarea
-									className="search rebase-msg"
+									className={cn(field, 'flex-1 resize-y leading-[1.4]')}
 									rows={Math.min(6, r.message.split('\n').length)}
 									value={r.message}
 									onChange={(e) => update(i, { message: e.target.value })}
 								/>
 							) : (
-								<span className="subject">{r.commit.subject}</span>
+								<span
+									className={cn('min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap', {
+										'text-muted line-through': r.action === 'Drop',
+									})}
+								>
+									{r.commit.subject}
+								</span>
 							)}
-							<span className="muted small">{HINT[r.action]}</span>
+							<span className={cn(small, 'text-muted')}>{HINT[r.action]}</span>
 						</div>
 					))}
 				</div>
-				{invalid && <p className="error">{invalid}</p>}
-				<div className="dialog-buttons">
-					<button type="button" className="btn" onClick={onClose}>
+				{invalid && <p className={errorText}>{invalid}</p>}
+				<div className={dialogButtons}>
+					<button type="button" className={button.base} onClick={onClose}>
 						Cancel
 					</button>
 					<button
 						type="button"
-						className="btn pri"
+						className={button.primary}
 						disabled={!rows || !!invalid || running || !changed}
 						onClick={start}
 					>

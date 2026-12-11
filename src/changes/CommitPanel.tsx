@@ -4,8 +4,12 @@ import * as api from '../api';
 import type { Commit } from '../bindings/Commit';
 import RebaseDialog from '../branches/RebaseDialog';
 import { rewordCommit } from '../branches/reword';
+import { cn } from '../ui/cn';
 import { confirmDanger } from '../ui/Dialog';
+import { button, column, field, mono, scroll, sectionHeader, small } from '../ui/styles';
 import { toast } from '../ui/Toast';
+
+const link = 'text-modified hover:underline';
 
 type Props = { width: number; staged: number; unpushed: Commit[]; branch: string | null };
 
@@ -66,12 +70,12 @@ export default function CommitPanel({ width, staged, unpushed, branch }: Props) 
 
 	return (
 		<>
-			<div className="col commit-col" style={{ width }}>
-				<label className="check commit-amend">
+			<div className={cn(column, 'pb-1.5')} style={{ width }}>
+				<label className="flex items-center gap-1.5 px-2.5 pt-2 pb-1">
 					<input type="checkbox" checked={amend} onChange={(e) => onAmend(e.target.checked)} /> Amend last commit
 				</label>
 				<textarea
-					className="commit-msg mono"
+					className={cn(mono, field, 'mx-2.5 my-1 h-35 flex-none resize-y select-text rounded-[5px] py-1.5')}
 					placeholder={nothingStaged && !amend ? 'Stage changes to commit' : 'Commit message'}
 					value={message}
 					onChange={(e) => setMessage(e.target.value)}
@@ -81,10 +85,10 @@ export default function CommitPanel({ width, staged, unpushed, branch }: Props) 
 						}
 					}}
 				/>
-				<div className="commit-buttons">
+				<div className="flex items-center gap-1.5 px-2.5 py-1">
 					<button
 						type="button"
-						className="btn pri"
+						className={button.primary}
 						disabled={busy || (nothingStaged && !amend)}
 						onClick={() => doCommit(false)}
 						title="⌘⏎"
@@ -93,40 +97,40 @@ export default function CommitPanel({ width, staged, unpushed, branch }: Props) 
 					</button>
 					<button
 						type="button"
-						className="btn"
+						className={button.base}
 						disabled={busy || (nothingStaged && !amend) || !branch}
 						onClick={() => doCommit(true)}
 						title="⇧⌘⏎"
 					>
 						{amend ? 'Amend and Push' : 'Commit and Push'}
 					</button>
-					<span className="muted small">{staged} staged</span>
+					<span className={cn(small, 'text-muted')}>{staged} staged</span>
 				</div>
-				<div className="sec">
+				<div className={sectionHeader}>
 					Unpushed <span>{unpushed.length}</span>
 				</div>
-				<div className="scroll">
+				<div className={scroll}>
 					{unpushed.map((c, i) => (
-						<div key={c.hash} className="unpushed">
-							<div className="unpushed-subject" title={c.subject}>
+						<div key={c.hash} className="border-b border-panel px-2.5 py-1">
+							<div className="overflow-hidden text-ellipsis whitespace-nowrap text-fg-strong" title={c.subject}>
 								{c.subject}
 							</div>
-							<div className="unpushed-actions">
-								<span className="mono muted">{c.hash.slice(0, 8)}</span>
+							<div className={cn(small, 'flex gap-2.5')}>
+								<span className={cn(mono, 'text-muted')}>{c.hash.slice(0, 8)}</span>
 								{i === 0 && (
 									<button
 										type="button"
-										className="link"
+										className={link}
 										onClick={() => act({ type: 'UndoCommit' }, 'Commit undone; its changes are staged')}
 									>
 										Undo
 									</button>
 								)}
-								<button type="button" className="link" onClick={() => reword(c, i === 0)}>
+								<button type="button" className={link} onClick={() => reword(c, i === 0)}>
 									Reword
 								</button>
 								{i === 0 && (
-									<button type="button" className="link" onClick={() => onAmend(true)}>
+									<button type="button" className={link} onClick={() => onAmend(true)}>
 										Amend
 									</button>
 								)}

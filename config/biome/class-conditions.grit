@@ -1,0 +1,23 @@
+language js
+
+or {
+	JsConditionalExpression() as $found where {
+		$found <: within or {
+			JsxAttribute(name=r"className"),
+			JsCallExpression(callee=r"cn")
+		},
+		register_diagnostic(span=$found, message="No ternaries for class names. Use one object in cn(): cn('base', { 'on': isOn, 'off': !isOn }).")
+	},
+	JsLogicalExpression() as $found where {
+		$found <: within or {
+			JsxAttribute(name=r"className"),
+			JsCallExpression(callee=r"cn")
+		},
+		! $found <: within JsObjectExpression(),
+		register_diagnostic(span=$found, message="No conditionals for class names. Use one object in cn(): cn('base', { 'on': isOn }).")
+	},
+	JsCallExpression(callee=r"cn") as $found where {
+		$found <: r"(?s).*\}\s*,(?:[^{}]*,)?\s*\{.*",
+		register_diagnostic(span=$found, message="Merge the condition objects into one object in cn().")
+	}
+}

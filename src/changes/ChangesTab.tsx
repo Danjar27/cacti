@@ -1,3 +1,4 @@
+import { ArrowClockwiseIcon, ArrowCounterClockwiseIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 import { useCallback, useEffect, useState } from 'react';
 import { act, attempt } from '../actions';
 import * as api from '../api';
@@ -5,9 +6,23 @@ import type { Commit } from '../bindings/Commit';
 import type { FileChange } from '../bindings/FileChange';
 import type { Status } from '../bindings/Status';
 import ContextMenu, { type MenuItem, type MenuState } from '../ui/ContextMenu';
+import { cn } from '../ui/cn';
 import { ask, confirmDanger } from '../ui/Dialog';
 import FileIcon from '../ui/FileIcon';
 import Splitter from '../ui/Splitter';
+import {
+	button,
+	column,
+	columns,
+	empty,
+	fileStatus,
+	row as rowClass,
+	scroll,
+	sectionAction,
+	sectionHeader,
+	small,
+	toolbar,
+} from '../ui/styles';
 import { toast } from '../ui/Toast';
 import CommitPanel from './CommitPanel';
 import { type ChangelistData, DEFAULT_LIST, groupChanges, moveToList, normalize } from './changelists';
@@ -17,6 +32,7 @@ export type Side = 'staged' | 'unstaged' | 'untracked' | 'conflicted';
 export type Sel = { file: FileChange; side: Side };
 const EMPTY: Status = { staged: [], unstaged: [], untracked: [], conflicted: [] };
 const POLL_MS = 3000;
+const subsection = 'px-3.5 pt-1 pb-px text-[10px] uppercase tracking-[0.06em] text-dim';
 
 export default function ChangesTab({ version }: { version: number }) {
 	const [status, setStatus] = useState<Status>(EMPTY);
@@ -151,7 +167,7 @@ export default function ChangesTab({ version }: { version: number }) {
 		return (
 			<div
 				key={side + f.path}
-				className={isSel ? 'item sel' : 'item'}
+				className={cn(rowClass, { 'bg-selection text-white': isSel, 'hover:bg-row-hover': !isSel })}
 				style={{ paddingLeft: indent }}
 				onClick={() => setSel({ file: f, side })}
 				onContextMenu={(e) => {
@@ -171,8 +187,8 @@ export default function ChangesTab({ version }: { version: number }) {
 					/>
 				)}
 				<FileIcon path={f.path} />
-				<span className={`st-${f.status}`}>{f.path.split('/').pop()}</span>
-				<span className="muted small path-dir">
+				<span className={fileStatus[f.status]}>{f.path.split('/').pop()}</span>
+				<span className={cn(small, 'overflow-hidden text-ellipsis text-muted')}>
 					{f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : ''}
 				</span>
 			</div>
@@ -182,34 +198,35 @@ export default function ChangesTab({ version }: { version: number }) {
 	const total = status.staged.length + status.unstaged.length + status.untracked.length + status.conflicted.length;
 
 	return (
-		<div className="cols">
-			<div className="col" style={{ width: leftW }}>
-				<div className="toolbar">
-					<button type="button" className="btn icon" title="Refresh" onClick={load}>
-						↻
+		<div className={columns}>
+			<div className={column} style={{ width: leftW }}>
+				<div className={toolbar}>
+					<button type="button" className={button.icon} title="Refresh" aria-label="Refresh" onClick={load}>
+						<ArrowClockwiseIcon size={14} aria-hidden="true" />
 					</button>
 					<button
 						type="button"
-						className="btn"
+						className={button.base}
 						disabled={total === 0}
 						onClick={() => rollback([...status.staged, ...status.unstaged, ...status.untracked])}
 						title="Discard every change"
 					>
-						↶ Rollback all
+						<ArrowCounterClockwiseIcon aria-hidden="true" /> Rollback all
 					</button>
 					<button
 						type="button"
-						className="btn"
+						className={button.base}
 						disabled={status.staged.length + status.unstaged.length + status.untracked.length === 0}
 						onClick={stash}
 					>
 						Stash…
 					</button>
-					<div className="spacer" />
+					<div className="flex-1" />
 					<button
 						type="button"
-						className="btn icon"
+						className={button.icon}
 						title="New changelist"
+						aria-label="New changelist"
 						onClick={async () => {
 							const r = await ask({ title: 'New changelist', input: { label: 'Name' }, ok: 'Create' });
 							if (r && !lists.lists.some((l) => l.name === r.value) && r.value !== DEFAULT_LIST) {
@@ -217,14 +234,14 @@ export default function ChangesTab({ version }: { version: number }) {
 							}
 						}}
 					>
-						+
+						<PlusIcon size={14} aria-hidden="true" />
 					</button>
 				</div>
-				<div className="scroll">
-					{total === 0 && <div className="empty">No local changes</div>}
+				<div className={scroll}>
+					{total === 0 && <div className={empty}>No local changes</div>}
 					{status.conflicted.length > 0 && (
 						<>
-							<div className="sec danger">
+							<div className={cn(sectionHeader, 'text-danger')}>
 								Conflicts <span>{status.conflicted.length}</span>
 							</div>
 							{status.conflicted.map((f) => row(f, 'conflicted'))}
@@ -238,13 +255,13 @@ export default function ChangesTab({ version }: { version: number }) {
 						const custom = g.name !== DEFAULT_LIST;
 						return (
 							<div key={g.name}>
-								<div className="sec">
+								<div className={sectionHeader}>
 									{g.name} <span>{n}</span>
-									<span className="spacer" />
+									<span className="flex-1" />
 									{n > 0 && (
 										<button
 											type="button"
-											className="sec-add"
+											className={sectionAction}
 											title="Stage all in this list"
 											onClick={() => attempt(() => api.stage(g.unstaged.map((f) => f.path)))}
 										>
@@ -254,29 +271,30 @@ export default function ChangesTab({ version }: { version: number }) {
 									{custom && n === 0 && (
 										<button
 											type="button"
-											className="sec-add"
+											className={sectionAction}
 											title="Delete changelist"
+											aria-label="Delete changelist"
 											onClick={() => saveLists({ lists: lists.lists.filter((l) => l.name !== g.name) })}
 										>
-											✕
+											<XIcon aria-hidden="true" />
 										</button>
 									)}
 								</div>
-								{g.staged.length > 0 && <div className="subsec">Staged</div>}
+								{g.staged.length > 0 && <div className={subsection}>Staged</div>}
 								{g.staged.map((f) => row(f, 'staged', 22))}
-								{g.unstaged.length > 0 && <div className="subsec">Unstaged</div>}
+								{g.unstaged.length > 0 && <div className={subsection}>Unstaged</div>}
 								{g.unstaged.map((f) => row(f, 'unstaged', 22))}
 							</div>
 						);
 					})}
 					{status.untracked.length > 0 && (
 						<>
-							<div className="sec">
+							<div className={sectionHeader}>
 								Unversioned files <span>{status.untracked.length}</span>
-								<span className="spacer" />
+								<span className="flex-1" />
 								<button
 									type="button"
-									className="sec-add"
+									className={sectionAction}
 									onClick={() => attempt(() => api.stage(status.untracked.map((f) => f.path)))}
 								>
 									add all
@@ -288,11 +306,11 @@ export default function ChangesTab({ version }: { version: number }) {
 				</div>
 			</div>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(200, Math.min(600, w + dx)))} />
-			<div className="col" style={{ flex: 1 }}>
+			<div className={cn(column, 'flex-1')}>
 				{sel ? (
 					<WorkingDiff sel={sel} version={version} status={status} />
 				) : (
-					<div className="empty">Select a file to see its changes</div>
+					<div className={empty}>Select a file to see its changes</div>
 				)}
 			</div>
 			<Splitter onResize={(dx) => setRightW((w) => Math.max(260, Math.min(700, w - dx)))} />
