@@ -1,0 +1,55 @@
+import { useState } from "react";
+import { buildTree, compactTree, type TreeNode } from "../branches/buildTree";
+import type { FileChange } from "../bindings/FileChange";
+
+type Props = {
+  files: FileChange[];
+  selected?: string | null;
+  onSelect: (f: FileChange) => void;
+  onContext?: (f: FileChange, e: React.MouseEvent) => void;
+  prefix?: (f: FileChange) => React.ReactNode;
+};
+
+/** Changed files grouped into folders, with status colors. */
+export default function FileTree({ files, selected, onSelect, onContext, prefix }: Props) {
+  const byPath = new Map(files.map((f) => [f.path, f]));
+  const tree = compactTree(buildTree(files.map((f) => f.path)));
+  return <>{tree.map((n) => <Node key={n.label + (n.fullName ?? "/")} node={n} depth={0} {...{ byPath, selected, onSelect, onContext, prefix }} />)}</>;
+}
+
+function Node(p: {
+  node: TreeNode; depth: number; byPath: Map<string, FileChange>; selected?: string | null;
+  onSelect: Props["onSelect"]; onContext?: Props["onContext"]; prefix?: Props["prefix"];
+}) {
+  const [open, setOpen] = useState(true);
+  const { node, depth } = p;
+  const pad = { paddingLeft: 10 + depth * 14 };
+  if (node.fullName) {
+    const f = p.byPath.get(node.fullName)!;
+    return (
+      <button
+        className={p.selected === f.path ? "item sel" : "item"}
+        style={pad}
+        onClick={() => p.onSelect(f)}
+        onContextMenu={(e) => { e.preventDefault(); p.onContext?.(f, e); }}
+        title={f.old_path ? `${f.old_path} → ${f.path}` : f.path}
+      >
+        {p.prefix?.(f)}
+        <span className={`st-${f.status}`}>{node.label}</span>
+        {f.old_path && <span className="muted small">← {f.old_path.split("/").pop()}</span>}
+      </button>
+    );
+  }
+  const count = countLeaves(node);
+  return (
+    <>
+      <button className="item" style={pad} onClick={() => setOpen(!open)}>
+        <span className="muted">{open ? "▾" : "▸"}</span> {node.label}
+        <span className="muted small">{count} {count === 1 ? "file" : "files"}</span>
+      </button>
+      {open && node.children.map((c) => <Node key={c.label + (c.fullName ?? "/")} {...p} node={c} depth={depth + 1} />)}
+    </>
+  );
+}
+
+const countLeaves = (n: TreeNode): number => (n.fullName ? 1 : n.children.reduce((s, c) => s + countLeaves(c), 0));
