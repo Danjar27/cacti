@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, PushPinIcon, StarIcon } from '@phosphor-icons/react';
+import { ArrowDownIcon, ArrowUpIcon, FunnelIcon, PushPinIcon, StarIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import type { Branch } from '../bindings/Branch';
 import type { Worktree } from '../bindings/Worktree';
@@ -15,8 +15,10 @@ type Props = {
 	selected: string | null;
 	/** Keys of the branches listed first in their section. */
 	pins: string[];
+	/** The branch the log is limited to, if any. */
+	isolated: string | null;
 	onSelect: (b: Branch) => void;
-	/** Double-click: isolate this branch in the log. */
+	/** Double-click: show only this branch in the log, or all branches again. */
 	onActivate?: (b: Branch) => void;
 	onBranchContext?: (b: Branch, e: React.MouseEvent) => void;
 	onWorktreeContext?: (w: Worktree, e: React.MouseEvent) => void;
@@ -29,6 +31,7 @@ export default function BranchTree({
 	worktrees,
 	selected,
 	pins,
+	isolated,
 	onSelect,
 	onActivate,
 	onBranchContext,
@@ -63,7 +66,7 @@ export default function BranchTree({
 						node={n}
 						depth={0}
 						kind={kind}
-						{...{ byName, selected, pins, onSelect, onActivate, onBranchContext }}
+						{...{ byName, selected, pins, isolated, onSelect, onActivate, onBranchContext }}
 					/>
 				))}
 			</Section>
@@ -144,6 +147,7 @@ function Node(p: {
 	byName: Map<string, Branch>;
 	selected: string | null;
 	pins: string[];
+	isolated: string | null;
 	onSelect: Props['onSelect'];
 	onActivate?: Props['onActivate'];
 	onBranchContext?: Props['onBranchContext'];
@@ -181,6 +185,9 @@ function Node(p: {
 		>
 			{b.is_current ? <StarIcon className="flex-none text-warn" weight="fill" aria-label="Current branch" /> : null}
 			<span className={cn({ 'text-fg-strong': b.is_current })}>{p.node.label}</span>
+			{p.isolated === b.name && (
+				<FunnelIcon className="flex-none text-accent" weight="fill" aria-label="Only this branch is shown" />
+			)}
 			{p.pins.includes(key) && <PushPinIcon className="flex-none text-muted" aria-label="Pinned" />}
 			<span className={rowBadge}>
 				{b.upstream_gone && <span className="text-muted">gone</span>}

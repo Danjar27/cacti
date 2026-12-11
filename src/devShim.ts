@@ -9,12 +9,14 @@ export function installDevShim() {
 	if (w.__TAURI_INTERNALS__) {
 		return;
 	}
+	document.documentElement.classList.add('browser');
 	w.__TAURI_INTERNALS__ = {
 		invoke: async (cmd, args) => {
 			if (cmd === 'plugin:dialog|open') {
 				// Not window.prompt: Electron-based browsers don't support it.
-				const input = { label: 'Repository path', placeholder: '/absolute/path/to/repo' };
-				return (await ask({ title: 'Open repository', input, ok: 'Open' }))?.value ?? null;
+				const input = { label: 'Folder path', placeholder: '/absolute/path/to/folder' };
+				const { title } = args.options as { title: string };
+				return (await ask({ title, input, ok: 'Choose' }))?.value ?? null;
 			}
 			if (cmd !== 'call') {
 				throw new Error(`dev shim: unsupported ${cmd}`);

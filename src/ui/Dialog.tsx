@@ -53,7 +53,7 @@ export function DialogHost() {
 	const canOk = !p.input || p.input.optional || value.trim().length > 0;
 	const submit = () => canOk && close({ value: value.trim(), checked });
 	return (
-		<div className={overlay} onMouseDown={() => close(null)}>
+		<div className={overlay} data-overlay onMouseDown={() => close(null)}>
 			<form
 				className={dialog}
 				onMouseDown={(e) => e.stopPropagation()}

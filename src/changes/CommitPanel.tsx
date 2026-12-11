@@ -6,15 +6,15 @@ import RebaseDialog from '../branches/RebaseDialog';
 import { rewordCommit } from '../branches/reword';
 import { cn } from '../ui/cn';
 import { confirmDanger } from '../ui/Dialog';
-import { button, column, count, field, list, mono, sectionHeader, small } from '../ui/styles';
+import { button, count, field, list, mono, sectionHeader, small } from '../ui/styles';
 import { toast } from '../ui/Toast';
 
 const link = 'font-medium text-accent hover:underline';
 
-type Props = { width: number; staged: number; unpushed: Commit[]; branch: string | null };
+type Props = { staged: number; unpushed: Commit[]; branch: string | null };
 
 /** Commit message, commit/push buttons and the unpushed commits. */
-export default function CommitPanel({ width, staged, unpushed, branch }: Props) {
+export default function CommitPanel({ staged, unpushed, branch }: Props) {
 	const [message, setMessage] = useState('');
 	const [amend, setAmend] = useState(false);
 	const [busy, setBusy] = useState(false);
@@ -70,12 +70,12 @@ export default function CommitPanel({ width, staged, unpushed, branch }: Props) 
 
 	return (
 		<>
-			<div className={column} style={{ width }}>
+			<div className="flex max-h-[60%] flex-none flex-col border-t border-border">
 				<label className="flex items-center gap-2 px-4 pt-3.5 pb-2 font-medium">
 					<input type="checkbox" checked={amend} onChange={(e) => onAmend(e.target.checked)} /> Amend last commit
 				</label>
 				<textarea
-					className={cn(field, mono, 'mx-3 h-35 flex-none resize-y select-text border-border bg-editor py-2.5')}
+					className={cn(field, mono, 'mx-3 h-24 flex-none resize-y select-text border-border bg-editor py-2.5')}
 					placeholder={nothingStaged && !amend ? 'Stage changes to commit' : 'Commit message'}
 					value={message}
 					onChange={(e) => setMessage(e.target.value)}

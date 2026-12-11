@@ -1,5 +1,4 @@
 import {
-	ArrowClockwiseIcon,
 	ArrowDownIcon,
 	ArrowsClockwiseIcon,
 	ArrowUpIcon,
@@ -9,7 +8,7 @@ import {
 } from '@phosphor-icons/react';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useCallback, useEffect, useState } from 'react';
-import { act, notifyChanged } from './actions';
+import { act } from './actions';
 import * as api from './api';
 import type { Branch } from './bindings/Branch';
 import type { RepoInfo } from './bindings/RepoInfo';
@@ -19,6 +18,7 @@ import ChangesTab from './changes/ChangesTab';
 import ConsoleDrawer from './console/ConsoleDrawer';
 import OpBanner from './repo/OpBanner';
 import OpenRepo from './repo/OpenRepo';
+import ProjectMenu from './repo/ProjectMenu';
 import StatusBar from './repo/StatusBar';
 import StashesTab from './stashes/StashesTab';
 import { cn } from './ui/cn';
@@ -27,6 +27,8 @@ import { button, count } from './ui/styles';
 import { ToastHost } from './ui/Toast';
 
 export type Tab = 'branches' | 'stashes' | 'changes';
+/** In header order: ⌘1 opens the first. */
+const TABS: Tab[] = ['branches', 'stashes', 'changes'];
 
 export default function App() {
 	const [repo, setRepo] = useState<RepoInfo | null>(null);
@@ -71,6 +73,11 @@ export default function App() {
 			if (e.metaKey && e.key.toLowerCase() === 'o') {
 				e.preventDefault();
 				pickRepo();
+			}
+			const next = TABS[Number(e.key) - 1];
+			if (e.metaKey && next) {
+				e.preventDefault();
+				setTab(next);
 			}
 		};
 		window.addEventListener('cacti:changed', changed);
@@ -134,6 +141,7 @@ export default function App() {
 				'text-subtle hover:bg-row-hover hover:text-fg-strong': tab !== id,
 			})}
 			onClick={() => setTab(id)}
+			title={`${label} (⌘${TABS.indexOf(id) + 1})`}
 		>
 			<Icon size={15} aria-hidden="true" />
 			{label}
@@ -142,16 +150,9 @@ export default function App() {
 	);
 	return (
 		<div className="flex h-full flex-col gap-0">
-			{/* Left padding clears the macOS traffic lights of the overlay title bar. */}
-			<header data-tauri-drag-region className="flex h-14 flex-none items-center gap-1.5 pr-3 pl-22">
-				<button
-					type="button"
-					className="h-8.5 rounded-lg px-3 text-lg font-semibold text-fg-strong hover:bg-row-hover"
-					onClick={pickRepo}
-					title="Open another repository (⌘O)"
-				>
-					{repo.name}
-				</button>
+			{/* Left padding clears the macOS traffic lights of the overlay title bar; a browser has none. */}
+			<header data-tauri-drag-region className="flex h-14 flex-none items-center gap-1.5 pr-3 pl-22 in-[.browser]:pl-3">
+				<ProjectMenu root={repo.root} name={repo.name} onOpen={openPath} onPick={pickRepo} />
 				<nav className="ml-2 flex gap-1">
 					{tabBtn('branches', 'Branches', GitBranchIcon)}
 					{tabBtn('stashes', 'Stashes', StackIcon, counts.stashes)}
@@ -184,9 +185,6 @@ export default function App() {
 				>
 					<ArrowUpIcon aria-hidden="true" /> Push
 					{current?.ahead ? <span className={cn(count, 'bg-added-tint text-added')}>{current.ahead}</span> : null}
-				</button>
-				<button type="button" className={button.icon} onClick={notifyChanged} title="Refresh" aria-label="Refresh">
-					<ArrowClockwiseIcon size={16} aria-hidden="true" />
 				</button>
 			</header>
 			{op && <OpBanner op={op} conflicts={counts.conflicts} tab={tab} onShowConflicts={() => setTab('changes')} />}
