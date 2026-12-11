@@ -43,8 +43,7 @@ export default function ChangesTab({ version }: { version: number }) {
 	const [sel, setSel] = useState<Sel | null>(null);
 	const [menu, setMenu] = useState<MenuState>(null);
 	const [branch, setBranch] = useState<string | null>(null);
-	const [leftW, setLeftW] = useState(320);
-	const [rightW, setRightW] = useState(340);
+	const [leftW, setLeftW] = useState(360);
 
 	const load = useCallback(() => {
 		api
@@ -239,7 +238,7 @@ export default function ChangesTab({ version }: { version: number }) {
 						<PlusIcon size={16} aria-hidden="true" />
 					</button>
 				</div>
-				<div className={list}>
+				<div className={cn(list, 'min-h-24')}>
 					{total === 0 && <div className={empty}>No local changes</div>}
 					{status.conflicted.length > 0 && (
 						<>
@@ -306,8 +305,9 @@ export default function ChangesTab({ version }: { version: number }) {
 						</>
 					)}
 				</div>
+				<CommitPanel staged={status.staged.length} unpushed={unpushed} branch={branch} />
 			</div>
-			<Splitter onResize={(dx) => setLeftW((w) => Math.max(200, Math.min(600, w + dx)))} />
+			<Splitter onResize={(dx) => setLeftW((w) => Math.max(260, Math.min(700, w + dx)))} />
 			<div className={cn(column, 'min-w-80 flex-1 bg-editor')}>
 				{sel ? (
 					<WorkingDiff sel={sel} version={version} status={status} />
@@ -315,8 +315,6 @@ export default function ChangesTab({ version }: { version: number }) {
 					<div className={empty}>Select a file to see its changes</div>
 				)}
 			</div>
-			<Splitter onResize={(dx) => setRightW((w) => Math.max(260, Math.min(700, w - dx)))} />
-			<CommitPanel width={rightW} staged={status.staged.length} unpushed={unpushed} branch={branch} />
 			<ContextMenu menu={menu} onClose={() => setMenu(null)} />
 		</div>
 	);

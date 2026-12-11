@@ -26,6 +26,16 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
             ok(info)
         }
         "recent_repos" => ok(state::load_recent(data_dir)),
+        "init_repo" => ok(ops::init(Path::new(&arg::<String>(args, "path")?), c)?),
+        "clone_repo" => {
+            let askpass = ops::ensure_askpass(data_dir).ok();
+            ok(ops::clone(
+                &arg::<String>(args, "url")?,
+                Path::new(&arg::<String>(args, "parent")?),
+                askpass.as_deref(),
+                c,
+            )?)
+        }
         "startup_path" => ok(std::env::args()
             .skip(1)
             .find(|a| !a.starts_with('-'))

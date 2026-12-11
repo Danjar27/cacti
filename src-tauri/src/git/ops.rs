@@ -306,16 +306,53 @@ pub fn run_action(
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let ask = askpass.map(|p| p.to_string_lossy().into_owned());
     let mut env: Vec<(&str, &str)> = vec![("GIT_EDITOR", "true")];
-    if let Some(p) = ask.as_deref() {
-        env.extend([
+    env.extend(askpass_env(ask.as_deref()));
+    run_git_env(repo, &args, &env, c)?;
+    Ok(())
+}
+
+/// The environment that routes git and ssh credential prompts to the askpass helper.
+fn askpass_env(askpass: Option<&str>) -> Vec<(&str, &str)> {
+    askpass.map_or_else(Vec::new, |p| {
+        vec![
             ("GIT_ASKPASS", p),
             ("SSH_ASKPASS", p),
             ("SSH_ASKPASS_REQUIRE", "force"),
             ("DISPLAY", ":0"),
-        ]);
-    }
-    run_git_env(repo, &args, &env, c)?;
+        ]
+    })
+}
+
+/// Turns `dir` into a repository; the files already in it are left alone.
+pub fn init(dir: &Path, c: &ConsoleLog) -> Result<(), String> {
+    run_git(dir, &["init"], c)?;
     Ok(())
+}
+
+/// Clones `url` into a folder of `parent` named after the repository, and returns that folder.
+pub fn clone(
+    url: &str,
+    parent: &Path,
+    askpass: Option<&Path>,
+    c: &ConsoleLog,
+) -> Result<PathBuf, String> {
+    let name = url
+        .trim_end_matches('/')
+        .trim_end_matches(".git")
+        .trim_end_matches('/')
+        .rsplit(['/', ':'])
+        .next()
+        .filter(|n| !matches!(*n, "" | "." | ".."))
+        .ok_or_else(|| format!("Not a repository URL: {url}"))?;
+    let ask = askpass.map(|p| p.to_string_lossy().into_owned());
+    // `--` keeps a URL that starts with a dash from being read as an option.
+    run_git_env(
+        parent,
+        &["clone", "--", url, name],
+        &askpass_env(ask.as_deref()),
+        c,
+    )?;
+    Ok(parent.join(name))
 }
 
 const ASKPASS: &str = r#"#!/bin/sh
@@ -559,5 +596,22 @@ mod tests {
             0o111
         );
         assert!(std::fs::read_to_string(&p).unwrap().contains("osascript"));
+    }
+
+    #[test]
+    fn init_and_clone_make_openable_repositories() {
+        let source = TempRepo::new();
+        source.commit("a", "1", "first");
+        let parent = tempfile::TempDir::new().unwrap();
+        let c = ConsoleLog::default();
+        let url = format!("{}/", source.path().display());
+        let cloned = clone(&url, parent.path(), None, &c).unwrap();
+        assert_eq!(cloned.file_name(), source.path().file_name());
+        assert!(cloned.join("a").is_file());
+        assert!(clone("https://host/..", parent.path(), None, &c).is_err());
+
+        let fresh = tempfile::TempDir::new().unwrap();
+        init(fresh.path(), &c).unwrap();
+        assert!(fresh.path().join(".git").is_dir());
     }
 }

@@ -21,6 +21,9 @@ const invoke = <T>(cmd: string, args: Record<string, unknown> = {}) => tauriInvo
 
 export const openRepo = (path: string) => invoke<RepoInfo>('open_repo', { path });
 export const recentRepos = () => invoke<string[]>('recent_repos');
+export const initRepo = (path: string) => invoke<null>('init_repo', { path });
+/** Resolves to the folder the repository was cloned into. */
+export const cloneRepo = (url: string, parent: string) => invoke<string>('clone_repo', { url, parent });
 export const getRepoInfo = () => invoke<RepoInfo>('get_repo_info');
 /** `branch`: only that branch's history; null for every branch. */
 export const getLog = (branch: string | null, skip: number, limit: number) =>

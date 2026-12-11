@@ -1,4 +1,4 @@
-import { XIcon } from '@phosphor-icons/react';
+import { GitBranchIcon, XIcon } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import * as api from '../api';
 import type { CommitDetails as Details } from '../bindings/CommitDetails';
@@ -36,9 +36,11 @@ export default function CommitDetails({
 	if (!d || d.hash !== hash) {
 		return <div className={empty}>Loading…</div>;
 	}
+	const [subject, ...rest] = d.message.split('\n');
+	const body = rest.join('\n').trim();
 	return (
 		<>
-			<div className={cn(list, 'border-b border-border')}>
+			<div className={cn(list, 'flex-3 border-b border-border')}>
 				<div className={sectionHeader}>
 					{d.files.length} {d.files.length === 1 ? 'file' : 'files'}
 					<span className="flex-1" />
@@ -49,24 +51,50 @@ export default function CommitDetails({
 				<FileTree files={d.files} onSelect={onOpenFile} />
 			</div>
 			<div className={cn(scroll, 'select-text p-4')}>
-				<pre className="mb-3 whitespace-pre-wrap font-sans font-medium text-fg-strong">{d.message}</pre>
-				<div className="flex flex-col gap-1 text-sm">
-					<div>
-						<span className={mono}>{d.hash.slice(0, 8)}</span> {d.author_name}{' '}
-						<span className="text-muted">&lt;{d.author_email}&gt;</span>
+				<h2 className="break-words text-lg font-semibold text-fg-strong">{subject}</h2>
+				{body && <p className="mt-2 whitespace-pre-wrap break-words text-subtle">{body}</p>}
+				{/* No field titles: weight, color and spacing tell the data apart. */}
+				<div className="mt-4 border-t border-border pt-4">
+					<div className="font-medium text-fg-strong">{d.author_name}</div>
+					<div className="break-all text-sm text-muted">{d.author_email}</div>
+					<div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-subtle">
+						<span className={cn(mono, 'rounded-full bg-control px-2')}>{d.hash.slice(0, 8)}</span>
+						{formatDate(d.timestamp)}
 					</div>
-					<div className="text-muted">
-						on {formatDate(d.timestamp)}
-						{d.committer_name !== d.author_name ? ` · committed by ${d.committer_name}` : ''}
-					</div>
-					{d.contained_in.length > 0 && (
-						<div className="text-muted">
-							In {d.contained_in.length === 1 ? 'branch' : `${d.contained_in.length} branches`}:{' '}
-							{d.contained_in.join(', ')}
-						</div>
+					{d.committer_name !== d.author_name && (
+						<div className="mt-1 text-sm text-muted">committed by {d.committer_name}</div>
 					)}
+					{d.contained_in.length > 0 && <Branches key={d.hash} names={d.contained_in} />}
 				</div>
 			</div>
 		</>
+	);
+}
+
+const SHOWN_BRANCHES = 3;
+
+/** The branches containing the commit, on one row until expanded; main's can number in the hundreds. */
+function Branches({ names }: { names: string[] }) {
+	const [all, setAll] = useState(false);
+	const hidden = names.length - SHOWN_BRANCHES;
+	return (
+		<div className={cn('mt-4 flex items-center gap-1.5 text-sm', { 'flex-wrap': all })}>
+			{(all ? names : names.slice(0, SHOWN_BRANCHES)).map((n) => (
+				// Long names shrink and truncate, so the row never wraps.
+				<span key={n} className="flex min-w-0 items-center gap-1 rounded-full bg-control px-2 text-subtle" title={n}>
+					<GitBranchIcon className="flex-none text-muted" aria-label="Branch" />
+					<span className="truncate">{n}</span>
+				</span>
+			))}
+			{hidden > 0 && (
+				<button
+					type="button"
+					className="flex-none font-medium text-accent hover:underline"
+					onClick={() => setAll(!all)}
+				>
+					{all ? 'Show less' : `+${hidden} ${hidden === 1 ? 'branch' : 'branches'}`}
+				</button>
+			)}
+		</div>
 	);
 }

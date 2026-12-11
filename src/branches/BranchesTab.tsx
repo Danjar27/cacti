@@ -1,4 +1,4 @@
-import { PlusIcon, XIcon } from '@phosphor-icons/react';
+import { PlusIcon } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
 import * as api from '../api';
 import type { Branch } from '../bindings/Branch';
@@ -12,7 +12,6 @@ import { column, columns, field, sectionIcon, toolbar } from '../ui/styles';
 import BranchTree from './BranchTree';
 import CommitDetails from './CommitDetails';
 import LogTable from './LogTable';
-import { defaultLogBranch } from './logBranch';
 import { branchMenu, commitMenu, newBranch, newWorktree, worktreeMenu } from './menus';
 import { loadPins, savePins, togglePin } from './pins';
 import RebaseDialog from './RebaseDialog';
@@ -26,8 +25,8 @@ export default function BranchesTab({ version, onOpenRepo }: { version: number; 
 	const [selected, setSelected] = useState<string | null>(null);
 	const [jumpTo, setJumpTo] = useState<string | null>(null);
 	const [filter, setFilter] = useState('');
-	// undefined until refs first load; then a branch name, or null for all branches.
-	const [logBranch, setLogBranch] = useState<string | null | undefined>(undefined);
+	// The one branch the log is limited to; null shows all.
+	const [logBranch, setLogBranch] = useState<string | null>(null);
 	const [diffFile, setDiffFile] = useState<FileChange | null>(null);
 	const [menu, setMenu] = useState<MenuState>(null);
 	const [rebaseFrom, setRebaseFrom] = useState<string | null>(null);
@@ -60,19 +59,28 @@ export default function BranchesTab({ version, onOpenRepo }: { version: number; 
 	}, [version]);
 
 	useEffect(() => {
-		if (logBranch === undefined) {
-			if (refs.length) {
-				setLogBranch(defaultLogBranch(refs));
-			}
-		} else if (logBranch && !refs.some((r) => r.name === logBranch)) {
+		if (logBranch && !refs.some((r) => r.name === logBranch)) {
 			setLogBranch(null); // the isolated branch was deleted or renamed
 		}
 	}, [refs, logBranch]);
-	const branchNames = refs.filter((r) => r.kind !== 'Tag').map((r) => r.name);
 
 	// The log only reloads when refs or HEAD move, so focus/refresh keeps your scroll position.
 	const logKey = useMemo(() => `${head}|${refs.map((r) => r.kind + r.name + r.target).join(',')}`, [refs, head]);
 	const current = refs.find((r) => r.is_current);
+	// Esc closes the commit details, unless something on top of them takes it first. Capture
+	// phase, so this runs before that overlay handles the key and disappears.
+	useEffect(() => {
+		const esc = (e: KeyboardEvent) => {
+			const covered = diffFile || menu || rebaseFrom || document.querySelector('[data-overlay], :popover-open');
+			if (e.key === 'Escape' && !covered) {
+				setSelected(null);
+			}
+		};
+		window.addEventListener('keydown', esc, true);
+		return () => window.removeEventListener('keydown', esc, true);
+	}, [diffFile, menu, rebaseFrom]);
+
+	const toggleIsolation = (name: string) => setLogBranch((on) => (on === name ? null : name));
 	const at = (e: React.MouseEvent) => ({ x: e.clientX, y: e.clientY });
 	const pinItem = (b: Branch) => ({
 		label: pins.includes(b.kind + b.name) ? 'Unpin branch' : 'Pin branch',
@@ -97,9 +105,13 @@ export default function BranchesTab({ version, onOpenRepo }: { version: number; 
 						setJumpTo(null);
 						queueMicrotask(() => setJumpTo(b.target));
 					}}
-					onActivate={(b) => setLogBranch(b.name)}
+					isolated={logBranch}
+					onActivate={(b) => toggleIsolation(b.name)}
 					onBranchContext={(b, e) => {
-						const items = branchMenu(b, current, root, setLogBranch);
+						const items = branchMenu(b, current, root, {
+							on: logBranch === b.name,
+							toggle: () => toggleIsolation(b.name),
+						});
 						setMenu({ ...at(e), items: b.kind === 'Tag' ? items : [pinItem(b), ...items] });
 					}}
 					onWorktreeContext={(w, e) => setMenu({ ...at(e), items: worktreeMenu(w, onOpenRepo) })}
@@ -127,53 +139,16 @@ export default function BranchesTab({ version, onOpenRepo }: { version: number; 
 						value={filter}
 						onChange={(e) => setFilter(e.target.value)}
 					/>
-					<label
-						className={cn(
-							'inline-flex h-8.5 items-center gap-1 whitespace-nowrap rounded-lg border bg-control pr-1.5 pl-3 font-medium',
-							{
-								'border-transparent text-fg-strong': logBranch,
-								'border-transparent text-muted': !logBranch,
-							},
-						)}
-						title="Show only one branch's commits (double-click a branch to isolate it)"
-					>
-						Branch:
-						<select
-							className="max-w-55 bg-transparent outline-none"
-							value={logBranch ?? ''}
-							onChange={(e) => setLogBranch(e.target.value || null)}
-						>
-							<option value="">All</option>
-							{branchNames.map((n) => (
-								<option key={n} value={n}>
-									{n}
-								</option>
-							))}
-						</select>
-						{logBranch && (
-							<button
-								type="button"
-								className="flex cursor-pointer items-center px-1"
-								title="Show all branches"
-								aria-label="Show all branches"
-								onClick={() => setLogBranch(null)}
-							>
-								<XIcon aria-hidden="true" />
-							</button>
-						)}
-					</label>
 				</div>
-				{logBranch !== undefined && (
-					<LogTable
-						version={logKey}
-						branch={logBranch}
-						selected={selected}
-						onSelect={setSelected}
-						jumpTo={jumpTo}
-						filter={filter}
-						onContext={(r, e) => setMenu({ ...at(e), items: commitMenu(r, current, root, setRebaseFrom) })}
-					/>
-				)}
+				<LogTable
+					version={logKey}
+					branch={logBranch}
+					selected={selected}
+					onSelect={setSelected}
+					jumpTo={jumpTo}
+					filter={filter}
+					onContext={(r, e) => setMenu({ ...at(e), items: commitMenu(r, current, root, setRebaseFrom) })}
+				/>
 			</div>
 			{selected && (
 				<>

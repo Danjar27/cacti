@@ -22,7 +22,7 @@ export default function StatusBar({ root, branch, detached, changes, consoleOpen
 					<div key={parts.slice(0, i + 1).join('/')} className="flex min-w-0 items-center gap-1.5">
 						{i > 0 && <CaretRightIcon className="flex-none text-dim" size={11} aria-hidden="true" />}
 						<span
-							className={cn(pill, 'block max-w-48 truncate leading-6.5', {
+							className={cn('block max-w-48 truncate text-sm font-medium', {
 								'text-fg-strong': i === parts.length - 1,
 								'text-muted': i < parts.length - 1,
 							})}

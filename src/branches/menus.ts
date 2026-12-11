@@ -58,7 +58,7 @@ export function branchMenu(
 	b: Branch,
 	current: Branch | undefined,
 	root: string,
-	isolate: (name: string) => void,
+	isolation: { on: boolean; toggle: () => void },
 ): MenuItem[] {
 	const cur = current?.name ?? 'HEAD';
 	if (b.kind === 'Tag') {
@@ -74,7 +74,7 @@ export function branchMenu(
 	}
 	const remote = b.kind === 'RemoteBranch';
 	const items: MenuItem[] = [
-		{ label: 'Show only this branch in log', onClick: () => isolate(b.name) },
+		{ label: isolation.on ? 'Show all branches in log' : 'Show only this branch in log', onClick: isolation.toggle },
 		'sep',
 		{
 			label: 'Checkout',

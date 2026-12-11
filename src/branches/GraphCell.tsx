@@ -26,7 +26,7 @@ export default function GraphCell({
 			) : (
 				<circle cx={cx} cy={cy} r={3.5} fill={color(row.color)} />
 			)}
-			{head && <circle cx={cx} cy={cy} r={6.5} fill="none" stroke="var(--color-fg-strong)" strokeWidth={1.2} />}
+			{head && <circle cx={cx} cy={cy} r={6.5} fill="none" stroke={color(row.color)} strokeWidth={1.2} />}
 		</svg>
 	);
 }
