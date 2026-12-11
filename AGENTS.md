@@ -16,12 +16,12 @@ A desktop Git client: a Tauri 2 shell with a Rust backend that runs the `git` CL
 - Every backend call is one Tauri command, `call`, routed by `dispatch` in `src-tauri/src/commands.rs`. A new backend operation is a match arm there plus a typed wrapper in `src/api.ts`.
 - Git runs through `src-tauri/src/git/runner.rs`, which records each call in the in-app console.
 - `src/bindings/` is generated and committed. Change the Rust type, then run `bun run test:rust` to regenerate.
-- The UI also runs in a plain browser: `bun run dev`, plus `cargo run --example dev_bridge -- [repo-path]` in `src-tauri/`. `src/devShim.ts` routes calls to it.
+- The UI also runs in a plain browser: `bun run dev` starts Vite and the dev bridge (`bun run bridge -- [repo-path]` runs the bridge alone). `src/devShim.ts` routes calls to it.
 - Ask for input or confirmation with `ask()` from `src/ui/Dialog.tsx`: `window.prompt` fails in Electron-based browsers.
 
 ## Commands
 
-Scripts live in `package.json`. `bun run tauri dev` runs the app. `bun run validate` (types, lint, tests) must pass before a PR; Biome warnings are existing debt, so add no new ones.
+Scripts live in `package.json`. `bun run start` runs the app. `bun run validate` (types, lint, tests) must pass before a PR; Biome warnings are existing debt, so add no new ones.
 
 ## Changes
 

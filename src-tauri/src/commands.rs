@@ -67,6 +67,12 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
             &arg(args, "change")?,
             c,
         )?),
+        "get_tree_files" => ok(show::tree_files(&repo()?, c)?),
+        "get_file_text" => ok(show::file_at_head(
+            &repo()?,
+            &arg::<String>(args, "path")?,
+            c,
+        )?),
         "get_console" => ok(c.entries()),
         // Changes
         "get_status" => ok(status::status(&repo()?, c)?),
