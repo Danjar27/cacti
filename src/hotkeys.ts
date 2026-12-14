@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 export type HotkeyAction = 'terminal' | 'console' | 'newWindow' | 'openRepo';
 
 export const HOTKEYS: { id: HotkeyAction; label: string; fallback: string; group: string }[] = [
-	{ id: 'terminal', label: 'Toggle terminal', fallback: 'Meta+J', group: 'Panels' },
-	{ id: 'console', label: 'Toggle console', fallback: 'Meta+C', group: 'Panels' },
+	{ id: 'terminal', label: 'Toggle terminal', fallback: 'Shift+Meta+J', group: 'Panels' },
+	{ id: 'console', label: 'Toggle console', fallback: 'Shift+Meta+C', group: 'Panels' },
 	{ id: 'newWindow', label: 'New window', fallback: 'Shift+Meta+N', group: 'Project' },
 	{ id: 'openRepo', label: 'Open project', fallback: 'Meta+O', group: 'Project' },
 ];
@@ -14,7 +14,8 @@ export const capture = { active: false };
 
 export type Bindings = Record<HotkeyAction, string>;
 
-const KEY = 'cacti:hotkeys';
+// v2 stores only the shortcuts changed from their defaults, so new defaults reach everyone.
+const KEY = 'cacti:hotkeys:v2';
 const MODIFIER_CODES = /^(Meta|Control|Alt|Shift)(Left|Right)$/;
 
 const defaults = (): Bindings => Object.fromEntries(HOTKEYS.map((h) => [h.id, h.fallback])) as Bindings;
@@ -22,10 +23,6 @@ const defaults = (): Bindings => Object.fromEntries(HOTKEYS.map((h) => [h.id, h.
 export const loadBindings = (): Bindings => {
 	try {
 		const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-		// ponytail: ⇧⌘J was the console's old default, saved with every binding; drop it so the new default applies.
-		if (saved.console === 'Shift+Meta+J') {
-			delete saved.console;
-		}
 		return { ...defaults(), ...saved };
 	} catch {
 		return defaults();
@@ -52,17 +49,9 @@ export const prettyCombo = (combo: string) =>
 /** The bindings, kept in localStorage. */
 export function useBindings() {
 	const [bindings, setBindings] = useState(loadBindings);
-	useEffect(() => localStorage.setItem(KEY, JSON.stringify(bindings)), [bindings]);
+	useEffect(() => {
+		const changed = HOTKEYS.filter((h) => bindings[h.id] !== h.fallback).map((h) => [h.id, bindings[h.id]]);
+		localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(changed)));
+	}, [bindings]);
 	return [bindings, setBindings] as const;
 }
-
-/** True when the page or the focused field has selected text. */
-export const hasSelection = () => {
-	const el = document.activeElement;
-	// The terminal keeps its own selection, so treat it as selected.
-	if (el?.closest('.xterm')) {
-		return true;
-	}
-	const inField = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
-	return inField ? el.selectionStart !== el.selectionEnd : !!window.getSelection()?.toString();
-};
