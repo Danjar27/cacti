@@ -1,4 +1,10 @@
-import { ArrowCircleUpIcon, CaretRightIcon, GitBranchIcon, TerminalWindowIcon } from '@phosphor-icons/react';
+import {
+	ArrowCircleUpIcon,
+	CaretRightIcon,
+	GitBranchIcon,
+	TerminalIcon,
+	TerminalWindowIcon,
+} from '@phosphor-icons/react';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { check, type Update } from '@tauri-apps/plugin-updater';
 import { useEffect, useState } from 'react';
@@ -11,14 +17,18 @@ type Props = {
 	branch: string;
 	detached: boolean;
 	changes: number;
-	consoleOpen: boolean;
-	onToggleConsole: () => void;
+	panel: 'console' | 'terminal' | null;
+	onToggle: (panel: 'console' | 'terminal') => void;
 };
 
+const PANELS = [
+	{ id: 'terminal', label: 'Terminal', Icon: TerminalIcon },
+	{ id: 'console', label: 'Console', Icon: TerminalWindowIcon },
+] as const;
 const pill = 'flex h-6.5 items-center whitespace-nowrap rounded-full bg-control px-3 text-sm font-medium';
 
 /** Bottom bar: where the repository is, the current branch and the console toggle. */
-export default function StatusBar({ root, branch, detached, changes, consoleOpen, onToggleConsole }: Props) {
+export default function StatusBar({ root, branch, detached, changes, panel, onToggle }: Props) {
 	const parts = root.split('/').filter(Boolean).slice(-3);
 	return (
 		<footer className="flex h-12 flex-none items-center gap-3 px-3">
@@ -46,15 +56,18 @@ export default function StatusBar({ root, branch, detached, changes, consoleOpen
 				{branch}
 				{changes > 0 && <span className="text-muted">· {changes} changed</span>}
 			</span>
-			<button
-				type="button"
-				className={cn(pill, 'gap-1.5 text-fg-strong hover:bg-active', {
-					'bg-accent-tint text-accent hover:bg-selection': consoleOpen,
-				})}
-				onClick={onToggleConsole}
-			>
-				<TerminalWindowIcon size={14} aria-hidden="true" /> Console
-			</button>
+			{PANELS.map(({ id, label, Icon }) => (
+				<button
+					key={id}
+					type="button"
+					className={cn(pill, 'gap-1.5 text-fg-strong hover:bg-active', {
+						'bg-accent-tint text-accent hover:bg-selection': panel === id,
+					})}
+					onClick={() => onToggle(id)}
+				>
+					<Icon size={14} aria-hidden="true" /> {label}
+				</button>
+			))}
 			<UpdateButton />
 		</footer>
 	);

@@ -21,6 +21,10 @@ import type { Worktree } from './bindings/Worktree';
 const invoke = <T>(cmd: string, args: Record<string, unknown> = {}) => tauriInvoke<T>('call', { cmd, args });
 
 export const openIn = (app: string) => invoke<null>('open_in', { app });
+export const termOpen = (cols: number, rows: number) => invoke<null>('term_open', { cols, rows });
+export const termWrite = (data: string) => invoke<null>('term_write', { data });
+export const termResize = (cols: number, rows: number) => invoke<null>('term_resize', { cols, rows });
+export const termClose = () => invoke<null>('term_close');
 export const newWindow = () => invoke<null>('new_window');
 export const openRepo = (path: string) => invoke<RepoInfo>('open_repo', { path });
 export const recentRepos = () => invoke<string[]>('recent_repos');
