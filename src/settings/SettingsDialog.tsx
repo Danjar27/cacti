@@ -26,8 +26,15 @@ export default function SettingsDialog({ bindings, onChange, onClose }: Props) {
 
 	return (
 		<div className={overlay} data-overlay>
+			<button
+				type="button"
+				tabIndex={-1}
+				aria-label="Close settings"
+				className="absolute inset-0 cursor-default"
+				onClick={onClose}
+			/>
 			<form
-				className="flex h-140 max-h-[92vh] w-220 max-w-[94vw] overflow-hidden rounded-xl border border-border-strong bg-panel shadow-popover"
+				className="relative flex h-140 max-h-[92vh] w-220 max-w-[94vw] overflow-hidden rounded-xl border border-border-strong bg-panel shadow-popover"
 				aria-label="Settings"
 				onSubmit={(e) => e.preventDefault()}
 				onKeyDown={(e) => e.key === 'Escape' && onClose()}
