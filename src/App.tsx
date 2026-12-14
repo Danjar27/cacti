@@ -10,6 +10,7 @@ import ChangesTab from './changes/ChangesTab';
 import ConsoleDrawer from './console/ConsoleDrawer';
 import FilesTab from './files/FilesTab';
 import OpBanner from './repo/OpBanner';
+import OpenIn from './repo/OpenIn';
 import OpenRepo from './repo/OpenRepo';
 import ProjectMenu from './repo/ProjectMenu';
 import StatusBar from './repo/StatusBar';
@@ -180,6 +181,7 @@ export default function App() {
 				</nav>
 				<div data-tauri-drag-region className="h-full flex-1" />
 				{busy && <span className="mr-1 text-sm text-muted">{busy}…</span>}
+				<OpenIn />
 			</header>
 			{op && <OpBanner op={op} conflicts={counts.conflicts} tab={tab} onShowConflicts={() => setTab('changes')} />}
 			<main className="flex min-h-0 flex-1" key={repo.root}>

@@ -44,6 +44,25 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
             .skip(1)
             .find(|a| !a.starts_with('-'))
             .or_else(|| std::env::var("CACTI_OPEN").ok())),
+        "open_in" => {
+            // Only known apps: the name is passed to `open -a`.
+            let app = match arg::<String>(args, "app")?.as_str() {
+                "cursor" => Some("Cursor"),
+                "vscode" => Some("Visual Studio Code"),
+                "webstorm" => Some("WebStorm"),
+                "finder" => None,
+                other => return Err(format!("unknown app `{other}`")),
+            };
+            let mut cmd = std::process::Command::new("/usr/bin/open");
+            if let Some(app) = app {
+                cmd.args(["-a", app]);
+            }
+            let status = cmd.arg(repo()?).status().map_err(|e| e.to_string())?;
+            if !status.success() {
+                return Err(format!("{} is not installed", app.unwrap_or("Finder")));
+            }
+            ok(())
+        }
         "cli_missing" => ok(crate::cli::missing()),
         "install_cli" => ok(crate::cli::install()?),
         "get_repo_info" => ok(state::repo_info(&repo()?, st)?),
