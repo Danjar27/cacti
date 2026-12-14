@@ -3,6 +3,7 @@
 @import "@fontsource-variable/geist-mono";
 
 @theme {
+	/* Semantic tokens. The values here are only the fallback: each file in src/themes/ sets them per theme and mode. */
 	/* Surfaces, darkest first. */
 	--color-bg: #0f100d;
 	--color-editor: #141414;
@@ -34,6 +35,20 @@
 	--color-warn-tint: #3c351e;
 	--color-tag: #5fc7bc;
 	--color-branch: #b4a5ff;
+	--color-selected: color-mix(in srgb, var(--color-fg-strong) 10%, transparent);
+	--color-scrim: #000000a0;
+	--color-added-strong: color-mix(in srgb, var(--color-added) 25%, transparent);
+	--color-danger-strong: color-mix(in srgb, var(--color-danger) 25%, transparent);
+
+	/* Graph lanes. */
+	--color-lane-1: #6eadfe;
+	--color-lane-2: #f1b33f;
+	--color-lane-3: #50cd90;
+	--color-lane-4: #e884b4;
+	--color-lane-5: #b4a5ff;
+	--color-lane-6: #5fc7bc;
+	--color-lane-7: #f09a6e;
+	--color-lane-8: #c3d16f;
 
 	--font-sans: "Geist Variable", -apple-system, system-ui, sans-serif;
 	--font-mono: "Geist Mono Variable", ui-monospace, Menlo, monospace;
@@ -60,8 +75,13 @@
 }
 
 @layer base {
-	:root {
+	[data-mode="dark"] {
 		color-scheme: dark;
+	}
+	[data-mode="light"] {
+		color-scheme: light;
+		--color-scrim: #1a1d2460;
+		--shadow-popover: 0 12px 32px #1a1d2433;
 	}
 	html,
 	body,

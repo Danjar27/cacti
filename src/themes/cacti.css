@@ -1,0 +1,78 @@
+/* Cacti: tokens only. Dropping this file in src/themes adds the theme; deleting it removes it. */
+[data-theme="cacti"] {
+	--theme-name: "Cacti";
+}
+
+[data-theme="cacti"][data-mode="dark"] {
+	--color-bg: #070707;
+	--color-editor: #0b0b0b;
+	--color-panel: #111111;
+	--color-control: #1a1a1a;
+	--color-active: #262626;
+	--color-row-hover: #ffffff0a;
+	--color-border: #232323;
+	--color-border-strong: #363636;
+	--color-fg-strong: #f5f5f5;
+	--color-fg: #d6d6d6;
+	--color-subtle: #a8a8a8;
+	--color-muted: #828282;
+	--color-dim: #5c5c5c;
+	--color-accent: #6eadfe;
+	--color-accent-tint: #1c2d47;
+	--color-selection: #233752;
+	--color-added: #50cd90;
+	--color-added-tint: #16291f;
+	--color-modified: #6eadfe;
+	--color-deleted: #8a8a8a;
+	--color-danger: #f2767c;
+	--color-danger-tint: #341d1f;
+	--color-warn: #f1b33f;
+	--color-warn-tint: #352e17;
+	--color-tag: #5fc7bc;
+	--color-branch: #b4a5ff;
+	--color-lane-1: #6eadfe;
+	--color-lane-2: #f1b33f;
+	--color-lane-3: #50cd90;
+	--color-lane-4: #e884b4;
+	--color-lane-5: #b4a5ff;
+	--color-lane-6: #5fc7bc;
+	--color-lane-7: #f09a6e;
+	--color-lane-8: #c3d16f;
+}
+
+[data-theme="cacti"][data-mode="light"] {
+	--color-bg: #ebebed;
+	--color-editor: #ffffff;
+	--color-panel: #f6f6f7;
+	--color-control: #ffffff;
+	--color-active: #e3e3e6;
+	--color-row-hover: #0000000a;
+	--color-border: #dcdce0;
+	--color-border-strong: #c6c6cc;
+	--color-fg-strong: #0b0b0d;
+	--color-fg: #2a2a2e;
+	--color-subtle: #55555c;
+	--color-muted: #75757c;
+	--color-dim: #9a9aa1;
+	--color-accent: #1d6fe0;
+	--color-accent-tint: #dbe8fb;
+	--color-selection: #cfe0f8;
+	--color-added: #1a8a52;
+	--color-added-tint: #dff3e7;
+	--color-modified: #1d6fe0;
+	--color-deleted: #7a7a80;
+	--color-danger: #d1303a;
+	--color-danger-tint: #fbe0e1;
+	--color-warn: #b86e00;
+	--color-warn-tint: #fbeccb;
+	--color-tag: #0e8a80;
+	--color-branch: #6b52d9;
+	--color-lane-1: #1d6fe0;
+	--color-lane-2: #b86e00;
+	--color-lane-3: #1a8a52;
+	--color-lane-4: #c2438a;
+	--color-lane-5: #6b52d9;
+	--color-lane-6: #0e8a80;
+	--color-lane-7: #c2571a;
+	--color-lane-8: #7d8a14;
+}

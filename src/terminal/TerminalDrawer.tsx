@@ -6,6 +6,7 @@ import '@xterm/xterm/css/xterm.css';
 import { useEffect, useRef } from 'react';
 import { cleanError } from '../actions';
 import * as api from '../api';
+import { onThemeChange, termTheme } from '../themes';
 import { cn } from '../ui/cn';
 import { button, card, panelHead } from '../ui/styles';
 
@@ -23,7 +24,7 @@ export default function TerminalDrawer({ visible, onClose }: { visible: boolean;
 			fontFamily: '"Geist Mono Variable", ui-monospace, Menlo, monospace',
 			fontSize: 12,
 			cursorBlink: true,
-			theme: { background: '#141414', foreground: '#d4d5d0', cursor: '#6eadfe', selectionBackground: '#2c3d56' },
+			theme: termTheme(),
 		});
 		const fit = new FitAddon();
 		xterm.loadAddon(fit);
@@ -45,8 +46,13 @@ export default function TerminalDrawer({ visible, onClose }: { visible: boolean;
 		let alive = true;
 		unlisten.then(() => alive && api.termOpen(xterm.cols, xterm.rows)).catch((e) => xterm.write(cleanError(e)));
 
+		const unwatch = onThemeChange(() => {
+			xterm.options.theme = termTheme();
+		});
+
 		return () => {
 			alive = false;
+			unwatch();
 			observer.disconnect();
 			typed.dispose();
 			resized.dispose();

@@ -20,10 +20,10 @@ export const editorTheme = EditorView.theme(
 		'.cm-gutters': { backgroundColor: 'var(--color-editor)', color: 'var(--color-dim)', border: 'none' },
 		'.cm-changedLine': { backgroundColor: 'var(--color-added-tint)' },
 		'.cm-deletedChunk': { backgroundColor: 'var(--color-danger-tint)' },
-		'.cm-changedText': { backgroundImage: 'none !important', backgroundColor: '#50cd9040' },
-		'.cm-deletedText': { backgroundColor: '#f2767c40' },
+		'.cm-changedText': { backgroundImage: 'none !important', backgroundColor: 'var(--color-added-strong)' },
+		'.cm-deletedText': { backgroundColor: 'var(--color-danger-strong)' },
 		'.cm-collapsedLines': {
-			backgroundColor: 'rgb(255 255 255 / 0.04)',
+			backgroundColor: 'var(--color-row-hover)',
 			color: 'var(--color-muted)',
 			padding: '4px 12px',
 			cursor: 'pointer',

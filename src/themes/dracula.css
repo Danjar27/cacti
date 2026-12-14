@@ -1,0 +1,78 @@
+/* Dracula: tokens only. Dropping this file in src/themes adds the theme; deleting it removes it. */
+[data-theme="dracula"] {
+	--theme-name: "Dracula";
+}
+
+[data-theme="dracula"][data-mode="dark"] {
+	--color-bg: #1e1f29;
+	--color-editor: #282a36;
+	--color-panel: #21222c;
+	--color-control: #343746;
+	--color-active: #44475a;
+	--color-row-hover: #ffffff0a;
+	--color-border: #191a21;
+	--color-border-strong: #44475a;
+	--color-fg-strong: #f8f8f2;
+	--color-fg: #e6e6e0;
+	--color-subtle: #bfc2d4;
+	--color-muted: #8791b8;
+	--color-dim: #6272a4;
+	--color-accent: #bd93f9;
+	--color-accent-tint: #3a3358;
+	--color-selection: #44475a;
+	--color-added: #50fa7b;
+	--color-added-tint: #24372f;
+	--color-modified: #8be9fd;
+	--color-deleted: #6272a4;
+	--color-danger: #ff5555;
+	--color-danger-tint: #402832;
+	--color-warn: #ffb86c;
+	--color-warn-tint: #3d3427;
+	--color-tag: #8be9fd;
+	--color-branch: #ff79c6;
+	--color-lane-1: #bd93f9;
+	--color-lane-2: #ffb86c;
+	--color-lane-3: #50fa7b;
+	--color-lane-4: #ff79c6;
+	--color-lane-5: #8be9fd;
+	--color-lane-6: #f1fa8c;
+	--color-lane-7: #ff5555;
+	--color-lane-8: #6272a4;
+}
+
+[data-theme="dracula"][data-mode="light"] {
+	--color-bg: #efeddc;
+	--color-editor: #fffbeb;
+	--color-panel: #f7f3e0;
+	--color-control: #fffdf3;
+	--color-active: #e2dfca;
+	--color-row-hover: #0000000a;
+	--color-border: #dcd8bf;
+	--color-border-strong: #c4c0a4;
+	--color-fg-strong: #1f1f1f;
+	--color-fg: #33332d;
+	--color-subtle: #55523f;
+	--color-muted: #6c664b;
+	--color-dim: #9a947a;
+	--color-accent: #644ac9;
+	--color-accent-tint: #e3dcf7;
+	--color-selection: #d8d0f2;
+	--color-added: #14710a;
+	--color-added-tint: #dcecd0;
+	--color-modified: #036a96;
+	--color-deleted: #6c664b;
+	--color-danger: #cb3a2a;
+	--color-danger-tint: #f8dcd5;
+	--color-warn: #a34d14;
+	--color-warn-tint: #f6e3c5;
+	--color-tag: #036a96;
+	--color-branch: #a3144d;
+	--color-lane-1: #644ac9;
+	--color-lane-2: #a34d14;
+	--color-lane-3: #14710a;
+	--color-lane-4: #a3144d;
+	--color-lane-5: #036a96;
+	--color-lane-6: #846e15;
+	--color-lane-7: #cb3a2a;
+	--color-lane-8: #6c664b;
+}
