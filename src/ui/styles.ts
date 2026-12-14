@@ -17,7 +17,7 @@ export const field =
 	'h-8.5 min-w-0 rounded-lg border border-transparent bg-control px-3 outline-none focus:border-accent';
 export const row = 'flex min-h-7 w-full items-center gap-2 whitespace-nowrap rounded-sm px-2 text-left';
 export const rowBadge = 'ml-auto flex flex-none items-center gap-1.5 text-xs text-muted';
-/** A shortcut hint shown while ⌘ is held. Absolute, on the corner of a `relative` button, so it never shifts the layout. */
+/** A shortcut hint shown while ⌥ is held. Absolute, on the corner of a `relative` button, so it never shifts the layout. */
 export const keyHint =
 	'pointer-events-none absolute -top-2.5 -right-1 z-10 rounded-md border border-border-strong bg-control px-1.5 text-xs font-medium text-fg-strong shadow-popover';
 export const count = 'text-xs font-medium text-muted';
