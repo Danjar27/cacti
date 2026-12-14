@@ -2,6 +2,7 @@ pub mod cli;
 pub mod commands;
 pub mod git;
 pub mod state;
+pub mod term;
 
 /// Appends entries from `extra` that are not already in `base`, keeping order.
 pub fn merge_paths(base: &str, extra: &str) -> String {
@@ -41,6 +42,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .manage(state::AppState::default())
+        .manage(term::TermState::default())
         .invoke_handler(tauri::generate_handler![commands::call])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

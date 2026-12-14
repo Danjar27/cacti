@@ -9,12 +9,15 @@ import BranchesTab from './branches/BranchesTab';
 import ChangesTab from './changes/ChangesTab';
 import ConsoleDrawer from './console/ConsoleDrawer';
 import FilesTab from './files/FilesTab';
+import { comboOf, HOTKEYS, type HotkeyAction, useBindings } from './hotkeys';
 import OpBanner from './repo/OpBanner';
 import OpenIn from './repo/OpenIn';
 import OpenRepo from './repo/OpenRepo';
 import ProjectMenu from './repo/ProjectMenu';
 import StatusBar from './repo/StatusBar';
+import SettingsDialog from './settings/SettingsDialog';
 import StashesTab from './stashes/StashesTab';
+import TerminalDrawer from './terminal/TerminalDrawer';
 import { cn } from './ui/cn';
 import { ask, DialogHost } from './ui/Dialog';
 import { count } from './ui/styles';
@@ -27,7 +30,10 @@ const TABS: Tab[] = ['branches', 'files', 'stashes', 'changes'];
 export default function App() {
 	const [repo, setRepo] = useState<RepoInfo | null>(null);
 	const [tab, setTab] = useState<Tab>('branches');
-	const [consoleOpen, setConsoleOpen] = useState(false);
+	// One bottom panel at a time.
+	const [panel, setPanel] = useState<'console' | 'terminal' | null>(null);
+	const [settingsOpen, setSettingsOpen] = useState(false);
+	const [bindings, setBindings] = useBindings();
 	const [openError, setOpenError] = useState<string | null>(null);
 	// Bumped whenever the repository may have changed; every view reloads on it.
 	const [version, setVersion] = useState(0);
@@ -36,6 +42,8 @@ export default function App() {
 	const [logBranch, setLogBranch] = useState<string | null>(null);
 	const [op, setOp] = useState<RepoOp | null>(null);
 	const [busy, setBusy] = useState<string | null>(null);
+
+	const togglePanel = useCallback((p: 'console' | 'terminal') => setPanel((cur) => (cur === p ? null : p)), []);
 
 	// Resolves to the error text, or null once the repository is open.
 	const openPath = useCallback(async (path: string) => {
@@ -74,6 +82,19 @@ export default function App() {
 		}
 	}, [openPath]);
 
+	const runHotkey = useCallback(
+		(action: HotkeyAction) => {
+			if (action === 'newWindow') {
+				api.newWindow().catch(() => undefined);
+			} else if (action === 'openRepo') {
+				pickRepo();
+			} else {
+				togglePanel(action);
+			}
+		},
+		[pickRepo, togglePanel],
+	);
+
 	useEffect(() => {
 		// An explicit path wins; otherwise reopen the last project.
 		api
@@ -89,14 +110,16 @@ export default function App() {
 	useEffect(() => {
 		const changed = () => setVersion((v) => v + 1);
 		const onKey = (e: KeyboardEvent) => {
-			if (e.metaKey && e.shiftKey && e.key.toLowerCase() === 'n') {
-				e.preventDefault();
-				api.newWindow().catch(() => undefined);
+			// Shortcuts being recorded in Settings must not fire.
+			if ((e.target as HTMLElement).closest?.('[data-capture]')) {
 				return;
 			}
-			if (e.metaKey && e.key.toLowerCase() === 'o') {
+			const action = HOTKEYS.find((h) => bindings[h.id] === comboOf(e))?.id;
+			if (action) {
 				e.preventDefault();
-				pickRepo();
+				e.stopPropagation();
+				runHotkey(action);
+				return;
 			}
 			const next = TABS[Number(e.key) - 1];
 			if (e.metaKey && next) {
@@ -106,13 +129,14 @@ export default function App() {
 		};
 		window.addEventListener('cacti:changed', changed);
 		window.addEventListener('focus', changed);
-		window.addEventListener('keydown', onKey);
+		// Capture phase: the terminal swallows keys before they bubble.
+		window.addEventListener('keydown', onKey, true);
 		return () => {
 			window.removeEventListener('cacti:changed', changed);
 			window.removeEventListener('focus', changed);
-			window.removeEventListener('keydown', onKey);
+			window.removeEventListener('keydown', onKey, true);
 		};
-	}, [pickRepo]);
+	}, [runHotkey, bindings]);
 
 	// Header state: counts, in-progress operation.
 	useEffect(() => {
@@ -172,7 +196,13 @@ export default function App() {
 		<div className="flex h-full flex-col gap-0">
 			{/* Left padding clears the macOS traffic lights of the overlay title bar; a browser has none. */}
 			<header data-tauri-drag-region className="flex h-14 flex-none items-center gap-1.5 pr-3 pl-22 in-[.browser]:pl-3">
-				<ProjectMenu root={repo.root} name={repo.name} onOpen={openPath} onPick={pickRepo} />
+				<ProjectMenu
+					root={repo.root}
+					name={repo.name}
+					onOpen={openPath}
+					onPick={pickRepo}
+					onSettings={() => setSettingsOpen(true)}
+				/>
 				<nav className="ml-2 flex gap-1">
 					{tabBtn('branches', 'Branches', GitBranchIcon)}
 					{tabBtn('files', 'Files', FilesIcon)}
@@ -199,15 +229,19 @@ export default function App() {
 				{tab === 'stashes' && <StashesTab version={version} />}
 				{tab === 'changes' && <ChangesTab version={version} />}
 			</main>
-			{consoleOpen && <ConsoleDrawer version={version} onClose={() => setConsoleOpen(false)} />}
+			{panel === 'console' && <ConsoleDrawer version={version} onClose={() => setPanel(null)} />}
+			{panel === 'terminal' && <TerminalDrawer onClose={() => setPanel(null)} />}
 			<StatusBar
 				root={repo.root}
 				branch={branchLabel}
 				detached={!repo.head.branch}
 				changes={counts.changes}
-				consoleOpen={consoleOpen}
-				onToggleConsole={() => setConsoleOpen((o) => !o)}
+				panel={panel}
+				onToggle={togglePanel}
 			/>
+			{settingsOpen && (
+				<SettingsDialog bindings={bindings} onChange={setBindings} onClose={() => setSettingsOpen(false)} />
+			)}
 			<DialogHost />
 			<ToastHost />
 		</div>

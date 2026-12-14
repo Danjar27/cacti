@@ -1,4 +1,4 @@
-import { CaretDownIcon, FolderOpenIcon, GitForkIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, FolderOpenIcon, GearIcon, GitForkIcon } from '@phosphor-icons/react';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useState } from 'react';
 import { cleanError } from '../actions';
@@ -10,7 +10,13 @@ import { sectionHeader } from '../ui/styles';
 import { toast } from '../ui/Toast';
 import ForgetButton from './ForgetButton';
 
-type Props = { root: string; name: string; onOpen: (path: string) => void; onPick: () => void };
+type Props = {
+	root: string;
+	name: string;
+	onOpen: (path: string) => void;
+	onPick: () => void;
+	onSettings: () => void;
+};
 
 const ID = 'project-menu';
 const item = 'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left hover:bg-active';
@@ -23,7 +29,7 @@ const pickFolder = async (title: string) => {
 };
 
 /** The project name in the header: create, open or clone a repository, or switch to a recent one. */
-export default function ProjectMenu({ root, name, onOpen, onPick }: Props) {
+export default function ProjectMenu({ root, name, onOpen, onPick, onSettings }: Props) {
 	const [recent, setRecent] = useState<string[]>([]);
 
 	const clone = async () => {
@@ -80,6 +86,9 @@ export default function ProjectMenu({ root, name, onOpen, onPick }: Props) {
 				</button>
 				<button type="button" className={item} onClick={clone} {...closes}>
 					<GitForkIcon aria-hidden="true" /> Clone repository…
+				</button>
+				<button type="button" className={item} onClick={onSettings} {...closes}>
+					<GearIcon aria-hidden="true" /> Settings…
 				</button>
 				<div className={cn(sectionHeader, 'mt-1 border-t border-border-strong px-2.5 pt-2.5')}>Open project</div>
 				{project(root)}

@@ -191,10 +191,15 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
 pub async fn call(
     app: tauri::AppHandle,
     st: tauri::State<'_, AppState>,
+    term: tauri::State<'_, crate::term::TermState>,
     cmd: String,
     args: Option<Value>,
 ) -> Result<Value, String> {
     use tauri::Manager;
+    let args = args.unwrap_or_else(|| json!({}));
+    if let Some(r) = crate::term::handle(&app, &term, &st.repo_path(), &cmd, &args) {
+        return r;
+    }
     if cmd == "new_window" {
         // Repository state is per process, so a new window is a new instance of the app.
         std::process::Command::new(std::env::current_exe().map_err(|e| e.to_string())?)
@@ -206,7 +211,7 @@ pub async fn call(
         .path()
         .app_data_dir()
         .unwrap_or_else(|_| std::env::temp_dir().join("cacti"));
-    dispatch(&st, &dir, &cmd, &args.unwrap_or_else(|| json!({})))
+    dispatch(&st, &dir, &cmd, &args)
 }
 
 #[cfg(test)]
