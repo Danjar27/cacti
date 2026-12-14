@@ -38,7 +38,7 @@ export const empty = 'p-6 text-center text-muted';
 export const errorText = 'mt-2.5 text-danger';
 export const mono = 'font-mono text-sm';
 export const small = 'text-xs';
-export const overlay = 'fixed inset-0 z-40 flex items-center justify-center bg-black/60';
+export const overlay = 'fixed inset-0 z-40 flex items-center justify-center bg-scrim';
 export const dialog =
 	'flex w-110 max-w-[92vw] flex-col gap-3 rounded-xl border border-border-strong bg-panel p-5 shadow-popover';
 export const dialogTitle = 'text-lg font-semibold text-fg-strong';

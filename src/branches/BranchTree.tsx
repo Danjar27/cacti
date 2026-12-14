@@ -217,7 +217,7 @@ function Node(p: {
 		<button
 			type="button"
 			className={cn(row, {
-				'bg-white/10 text-fg-strong': p.selected === key,
+				'bg-selected text-fg-strong': p.selected === key,
 				'hover:bg-row-hover': p.selected !== key,
 				'bg-selection': p.isolated === b.name,
 			})}

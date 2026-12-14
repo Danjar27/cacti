@@ -1,7 +1,8 @@
-import { ArrowCounterClockwiseIcon, InfoIcon, KeyboardIcon, XIcon } from '@phosphor-icons/react';
+import { ArrowCounterClockwiseIcon, InfoIcon, KeyboardIcon, PaletteIcon, XIcon } from '@phosphor-icons/react';
 import { getVersion } from '@tauri-apps/api/app';
 import { useEffect, useState } from 'react';
 import { type Bindings, capture, comboOf, HOTKEYS, type HotkeyAction, prettyCombo } from '../hotkeys';
+import { MODES, type Mode, THEMES, useTheme } from '../themes';
 import { cn } from '../ui/cn';
 import { button, card, overlay } from '../ui/styles';
 import { toast } from '../ui/Toast';
@@ -9,6 +10,7 @@ import { toast } from '../ui/Toast';
 type Props = { bindings: Bindings; onChange: (b: Bindings) => void; onClose: () => void };
 
 const SECTIONS = [
+	{ id: 'appearance', label: 'Appearance', Icon: PaletteIcon },
 	{ id: 'shortcuts', label: 'Shortcuts', Icon: KeyboardIcon },
 	{ id: 'about', label: 'About', Icon: InfoIcon },
 ] as const;
@@ -19,7 +21,7 @@ const row = 'flex items-center gap-3 px-4 py-3';
 
 /** Settings modal: sections on the left, the selected one on the right. */
 export default function SettingsDialog({ bindings, onChange, onClose }: Props) {
-	const [section, setSection] = useState<Section>('shortcuts');
+	const [section, setSection] = useState<Section>('appearance');
 	const current = SECTIONS.find((s) => s.id === section);
 
 	return (
@@ -57,6 +59,7 @@ export default function SettingsDialog({ bindings, onChange, onClose }: Props) {
 						</button>
 					</div>
 					<div className="min-h-0 flex-1 overflow-auto p-5">
+						{section === 'appearance' && <Appearance />}
 						{section === 'shortcuts' && <Shortcuts bindings={bindings} onChange={onChange} />}
 						{section === 'about' && <About />}
 					</div>
@@ -152,5 +155,71 @@ function About() {
 				</div>
 			</div>
 		</section>
+	);
+}
+
+const MODE_LABEL: Record<Mode, string> = { system: 'System', light: 'Light', dark: 'Dark' };
+const choice = 'flex flex-col items-center gap-2 rounded-xl border p-3';
+
+function Appearance() {
+	const [{ theme, mode }, set] = useTheme();
+	return (
+		<div className="flex flex-col gap-6">
+			<section>
+				<h2 className={heading}>Color scheme</h2>
+				<div className="grid grid-cols-3 gap-3">
+					{MODES.map((m) => (
+						<button
+							key={m}
+							type="button"
+							className={cn(choice, {
+								'border-accent bg-control text-fg-strong': mode === m,
+								'border-border text-subtle hover:bg-row-hover': mode !== m,
+							})}
+							onClick={() => set({ theme, mode: m })}
+						>
+							{MODE_LABEL[m]}
+						</button>
+					))}
+				</div>
+			</section>
+			<section>
+				<h2 className={heading}>Theme</h2>
+				<div className="grid grid-cols-3 gap-3">
+					{THEMES.map((t) => (
+						<button
+							key={t.id}
+							type="button"
+							className={cn(choice, {
+								'border-accent bg-control text-fg-strong': theme === t.id,
+								'border-border text-subtle hover:bg-row-hover': theme !== t.id,
+							})}
+							onClick={() => set({ theme: t.id, mode })}
+						>
+							<span className="flex gap-2">
+								{(['light', 'dark'] as const).map((m) => (
+									<Swatch key={m} theme={t.id} mode={m} />
+								))}
+							</span>
+							{t.name}
+						</button>
+					))}
+				</div>
+			</section>
+		</div>
+	);
+}
+
+/** A theme's own tokens, previewed by scoping its attributes to the swatch. */
+function Swatch({ theme, mode }: { theme: string; mode: 'light' | 'dark' }) {
+	return (
+		<span
+			data-theme={theme}
+			data-mode={mode}
+			className="flex size-10 items-center justify-center rounded-full border border-border-strong bg-editor"
+			aria-hidden="true"
+		>
+			<span className="size-4 rounded-full bg-accent" />
+		</span>
 	);
 }

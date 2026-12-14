@@ -1,0 +1,78 @@
+/* Grove: tokens only. Dropping this file in src/themes adds the theme; deleting it removes it. */
+[data-theme="grove"] {
+	--theme-name: "Grove";
+}
+
+[data-theme="grove"][data-mode="dark"] {
+	--color-bg: #0c130f;
+	--color-editor: #0f1812;
+	--color-panel: #121d16;
+	--color-control: #1a2820;
+	--color-active: #243629;
+	--color-row-hover: #ffffff0a;
+	--color-border: #1e2e24;
+	--color-border-strong: #2e4436;
+	--color-fg-strong: #eef5ee;
+	--color-fg: #cddacd;
+	--color-subtle: #a3b6a6;
+	--color-muted: #7e9283;
+	--color-dim: #566a5b;
+	--color-accent: #5cd6a0;
+	--color-accent-tint: #1b3a2a;
+	--color-selection: #234634;
+	--color-added: #6fdc8c;
+	--color-added-tint: #17301f;
+	--color-modified: #d9b45a;
+	--color-deleted: #7e9283;
+	--color-danger: #f0726f;
+	--color-danger-tint: #3a2323;
+	--color-warn: #e8b64a;
+	--color-warn-tint: #3a321a;
+	--color-tag: #5fc7bc;
+	--color-branch: #c8b27a;
+	--color-lane-1: #5cd6a0;
+	--color-lane-2: #e8b64a;
+	--color-lane-3: #6fdc8c;
+	--color-lane-4: #e884b4;
+	--color-lane-5: #9bb7ff;
+	--color-lane-6: #5fc7bc;
+	--color-lane-7: #f09a6e;
+	--color-lane-8: #c8b27a;
+}
+
+[data-theme="grove"][data-mode="light"] {
+	--color-bg: #e8efe6;
+	--color-editor: #fbfdf9;
+	--color-panel: #f2f7ef;
+	--color-control: #ffffff;
+	--color-active: #dbe7d7;
+	--color-row-hover: #0000000a;
+	--color-border: #d2dfcd;
+	--color-border-strong: #b9cdb3;
+	--color-fg-strong: #0f1b13;
+	--color-fg: #24352a;
+	--color-subtle: #48604f;
+	--color-muted: #66796b;
+	--color-dim: #8fa294;
+	--color-accent: #1f8a55;
+	--color-accent-tint: #d3ecdd;
+	--color-selection: #c4e3d0;
+	--color-added: #1f8a4a;
+	--color-added-tint: #d9efdf;
+	--color-modified: #a67812;
+	--color-deleted: #66796b;
+	--color-danger: #c93c3c;
+	--color-danger-tint: #f7dcdc;
+	--color-warn: #a8680a;
+	--color-warn-tint: #f5e6c3;
+	--color-tag: #11837a;
+	--color-branch: #8a6d2a;
+	--color-lane-1: #1f8a55;
+	--color-lane-2: #a8680a;
+	--color-lane-3: #1f8a4a;
+	--color-lane-4: #c2438a;
+	--color-lane-5: #4a62c9;
+	--color-lane-6: #11837a;
+	--color-lane-7: #c2571a;
+	--color-lane-8: #8a6d2a;
+}

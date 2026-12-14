@@ -117,7 +117,7 @@ function Node(p: { node: TreeNode; depth: number; selected: string | null; onSel
 			<button
 				type="button"
 				className={cn(row, {
-					'bg-white/10 text-fg-strong': p.selected === path,
+					'bg-selected text-fg-strong': p.selected === path,
 					'hover:bg-row-hover': p.selected !== path,
 				})}
 				style={pad}
