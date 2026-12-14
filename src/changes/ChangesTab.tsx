@@ -1,4 +1,4 @@
-import { ArrowClockwiseIcon, ArrowCounterClockwiseIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
+import { ArrowCounterClockwiseIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 import { useCallback, useEffect, useState } from 'react';
 import { act, attempt } from '../actions';
 import * as api from '../api';
@@ -196,9 +196,6 @@ export default function ChangesTab({ version }: { version: number }) {
 		<div className={columns}>
 			<div className={column} style={{ width: leftW }}>
 				<div className={toolbar}>
-					<button type="button" className={button.icon} title="Refresh" aria-label="Refresh" onClick={load}>
-						<ArrowClockwiseIcon size={16} aria-hidden="true" />
-					</button>
 					<button
 						type="button"
 						className={button.small}

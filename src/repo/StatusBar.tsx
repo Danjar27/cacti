@@ -2,6 +2,7 @@ import { CaretRightIcon, GitBranchIcon, TerminalIcon, TerminalWindowIcon } from 
 import { type Bindings, prettyCombo } from '../hotkeys';
 import { cn } from '../ui/cn';
 import { keyHint } from '../ui/styles';
+import UpdateButton from './UpdateButton';
 
 type Props = {
 	root: string;
@@ -18,7 +19,7 @@ const PANELS = [
 	{ id: 'terminal', label: 'Terminal', Icon: TerminalIcon },
 	{ id: 'console', label: 'Console', Icon: TerminalWindowIcon },
 ] as const;
-const pill = 'relative flex h-6.5 items-center whitespace-nowrap rounded-full bg-control px-3 text-sm font-medium';
+const pill = 'relative flex h-6.5 items-center whitespace-nowrap rounded-full px-3 text-sm font-medium';
 
 /** Bottom bar: where the repository is, the current branch and the console toggle. */
 export default function StatusBar({ root, branch, detached, changes, panel, onToggle, hints }: Props) {
@@ -40,7 +41,6 @@ export default function StatusBar({ root, branch, detached, changes, panel, onTo
 					</div>
 				))}
 			</div>
-			<div className="flex-1" />
 			<span
 				className="flex items-center gap-1.5 text-sm text-subtle"
 				title={detached ? 'Detached HEAD' : 'Current branch'}
@@ -49,6 +49,8 @@ export default function StatusBar({ root, branch, detached, changes, panel, onTo
 				{branch}
 				{changes > 0 && <span className="text-muted">· {changes} changed</span>}
 			</span>
+			<div className="flex-1" />
+			<UpdateButton />
 			{PANELS.map(({ id, label, Icon }) => (
 				<button
 					key={id}
