@@ -7,13 +7,15 @@ import type { Worktree } from '../bindings/Worktree';
 import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
 import DiffOverlay from '../ui/DiffOverlay';
-import SearchField, { searchBar, searchRadius } from '../ui/SearchField';
+import SearchField, { searchBar } from '../ui/SearchField';
 import Select from '../ui/Select';
 import Splitter from '../ui/Splitter';
 import { column, columns, sectionIcon } from '../ui/styles';
 import BranchTree from './BranchTree';
 import { bulkMenu } from './bulk';
+import ColumnsMenu from './ColumnsMenu';
 import CommitDetails from './CommitDetails';
+import { type Column, loadColumns, type Shown, saveColumns } from './columns';
 import LogTable from './LogTable';
 import { branchMenu, commitMenu, newWorktree, worktreeMenu } from './menus';
 import { pick } from './pick';
@@ -21,6 +23,9 @@ import { loadPins, savePins, togglePin } from './pins';
 import RebaseDialog from './RebaseDialog';
 import { type Sync, syncItems } from './SyncActions';
 import { shortNames } from './shortNames';
+
+// A column header that opens a filter: plain text with a caret, no field chrome.
+const headFilter = 'h-5 w-full max-w-none rounded-sm bg-transparent px-0 font-medium text-muted text-xs';
 
 type Props = {
 	version: number;
@@ -43,6 +48,8 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync, logB
 	const [selected, setSelected] = useState<string | null>(null);
 	const [jumpTo, setJumpTo] = useState<string | null>(null);
 	const [filter, setFilter] = useState('');
+	const [author, setAuthor] = useState('');
+	const [authors, setAuthors] = useState<string[]>([]);
 	// The one branch the log is limited to; null shows all.
 	const [diffFile, setDiffFile] = useState<FileChange | null>(null);
 	const [menu, setMenu] = useState<MenuState>(null);
@@ -50,10 +57,12 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync, logB
 	const [leftW, setLeftW] = useState(260);
 	const [rightW, setRightW] = useState(380);
 	const [pins, setPins] = useState<string[]>([]);
+	const [shown, setShown] = useState<Shown>(() => loadColumns(''));
 
 	useEffect(() => {
 		if (root) {
 			setPins(loadPins(root));
+			setShown(loadColumns(root));
 		}
 	}, [root]);
 
@@ -98,6 +107,11 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync, logB
 		return () => window.removeEventListener('keydown', esc, true);
 	}, [diffFile, menu, rebaseFrom]);
 
+	const toggleColumn = (key: Column) => {
+		const next = { ...shown, [key]: !shown[key] };
+		setShown(next);
+		saveColumns(root, next);
+	};
 	const toggleIsolation = (name: string) => setLogBranch((on) => (on === name ? null : name));
 	const at = (e: React.MouseEvent) => ({ x: e.clientX, y: e.clientY });
 	const pinItem = (b: Branch) => ({
@@ -169,24 +183,43 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync, logB
 			<div className={cn(column, '@container min-w-90 flex-1 bg-editor')}>
 				<div className={searchBar}>
 					<SearchField placeholder="Text, hash or author" value={filter} onChange={(e) => setFilter(e.target.value)} />
-					<Select
-						className={cn(searchRadius, { 'text-muted': !logBranch, 'text-accent': logBranch })}
-						label="Branch shown in the log"
-						value={logBranch ?? ''}
-						onChange={(v) => setLogBranch(v || null)}
-						options={[
-							{ value: '', label: 'All branches' },
-							...refs.filter((r) => r.kind !== 'Tag').map((r) => ({ value: r.name, label: r.name })),
-						]}
-					/>
+					<ColumnsMenu shown={shown} onToggle={toggleColumn} />
 				</div>
 				<LogTable
+					filters={{
+						branches: (
+							<Select
+								className={cn(headFilter, { 'text-accent': logBranch })}
+								label="Branch shown in the log"
+								placeholder="Branches"
+								value={logBranch ?? ''}
+								onChange={(v) => setLogBranch(v || null)}
+								options={[
+									{ value: '', label: 'All branches' },
+									...refs.filter((r) => r.kind !== 'Tag').map((r) => ({ value: r.name, label: r.name })),
+								]}
+							/>
+						),
+						author: (
+							<Select
+								className={cn(headFilter, { 'text-accent': author })}
+								label="Author shown in the log"
+								placeholder="Author"
+								value={author}
+								onChange={setAuthor}
+								options={[{ value: '', label: 'All authors' }, ...authors.map((a) => ({ value: a, label: a }))]}
+							/>
+						),
+					}}
 					version={logKey}
 					branch={logBranch}
 					selected={selected}
 					onSelect={setSelected}
 					jumpTo={jumpTo}
 					filter={filter}
+					author={author}
+					columns={shown}
+					onAuthors={setAuthors}
 					label={label}
 					onContext={(r, e) => setMenu({ ...at(e), items: commitMenu(r, current, root, setRebaseFrom) })}
 				/>

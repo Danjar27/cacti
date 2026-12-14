@@ -8,15 +8,17 @@ type Props = {
 	options: { value: string; label: string }[];
 	onChange: (value: string) => void;
 	label: string;
+	/** Shown in place of the empty option's label while nothing is chosen. */
+	placeholder?: string;
 	/** Classes for the button; lets the caller color it. */
 	className?: string;
 };
 
 /** A dropdown in the app's style, on a native popover. The menu opens under the button, aligned to its right edge. */
-export default function Select({ value, options, onChange, label, className }: Props) {
+export default function Select({ value, options, onChange, label, placeholder, className }: Props) {
 	const id = useId();
 	const menu = useRef<HTMLDivElement>(null);
-	const shown = options.find((o) => o.value === value)?.label ?? value;
+	const shown = (!value && placeholder) || (options.find((o) => o.value === value)?.label ?? value);
 	return (
 		<>
 			<button

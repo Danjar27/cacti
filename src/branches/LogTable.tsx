@@ -6,6 +6,7 @@ import type { LogRow } from '../bindings/LogRow';
 import type { RefLabel } from '../bindings/RefLabel';
 import { cn } from '../ui/cn';
 import { empty, errorText, mono, scroll } from '../ui/styles';
+import type { Shown } from './columns';
 import GraphCell from './GraphCell';
 import { LANE_WIDTH, ROW_HEIGHT } from './graphPaths';
 import { visibleRefs } from './visibleRefs';
@@ -14,7 +15,7 @@ const PAGE = 500;
 const MAX_GRAPH_LANES = 12;
 const REF: Record<RefLabel['kind'], string> = {
 	LocalBranch: 'text-branch',
-	RemoteBranch: 'text-accent',
+	RemoteBranch: 'text-muted',
 	Tag: 'text-tag',
 	Head: 'text-fg-strong',
 };
@@ -29,11 +30,32 @@ type Props = {
 	jumpTo: string | null;
 	onContext?: (row: LogRow, e: React.MouseEvent) => void;
 	filter: string;
+	/** Show only this author's commits; empty for everyone. */
+	author: string;
+	/** Reports the authors found in the loaded commits. */
+	onAuthors: (names: string[]) => void;
+	/** Which columns to show. */
+	columns: Shown;
+	/** Filter menus that replace the Branches and Author titles. */
+	filters: { branches: React.ReactNode; author: React.ReactNode };
 	/** The text of a branch or tag label. */
 	label: (r: RefLabel) => string;
 };
 
-export default function LogTable({ version, branch, selected, onSelect, jumpTo, onContext, filter, label }: Props) {
+export default function LogTable({
+	version,
+	branch,
+	selected,
+	onSelect,
+	jumpTo,
+	onContext,
+	filter,
+	author,
+	onAuthors,
+	columns,
+	filters,
+	label,
+}: Props) {
 	const [rows, setRows] = useState<LogRow[]>([]);
 	const [done, setDone] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -81,18 +103,25 @@ export default function LogTable({ version, branch, selected, onSelect, jumpTo, 
 	}, [version, loadMore]);
 
 	const q = filter.trim().toLowerCase();
+	const filtering = Boolean(q || author);
 	const visible = useMemo(
 		() =>
-			q
+			filtering
 				? rows.filter(
 						(r) =>
-							r.commit.subject.toLowerCase().includes(q) ||
-							r.commit.hash.startsWith(q) ||
-							r.commit.author_name.toLowerCase().includes(q),
+							(!author || r.commit.author_name === author) &&
+							(!q ||
+								r.commit.subject.toLowerCase().includes(q) ||
+								r.commit.hash.startsWith(q) ||
+								r.commit.author_name.toLowerCase().includes(q)),
 					)
 				: rows,
-		[rows, q],
+		[rows, q, author, filtering],
 	);
+
+	useEffect(() => {
+		onAuthors([...new Set(rows.map((r) => r.commit.author_name))].sort());
+	}, [rows, onAuthors]);
 
 	const virt = useVirtualizer({
 		count: visible.length,
@@ -114,14 +143,15 @@ export default function LogTable({ version, branch, selected, onSelect, jumpTo, 
 			lanes = Math.max(lanes, e.from_lane, e.to_lane);
 		}
 	}
-	const graphWidth = q ? 0 : Math.min(lanes + 1, MAX_GRAPH_LANES) * LANE_WIDTH + 6;
+	const widths = useMemo(() => columnWidths(rows, label), [rows, label]);
+	const graphWidth = filtering || !columns.graph ? 0 : Math.min(lanes + 1, MAX_GRAPH_LANES) * LANE_WIDTH + 6;
 
 	useEffect(() => {
 		const last = items[items.length - 1];
-		if (!q && last && last.index > rows.length - 100 && !done) {
+		if (!filtering && last && last.index > rows.length - 100 && !done) {
 			loadMore(rows);
 		}
-	}, [items, rows, done, loadMore, q]);
+	}, [items, rows, done, loadMore, filtering]);
 
 	// Scroll to a commit (e.g. branch click) without selecting it, paging in up to 20 pages to find it.
 	useEffect(() => {
@@ -170,46 +200,129 @@ export default function LogTable({ version, branch, selected, onSelect, jumpTo, 
 	}
 
 	return (
-		<div className={cn(scroll, 'mx-2 mb-2 outline-none')} ref={scroller} tabIndex={0} onKeyDown={onKey}>
-			<div style={{ height: virt.getTotalSize(), position: 'relative' }}>
-				{items.map((it) => {
-					const r = visible[it.index];
-					const prev = q ? undefined : visible[it.index - 1]?.graph;
-					const isSel = r.commit.hash === selected;
-					const meta = cn('flex-none', { 'text-fg': isSel, 'text-muted': !isSel });
-					return (
-						<div
-							key={r.commit.hash}
-							className={cn('absolute inset-x-0 flex h-7 items-center gap-2.5 whitespace-nowrap rounded-sm px-2', {
-								'bg-selection text-fg-strong': isSel,
-								'hover:bg-row-hover': !isSel,
-							})}
-							style={{ transform: `translateY(${it.start}px)` }}
-							onClick={() => onSelect(r.commit.hash)}
-							onContextMenu={(e) => {
-								e.preventDefault();
-								onSelect(r.commit.hash);
-								onContext?.(r, e);
-							}}
-						>
-							{graphWidth > 0 && <GraphCell row={r.graph} prev={prev} width={graphWidth} head={r.commit.is_head} />}
-							<span className="min-w-32 flex-1 truncate">
-								<span className={cn({ 'text-fg-strong': r.commit.is_head })}>{r.commit.subject}</span>
-							</span>
-							<span className="flex min-w-0 max-w-[45%] flex-initial gap-1.5 overflow-hidden">
-								{visibleRefs(r.commit.refs).map((ref) => (
-									<RefTag key={ref.kind + ref.name} r={ref} text={label(ref)} />
-								))}
-							</span>
-							<span className={cn(meta, mono, 'hidden w-16 @2xl:block')}>{r.commit.hash.slice(0, 8)}</span>
-							<span className={cn(meta, 'hidden w-24 truncate @xl:block')}>{r.commit.author_name}</span>
-							<span className={cn(meta, 'hidden w-28 text-right text-sm @md:block')}>
-								{formatDate(r.commit.timestamp)}
-							</span>
-						</div>
-					);
-				})}
+		<>
+			<Header columns={columns} graphWidth={graphWidth} widths={widths} filters={filters} />
+			<div className={cn(scroll, 'mx-2 mb-2 outline-none')} ref={scroller} tabIndex={0} onKeyDown={onKey}>
+				<div style={{ height: virt.getTotalSize(), position: 'relative' }}>
+					{items.map((it) => {
+						const r = visible[it.index];
+						const prev = filtering ? undefined : visible[it.index - 1]?.graph;
+						const isSel = r.commit.hash === selected;
+						const meta = cn('flex-none', { 'text-fg': isSel, 'text-muted': !isSel });
+						return (
+							<div
+								key={r.commit.hash}
+								className={cn('absolute inset-x-0 flex h-7 items-center gap-2.5 whitespace-nowrap rounded-sm px-2', {
+									'bg-selection text-fg-strong': isSel,
+									'hover:bg-row-hover': !isSel,
+								})}
+								style={{ transform: `translateY(${it.start}px)` }}
+								onClick={() => onSelect(r.commit.hash)}
+								onContextMenu={(e) => {
+									e.preventDefault();
+									onSelect(r.commit.hash);
+									onContext?.(r, e);
+								}}
+							>
+								{graphWidth > 0 && <GraphCell row={r.graph} prev={prev} width={graphWidth} head={r.commit.is_head} />}
+								<span className="min-w-32 flex-1 truncate">
+									<span className={cn({ 'text-fg-strong': r.commit.is_head })}>{r.commit.subject}</span>
+								</span>
+								{(['branches', 'tags'] as const).map(
+									(k) =>
+										columns[k] && (
+											<span
+												key={k}
+												className="flex min-w-0 flex-none gap-1.5 overflow-hidden"
+												style={{ width: widths[k] }}
+											>
+												{visibleRefs(r.commit.refs)
+													.filter((ref) => (ref.kind === 'Tag') === (k === 'tags'))
+													.map((ref) => (
+														<RefTag key={ref.kind + ref.name} r={ref} text={label(ref)} />
+													))}
+											</span>
+										),
+								)}
+								{columns.hash && (
+									<span className={cn(meta, mono, 'hidden w-16 @2xl:block')}>{r.commit.hash.slice(0, 8)}</span>
+								)}
+								{columns.author && (
+									<span className={cn(meta, 'hidden truncate @xl:block')} style={{ width: widths.author }}>
+										{r.commit.author_name}
+									</span>
+								)}
+								{columns.date && (
+									<span className={cn(meta, 'hidden w-28 text-right text-sm @md:block')}>
+										{formatDate(r.commit.timestamp)}
+									</span>
+								)}
+							</div>
+						);
+					})}
+				</div>
 			</div>
+		</>
+	);
+}
+
+type Widths = Record<'branches' | 'tags' | 'author', number>;
+
+// ponytail: widths are estimated from character counts, not measured; measure text if fonts change.
+const CHAR = 6.6;
+const REF_CHROME = 22; // icon plus gap
+const fit = (px: number, min: number, max: number) => Math.round(Math.min(max, Math.max(min, px)));
+
+/** Each column is as wide as its longest content among the loaded commits, within a range. */
+function columnWidths(rows: LogRow[], label: (r: RefLabel) => string): Widths {
+	let branches = 0;
+	let tags = 0;
+	let author = 0;
+	for (const { commit } of rows) {
+		const sum = { branches: 0, tags: 0 };
+		for (const ref of visibleRefs(commit.refs)) {
+			sum[ref.kind === 'Tag' ? 'tags' : 'branches'] += label(ref).length * CHAR + REF_CHROME;
+		}
+		branches = Math.max(branches, sum.branches);
+		tags = Math.max(tags, sum.tags);
+		author = Math.max(author, commit.author_name.length * 7);
+	}
+	return { branches: fit(branches, 56, 200), tags: fit(tags, 40, 160), author: fit(author, 48, 160) };
+}
+
+/** Titles for the columns; widths match the rows below. */
+function Header({
+	columns,
+	graphWidth,
+	widths,
+	filters,
+}: {
+	columns: Shown;
+	graphWidth: number;
+	widths: Widths;
+	filters: Props['filters'];
+}) {
+	return (
+		<div className="mx-2 flex flex-none items-center gap-2.5 whitespace-nowrap px-2 pb-1 font-medium text-muted text-xs">
+			{graphWidth > 0 && <span className="flex-none" style={{ width: graphWidth }} />}
+			<span className="min-w-32 flex-1">Commit</span>
+			{columns.branches && (
+				<span className="flex-none" style={{ width: widths.branches }}>
+					{filters.branches}
+				</span>
+			)}
+			{columns.tags && (
+				<span className="flex-none" style={{ width: widths.tags }}>
+					Tags
+				</span>
+			)}
+			{columns.hash && <span className="hidden w-16 flex-none @2xl:block">Hash</span>}
+			{columns.author && (
+				<span className="hidden flex-none @xl:block" style={{ width: widths.author }}>
+					{filters.author}
+				</span>
+			)}
+			{columns.date && <span className="hidden w-28 flex-none text-right @md:block">Date</span>}
 		</div>
 	);
 }
