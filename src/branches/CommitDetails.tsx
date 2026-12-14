@@ -19,7 +19,11 @@ export default function CommitDetails({
 }) {
 	const [d, setD] = useState<Details | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const details = useRef<HTMLDivElement>(null);
+	// Set while the message is expanded: the section's height at that moment.
+	const [frozen, setFrozen] = useState<number | null>(null);
 	useEffect(() => {
+		setFrozen(null);
 		let live = true;
 		api.getCommitDetails(hash).then(
 			(x) => live && (setD(x), setError(null)),
@@ -40,7 +44,7 @@ export default function CommitDetails({
 	const body = rest.join('\n').trim();
 	return (
 		<>
-			<div className={cn(list, 'flex-3 border-b border-border')}>
+			<div className={cn(list, 'border-b border-border')}>
 				<div className={sectionHeader}>
 					{d.files.length} {d.files.length === 1 ? 'file' : 'files'}
 					<span className="flex-1" />
@@ -50,9 +54,21 @@ export default function CommitDetails({
 				</div>
 				<FileTree files={d.files} onSelect={onOpenFile} />
 			</div>
-			<div className={cn(scroll, 'select-text p-4')}>
+			{/* Fits its content (title, three lines of message, author, details); only a longer one scrolls. */}
+			<div
+				ref={details}
+				style={{ height: frozen ?? undefined }}
+				className={cn(scroll, 'max-h-[min(20rem,60%)] flex-none select-text p-4')}
+			>
 				<h2 className="break-words text-lg font-semibold text-fg-strong">{subject}</h2>
-				{body && <Body key={d.hash} text={body} />}
+				{body && (
+					<Body
+						key={d.hash}
+						text={body}
+						// Expanding keeps the section's height; the extra text scrolls.
+						onToggle={(all) => setFrozen(all ? (details.current?.offsetHeight ?? null) : null)}
+					/>
+				)}
 				{/* No field titles: weight, color and spacing tell the data apart. */}
 				<div className="mt-6">
 					<div className="font-medium text-fg-strong">{d.author_name}</div>
@@ -73,8 +89,8 @@ export default function CommitDetails({
 
 const toggle = 'flex-none font-medium text-accent hover:underline';
 
-/** The commit message, four lines until expanded. */
-function Body({ text }: { text: string }) {
+/** The commit message, three lines until expanded. */
+function Body({ text, onToggle }: { text: string; onToggle: (all: boolean) => void }) {
 	const ref = useRef<HTMLParagraphElement>(null);
 	const [all, setAll] = useState(false);
 	const [clipped, setClipped] = useState(false);
@@ -90,11 +106,18 @@ function Body({ text }: { text: string }) {
 	}, [all]);
 	return (
 		<div className="mt-2">
-			<p ref={ref} className={cn('whitespace-pre-wrap break-words text-subtle', { 'line-clamp-4': !all })}>
+			<p ref={ref} className={cn('whitespace-pre-wrap break-words text-subtle', { 'line-clamp-3': !all })}>
 				{text}
 			</p>
 			{clipped && (
-				<button type="button" className={cn(toggle, 'text-sm text-fg-strong')} onClick={() => setAll(!all)}>
+				<button
+					type="button"
+					className={cn(toggle, 'text-sm text-fg-strong')}
+					onClick={() => {
+						setAll(!all);
+						onToggle(!all);
+					}}
+				>
 					{all ? 'Show less' : '… show more'}
 				</button>
 			)}
