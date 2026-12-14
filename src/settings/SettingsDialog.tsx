@@ -1,81 +1,156 @@
-import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
-import { useState } from 'react';
-import { type Bindings, comboOf, HOTKEYS, type HotkeyAction, prettyCombo } from '../hotkeys';
+import { ArrowCounterClockwiseIcon, InfoIcon, KeyboardIcon, XIcon } from '@phosphor-icons/react';
+import { getVersion } from '@tauri-apps/api/app';
+import { useEffect, useState } from 'react';
+import { type Bindings, capture, comboOf, HOTKEYS, type HotkeyAction, prettyCombo } from '../hotkeys';
 import { cn } from '../ui/cn';
-import { button, dialog, dialogButtons, dialogTitle, overlay, sectionHeader } from '../ui/styles';
+import { button, card, overlay } from '../ui/styles';
 import { toast } from '../ui/Toast';
 
 type Props = { bindings: Bindings; onChange: (b: Bindings) => void; onClose: () => void };
 
-/** Settings modal: keyboard shortcuts. Click a shortcut, then press the new keys. */
-export default function SettingsDialog({ bindings, onChange, onClose }: Props) {
-	const [recording, setRecording] = useState<HotkeyAction | null>(null);
+const SECTIONS = [
+	{ id: 'shortcuts', label: 'Shortcuts', Icon: KeyboardIcon },
+	{ id: 'about', label: 'About', Icon: InfoIcon },
+] as const;
+type Section = (typeof SECTIONS)[number]['id'];
 
-	const assign = (id: HotkeyAction, combo: string) => {
-		const clash = HOTKEYS.find((h) => h.id !== id && bindings[h.id] === combo);
-		if (clash) {
-			toast(`${prettyCombo(combo)} is already used by "${clash.label}"`, 'error');
-			return;
-		}
-		onChange({ ...bindings, [id]: combo });
-	};
+const heading = 'px-1 pb-2 text-lg font-semibold text-fg-strong';
+const row = 'flex items-center gap-3 px-4 py-3';
+
+/** Settings modal: sections on the left, the selected one on the right. */
+export default function SettingsDialog({ bindings, onChange, onClose }: Props) {
+	const [section, setSection] = useState<Section>('shortcuts');
+	const current = SECTIONS.find((s) => s.id === section);
 
 	return (
 		<div className={overlay} data-overlay>
 			<form
-				className={dialog}
+				className="flex h-140 max-h-[92vh] w-220 max-w-[94vw] overflow-hidden rounded-xl border border-border-strong bg-panel shadow-popover"
 				aria-label="Settings"
 				onSubmit={(e) => e.preventDefault()}
-				onKeyDown={(e) => e.key === 'Escape' && !recording && onClose()}
+				onKeyDown={(e) => e.key === 'Escape' && onClose()}
 			>
-				<div className={dialogTitle}>Settings</div>
-				<div className={cn(sectionHeader, 'px-0 pt-1')}>Keyboard shortcuts</div>
-				<div className="flex flex-col gap-1">
-					{HOTKEYS.map((h) => (
-						<div key={h.id} className="flex items-center gap-2">
-							<span className="flex-1">{h.label}</span>
-							<button
-								type="button"
-								data-capture
-								className={cn(button.small, 'min-w-20', { 'border-accent text-accent': recording === h.id })}
-								onClick={() => setRecording(h.id)}
-								onBlur={() => setRecording(null)}
-								onKeyDown={(e) => {
-									if (recording !== h.id) {
-										return;
-									}
-									e.preventDefault();
-									e.stopPropagation();
-									const combo = comboOf(e.nativeEvent);
-									if (e.key === 'Escape') {
-										setRecording(null);
-									} else if (combo && (e.metaKey || e.ctrlKey || e.altKey)) {
-										assign(h.id, combo);
-										setRecording(null);
-									}
-								}}
-							>
-								{recording === h.id ? 'Press keys…' : prettyCombo(bindings[h.id])}
-							</button>
-							<button
-								type="button"
-								className={button.icon}
-								aria-label={`Reset ${h.label}`}
-								title="Reset to default"
-								disabled={bindings[h.id] === h.fallback}
-								onClick={() => assign(h.id, h.fallback)}
-							>
-								<ArrowCounterClockwiseIcon size={15} aria-hidden="true" />
-							</button>
-						</div>
+				<nav className="flex w-56 flex-none flex-col gap-0.5 border-r border-border p-2">
+					{SECTIONS.map(({ id, label, Icon }) => (
+						<button
+							key={id}
+							type="button"
+							className={cn('flex h-8.5 items-center gap-2.5 rounded-lg px-3 text-left', {
+								'bg-control text-fg-strong': section === id,
+								'text-subtle hover:bg-row-hover hover:text-fg-strong': section !== id,
+							})}
+							onClick={() => setSection(id)}
+						>
+							<Icon size={16} aria-hidden="true" />
+							{label}
+						</button>
 					))}
-				</div>
-				<div className={dialogButtons}>
-					<button type="button" className={button.primary} onClick={onClose} autoFocus>
-						Done
-					</button>
+				</nav>
+				<div className="flex min-w-0 flex-1 flex-col">
+					<div className="flex h-12 flex-none items-center gap-2 border-b border-border px-5">
+						<span className="text-muted">Settings</span>
+						<span className="text-dim">/</span>
+						<span className="font-medium text-fg-strong">{current?.label}</span>
+						<div className="flex-1" />
+						<button type="button" className={button.icon} onClick={onClose} aria-label="Close settings" autoFocus>
+							<XIcon size={16} aria-hidden="true" />
+						</button>
+					</div>
+					<div className="min-h-0 flex-1 overflow-auto p-5">
+						{section === 'shortcuts' && <Shortcuts bindings={bindings} onChange={onChange} />}
+						{section === 'about' && <About />}
+					</div>
 				</div>
 			</form>
 		</div>
+	);
+}
+
+function Shortcuts({ bindings, onChange }: Pick<Props, 'bindings' | 'onChange'>) {
+	const [recording, setRecording] = useState<HotkeyAction | null>(null);
+
+	// A window listener, not a button handler: WebKit doesn't focus buttons on click.
+	useEffect(() => {
+		if (!recording) {
+			return;
+		}
+		capture.active = true;
+		const onKey = (e: KeyboardEvent) => {
+			const combo = comboOf(e);
+			if (!combo) {
+				return;
+			}
+			e.preventDefault();
+			e.stopPropagation();
+			if (e.key === 'Escape') {
+				setRecording(null);
+			} else if (e.metaKey || e.ctrlKey || e.altKey) {
+				const clash = HOTKEYS.find((h) => h.id !== recording && bindings[h.id] === combo);
+				if (clash) {
+					toast(`${prettyCombo(combo)} is already used by "${clash.label}"`, 'error');
+				} else {
+					onChange({ ...bindings, [recording]: combo });
+					setRecording(null);
+				}
+			}
+		};
+		window.addEventListener('keydown', onKey, true);
+		return () => {
+			window.removeEventListener('keydown', onKey, true);
+			capture.active = false;
+		};
+	}, [recording, bindings, onChange]);
+
+	const groups = [...new Set(HOTKEYS.map((h) => h.group))];
+	return (
+		<div className="flex flex-col gap-6">
+			{groups.map((group) => (
+				<section key={group}>
+					<h2 className={heading}>{group}</h2>
+					<div className={cn(card, 'divide-y divide-border')}>
+						{HOTKEYS.filter((h) => h.group === group).map((h) => (
+							<div key={h.id} className={row}>
+								<span className="flex-1">{h.label}</span>
+								<button
+									type="button"
+									className={cn(button.small, 'min-w-24', { 'border-accent text-accent': recording === h.id })}
+									onClick={() => setRecording(recording === h.id ? null : h.id)}
+								>
+									{recording === h.id ? 'Press keys…' : prettyCombo(bindings[h.id])}
+								</button>
+								<button
+									type="button"
+									className={button.icon}
+									aria-label={`Reset ${h.label}`}
+									title="Reset to default"
+									disabled={bindings[h.id] === h.fallback}
+									onClick={() => onChange({ ...bindings, [h.id]: h.fallback })}
+								>
+									<ArrowCounterClockwiseIcon size={15} aria-hidden="true" />
+								</button>
+							</div>
+						))}
+					</div>
+				</section>
+			))}
+		</div>
+	);
+}
+
+function About() {
+	const [version, setVersion] = useState('dev');
+	useEffect(() => {
+		getVersion().then(setVersion, () => undefined);
+	}, []);
+	return (
+		<section>
+			<h2 className={heading}>Cacti</h2>
+			<div className={cn(card, 'divide-y divide-border')}>
+				<div className={row}>
+					<span className="flex-1">Version</span>
+					<span className="text-muted">{version}</span>
+				</div>
+			</div>
+		</section>
 	);
 }

@@ -9,12 +9,13 @@ import BranchesTab from './branches/BranchesTab';
 import ChangesTab from './changes/ChangesTab';
 import ConsoleDrawer from './console/ConsoleDrawer';
 import FilesTab from './files/FilesTab';
-import { comboOf, HOTKEYS, type HotkeyAction, useBindings } from './hotkeys';
+import { capture, comboOf, HOTKEYS, type HotkeyAction, hasSelection, useBindings } from './hotkeys';
 import OpBanner from './repo/OpBanner';
 import OpenIn from './repo/OpenIn';
 import OpenRepo from './repo/OpenRepo';
 import ProjectMenu from './repo/ProjectMenu';
 import StatusBar from './repo/StatusBar';
+import UpdateButton from './repo/UpdateButton';
 import SettingsDialog from './settings/SettingsDialog';
 import StashesTab from './stashes/StashesTab';
 import TerminalDrawer from './terminal/TerminalDrawer';
@@ -32,6 +33,8 @@ export default function App() {
 	const [tab, setTab] = useState<Tab>('branches');
 	// One bottom panel at a time.
 	const [panel, setPanel] = useState<'console' | 'terminal' | null>(null);
+	// The terminal mounts on first use and then stays alive while hidden.
+	const [terminalStarted, setTerminalStarted] = useState(false);
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [bindings, setBindings] = useBindings();
 	const [openError, setOpenError] = useState<string | null>(null);
@@ -43,7 +46,12 @@ export default function App() {
 	const [op, setOp] = useState<RepoOp | null>(null);
 	const [busy, setBusy] = useState<string | null>(null);
 
-	const togglePanel = useCallback((p: 'console' | 'terminal') => setPanel((cur) => (cur === p ? null : p)), []);
+	const togglePanel = useCallback((p: 'console' | 'terminal') => {
+		if (p === 'terminal') {
+			setTerminalStarted(true);
+		}
+		setPanel((cur) => (cur === p ? null : p));
+	}, []);
 
 	// Resolves to the error text, or null once the repository is open.
 	const openPath = useCallback(async (path: string) => {
@@ -111,7 +119,11 @@ export default function App() {
 		const changed = () => setVersion((v) => v + 1);
 		const onKey = (e: KeyboardEvent) => {
 			// Shortcuts being recorded in Settings must not fire.
-			if ((e.target as HTMLElement).closest?.('[data-capture]')) {
+			if (capture.active) {
+				return;
+			}
+			// ⌘C stays copy while text is selected.
+			if (comboOf(e) === 'Meta+C' && hasSelection()) {
 				return;
 			}
 			const action = HOTKEYS.find((h) => bindings[h.id] === comboOf(e))?.id;
@@ -211,6 +223,7 @@ export default function App() {
 				</nav>
 				<div data-tauri-drag-region className="h-full flex-1" />
 				{busy && <span className="mr-1 text-sm text-muted">{busy}…</span>}
+				<UpdateButton />
 				<OpenIn />
 			</header>
 			{op && <OpBanner op={op} conflicts={counts.conflicts} tab={tab} onShowConflicts={() => setTab('changes')} />}
@@ -230,7 +243,9 @@ export default function App() {
 				{tab === 'changes' && <ChangesTab version={version} />}
 			</main>
 			{panel === 'console' && <ConsoleDrawer version={version} onClose={() => setPanel(null)} />}
-			{panel === 'terminal' && <TerminalDrawer onClose={() => setPanel(null)} />}
+			{terminalStarted && (
+				<TerminalDrawer key={`terminal-${repo.root}`} visible={panel === 'terminal'} onClose={() => setPanel(null)} />
+			)}
 			<StatusBar
 				root={repo.root}
 				branch={branchLabel}
