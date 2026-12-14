@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 
-export type HotkeyAction = 'terminal' | 'console' | 'newWindow' | 'openRepo';
+export type HotkeyAction = 'terminal' | 'console' | 'newWindow' | 'openRepo' | 'refresh';
 
 export const HOTKEYS: { id: HotkeyAction; label: string; fallback: string; group: string }[] = [
 	{ id: 'terminal', label: 'Toggle terminal', fallback: 'Shift+Meta+J', group: 'Panels' },
 	{ id: 'console', label: 'Toggle console', fallback: 'Shift+Meta+C', group: 'Panels' },
 	{ id: 'newWindow', label: 'New window', fallback: 'Shift+Meta+N', group: 'Project' },
 	{ id: 'openRepo', label: 'Open project', fallback: 'Meta+O', group: 'Project' },
+	{ id: 'refresh', label: 'Refresh', fallback: 'Meta+R', group: 'Project' },
 ];
 
 /** True while Settings is recording a shortcut, so the app doesn't act on it. */

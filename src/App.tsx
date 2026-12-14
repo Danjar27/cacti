@@ -1,4 +1,4 @@
-import { FilesIcon, GitBranchIcon, GitDiffIcon, StackIcon } from '@phosphor-icons/react';
+import { ArrowClockwiseIcon, FilesIcon, GitBranchIcon, GitDiffIcon, StackIcon } from '@phosphor-icons/react';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useCallback, useEffect, useState } from 'react';
 import { act, cleanError } from './actions';
@@ -9,19 +9,18 @@ import BranchesTab from './branches/BranchesTab';
 import ChangesTab from './changes/ChangesTab';
 import ConsoleDrawer from './console/ConsoleDrawer';
 import FilesTab from './files/FilesTab';
-import { capture, comboOf, HOTKEYS, type HotkeyAction, useBindings, useCommandHeld } from './hotkeys';
+import { capture, comboOf, HOTKEYS, type HotkeyAction, prettyCombo, useBindings, useCommandHeld } from './hotkeys';
 import OpBanner from './repo/OpBanner';
 import OpenIn from './repo/OpenIn';
 import OpenRepo from './repo/OpenRepo';
 import ProjectMenu from './repo/ProjectMenu';
 import StatusBar from './repo/StatusBar';
-import UpdateButton from './repo/UpdateButton';
 import SettingsDialog from './settings/SettingsDialog';
 import StashesTab from './stashes/StashesTab';
 import TerminalDrawer from './terminal/TerminalDrawer';
 import { cn } from './ui/cn';
 import { ask, DialogHost } from './ui/Dialog';
-import { count, keyHint } from './ui/styles';
+import { button, count, keyHint } from './ui/styles';
 import { ToastHost, toast } from './ui/Toast';
 
 export type Tab = 'branches' | 'files' | 'stashes' | 'changes';
@@ -97,6 +96,8 @@ export default function App() {
 				api.newWindow().catch(() => undefined);
 			} else if (action === 'openRepo') {
 				pickRepo();
+			} else if (action === 'refresh') {
+				setVersion((v) => v + 1);
 			} else {
 				togglePanel(action);
 			}
@@ -221,7 +222,16 @@ export default function App() {
 				</nav>
 				<div data-tauri-drag-region className="h-full flex-1" />
 				{busy && <span className="mr-1 text-sm text-muted">{busy}…</span>}
-				<UpdateButton />
+				<button
+					type="button"
+					className={cn(button.icon, 'relative')}
+					title="Refresh"
+					aria-label="Refresh"
+					onClick={() => setVersion((v) => v + 1)}
+				>
+					<ArrowClockwiseIcon size={16} aria-hidden="true" />
+					{hints && <span className={keyHint}>{prettyCombo(bindings.refresh)}</span>}
+				</button>
 				<OpenIn />
 			</header>
 			{op && <OpBanner op={op} conflicts={counts.conflicts} tab={tab} onShowConflicts={() => setTab('changes')} />}

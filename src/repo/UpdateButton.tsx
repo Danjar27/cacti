@@ -6,22 +6,20 @@ import { cn } from '../ui/cn';
 import { ask } from '../ui/Dialog';
 import { toast } from '../ui/Toast';
 
-/** Checks for a new release on launch and on click; installs it and restarts when confirmed. */
+/** Checks for a new release on launch; enabled only when one exists, then installs it and restarts when confirmed. */
 export default function UpdateButton() {
 	const [update, setUpdate] = useState<Update | null>(null);
 	const [busy, setBusy] = useState(false);
 	useEffect(() => {
-		// ponytail: silent check on launch only; a click reports errors. Poll if the app stays open for days.
+		// ponytail: checks on launch only; poll if the app stays open for days.
 		check().then(setUpdate, () => {});
 	}, []);
 
 	async function run() {
 		setBusy(true);
 		try {
-			const next = update ?? (await check());
-			setUpdate(next);
+			const next = update;
 			if (!next) {
-				toast('Cacti is up to date');
 				return;
 			}
 			const ok = await ask({
@@ -40,19 +38,19 @@ export default function UpdateButton() {
 		}
 	}
 
-	const label = update ? `Update to v${update.version}` : 'Check for updates';
+	const label = update ? `Update to v${update.version}` : 'Cacti is up to date';
 	return (
 		<button
 			type="button"
 			className={cn(
-				'flex size-8.5 items-center justify-center rounded-lg text-subtle hover:bg-row-hover hover:text-fg-strong',
+				'flex size-6.5 items-center justify-center rounded-full text-fg-strong enabled:hover:bg-active disabled:opacity-40',
 				{
-					'text-accent': !!update,
+					'bg-accent-tint text-accent enabled:hover:bg-selection': !!update,
 					'animate-pulse': busy,
 				},
 			)}
 			onClick={run}
-			disabled={busy}
+			disabled={busy || !update}
 			title={label}
 			aria-label={label}
 		>
