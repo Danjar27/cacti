@@ -9,7 +9,7 @@ import BranchesTab from './branches/BranchesTab';
 import ChangesTab from './changes/ChangesTab';
 import ConsoleDrawer from './console/ConsoleDrawer';
 import FilesTab from './files/FilesTab';
-import { capture, comboOf, HOTKEYS, type HotkeyAction, useBindings } from './hotkeys';
+import { capture, comboOf, HOTKEYS, type HotkeyAction, useBindings, useCommandHeld } from './hotkeys';
 import OpBanner from './repo/OpBanner';
 import OpenIn from './repo/OpenIn';
 import OpenRepo from './repo/OpenRepo';
@@ -21,7 +21,7 @@ import StashesTab from './stashes/StashesTab';
 import TerminalDrawer from './terminal/TerminalDrawer';
 import { cn } from './ui/cn';
 import { ask, DialogHost } from './ui/Dialog';
-import { count } from './ui/styles';
+import { count, keyHint } from './ui/styles';
 import { ToastHost, toast } from './ui/Toast';
 
 export type Tab = 'branches' | 'files' | 'stashes' | 'changes';
@@ -37,6 +37,7 @@ export default function App() {
 	const [terminalStarted, setTerminalStarted] = useState(false);
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [bindings, setBindings] = useBindings();
+	const hints = useCommandHeld();
 	const [openError, setOpenError] = useState<string | null>(null);
 	// Bumped whenever the repository may have changed; every view reloads on it.
 	const [version, setVersion] = useState(0);
@@ -197,6 +198,7 @@ export default function App() {
 		>
 			<Icon size={15} aria-hidden="true" />
 			{label}
+			{hints && <span className={keyHint}>⌘{TABS.indexOf(id) + 1}</span>}
 			{n ? <span className={cn(count, { 'bg-accent-tint text-accent': tab === id })}>{n}</span> : null}
 		</button>
 	);
@@ -249,6 +251,7 @@ export default function App() {
 				changes={counts.changes}
 				panel={panel}
 				onToggle={togglePanel}
+				hints={hints ? bindings : null}
 			/>
 			{settingsOpen && (
 				<SettingsDialog bindings={bindings} onChange={setBindings} onClose={() => setSettingsOpen(false)} />

@@ -1,5 +1,7 @@
 import { CaretRightIcon, GitBranchIcon, TerminalIcon, TerminalWindowIcon } from '@phosphor-icons/react';
+import { type Bindings, prettyCombo } from '../hotkeys';
 import { cn } from '../ui/cn';
+import { keyHint } from '../ui/styles';
 
 type Props = {
 	root: string;
@@ -8,6 +10,8 @@ type Props = {
 	changes: number;
 	panel: 'console' | 'terminal' | null;
 	onToggle: (panel: 'console' | 'terminal') => void;
+	/** The shortcuts to show next to the buttons, while ⌘ is held. */
+	hints: Bindings | null;
 };
 
 const PANELS = [
@@ -17,7 +21,7 @@ const PANELS = [
 const pill = 'flex h-6.5 items-center whitespace-nowrap rounded-full bg-control px-3 text-sm font-medium';
 
 /** Bottom bar: where the repository is, the current branch and the console toggle. */
-export default function StatusBar({ root, branch, detached, changes, panel, onToggle }: Props) {
+export default function StatusBar({ root, branch, detached, changes, panel, onToggle, hints }: Props) {
 	const parts = root.split('/').filter(Boolean).slice(-3);
 	return (
 		<footer className="flex h-12 flex-none items-center gap-3 px-3">
@@ -55,6 +59,7 @@ export default function StatusBar({ root, branch, detached, changes, panel, onTo
 					onClick={() => onToggle(id)}
 				>
 					<Icon size={14} aria-hidden="true" /> {label}
+					{hints && <span className={keyHint}>{prettyCombo(hints[id])}</span>}
 				</button>
 			))}
 		</footer>

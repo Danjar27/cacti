@@ -17,6 +17,8 @@ export const field =
 	'h-8.5 min-w-0 rounded-lg border border-transparent bg-control px-3 outline-none focus:border-accent';
 export const row = 'flex min-h-7 w-full items-center gap-2 whitespace-nowrap rounded-sm px-2 text-left';
 export const rowBadge = 'ml-auto flex flex-none items-center gap-1.5 text-xs text-muted';
+/** A shortcut hint shown next to a button while ⌘ is held. */
+export const keyHint = 'rounded-md bg-active px-1.5 text-xs font-medium text-fg';
 export const count = 'text-xs font-medium text-muted';
 export const sectionHeader = 'flex items-center gap-2 px-2 pt-4 pb-1.5 text-sm font-semibold text-subtle';
 export const sectionAction =
