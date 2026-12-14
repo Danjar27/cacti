@@ -11,9 +11,11 @@ import Select from '../ui/Select';
 import Splitter from '../ui/Splitter';
 import { column, columns, field, sectionIcon, toolbar } from '../ui/styles';
 import BranchTree from './BranchTree';
+import { bulkMenu } from './bulk';
 import CommitDetails from './CommitDetails';
 import LogTable from './LogTable';
 import { branchMenu, commitMenu, newWorktree, worktreeMenu } from './menus';
+import { pick } from './pick';
 import { loadPins, savePins, togglePin } from './pins';
 import RebaseDialog from './RebaseDialog';
 import { type Sync, syncItems } from './SyncActions';
@@ -35,6 +37,8 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync, logB
 	const [root, setRoot] = useState('');
 	const [head, setHead] = useState('');
 	const [selectedRef, setSelectedRef] = useState<string | null>(null);
+	// Branches picked together with ⌘-click, for updating or deleting them in one go.
+	const [marked, setMarked] = useState<string[]>([]);
 	const [selected, setSelected] = useState<string | null>(null);
 	const [jumpTo, setJumpTo] = useState<string | null>(null);
 	const [filter, setFilter] = useState('');
@@ -112,15 +116,30 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync, logB
 					root={root}
 					worktrees={worktrees}
 					selected={selectedRef}
+					marked={marked}
 					pins={pins}
-					onSelect={(b) => {
-						setSelectedRef(b.kind + b.name);
+					onSelect={(b, e, order) => {
+						const key = b.kind + b.name;
+						const next = pick(e, marked, selectedRef, key, order);
+						if (next) {
+							setMarked(next.marked);
+							setSelectedRef(next.anchor);
+							return;
+						}
+						setMarked([]);
+						setSelectedRef(key);
 						setJumpTo(null);
 						queueMicrotask(() => setJumpTo(b.target));
 					}}
 					isolated={logBranch}
 					onActivate={(b) => toggleIsolation(b.name)}
 					onBranchContext={(b, e) => {
+						const key = b.kind + b.name;
+						if (marked.length > 1 && marked.includes(key)) {
+							const picked = refs.filter((r) => marked.includes(r.kind + r.name));
+							return setMenu({ ...at(e), items: bulkMenu(picked, syncing, onSync) });
+						}
+						setMarked([]);
 						const items = branchMenu(b, current, root);
 						setMenu(
 							b.kind === 'Tag'

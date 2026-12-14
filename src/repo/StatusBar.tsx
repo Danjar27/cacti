@@ -11,7 +11,7 @@ type Props = {
 	changes: number;
 	panel: 'console' | 'terminal' | null;
 	onToggle: (panel: 'console' | 'terminal') => void;
-	/** The shortcuts to show next to the buttons, while ⌘ is held. */
+	/** The shortcuts to show next to the buttons, while ⌥ is held. */
 	hints: Bindings | null;
 };
 

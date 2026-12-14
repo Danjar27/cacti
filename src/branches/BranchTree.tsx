@@ -36,11 +36,14 @@ type Props = {
 	root: string;
 	worktrees: Worktree[];
 	selected: string | null;
+	/** Keys of the branches picked with ⌘-click, besides the selected one. */
+	marked: string[];
 	/** Keys of the branches listed first in their section. */
 	pins: string[];
 	/** The branch the log is limited to, if any. */
 	isolated: string | null;
-	onSelect: (b: Branch) => void;
+	/** `order`: the keys of every branch as listed, for picking a range with Shift. */
+	onSelect: (b: Branch, e: React.MouseEvent, order: string[]) => void;
 	/** Double-click: show only this branch in the log, or all branches again. */
 	onActivate?: (b: Branch) => void;
 	onBranchContext?: (b: Branch, e: React.MouseEvent) => void;
@@ -53,6 +56,7 @@ export default function BranchTree({
 	root,
 	worktrees,
 	selected,
+	marked,
 	pins,
 	isolated,
 	onSelect,
@@ -65,6 +69,21 @@ export default function BranchTree({
 	const match = (n: string) => n.toLowerCase().includes(q.trim().toLowerCase());
 	const of = (kind: Branch['kind']) => refs.filter((r) => r.kind === kind && match(r.name));
 	const byName = new Map(refs.map((r) => [r.kind + r.name, r]));
+	// Branch keys in the order they are listed.
+	const order = (['LocalBranch', 'RemoteBranch', 'Tag'] as const).flatMap((kind) => {
+		const names = of(kind).map((b) => b.name);
+		const pinned = names.filter((n) => pins.includes(kind + n));
+		const rest = buildTree(
+			names.filter((n) => !pinned.includes(n)),
+			of(kind).find((b) => b.is_current)?.name,
+		);
+		return [
+			...pinned,
+			...rest.flatMap(function leaves(n: TreeNode): string[] {
+				return n.fullName ? [n.fullName] : n.children.flatMap(leaves);
+			}),
+		].map((n) => kind + n);
+	});
 	const wts = worktrees.filter((w) => w.path !== root && match(w.path + (w.branch ?? '')));
 
 	const section = (title: 'Local' | 'Remote' | 'Tags', kind: Branch['kind']) => {
@@ -88,7 +107,7 @@ export default function BranchTree({
 						node={n}
 						depth={0}
 						kind={kind}
-						{...{ byName, selected, pins, isolated, onSelect, onActivate, onBranchContext }}
+						{...{ byName, order, selected, marked, pins, isolated, onSelect, onActivate, onBranchContext }}
 					/>
 				))}
 			</Section>
@@ -181,7 +200,9 @@ function Node(p: {
 	depth: number;
 	kind: Branch['kind'];
 	byName: Map<string, Branch>;
+	order: string[];
 	selected: string | null;
+	marked: string[];
 	pins: string[];
 	isolated: string | null;
 	onSelect: Props['onSelect'];
@@ -197,7 +218,7 @@ function Node(p: {
 			<>
 				<button
 					type="button"
-					className={cn(row, 'opacity-60 hover:bg-row-hover')}
+					className={cn(row, 'mb-0.5 opacity-60 hover:bg-row-hover')}
 					style={pad}
 					onClick={(e) => {
 						setOpen(!open);
@@ -213,16 +234,17 @@ function Node(p: {
 	}
 	const b = p.byName.get(p.kind + p.node.fullName)!;
 	const key = b.kind + b.name;
+	const picked = p.selected === key || p.marked.includes(key);
 	return (
 		<button
 			type="button"
-			className={cn(row, {
-				'bg-selected text-fg-strong': p.selected === key,
-				'hover:bg-row-hover': p.selected !== key,
+			className={cn(row, 'mb-0.5', {
+				'bg-selected text-fg-strong': picked,
+				'hover:bg-row-hover': !picked,
 				'bg-selection': p.isolated === b.name,
 			})}
 			style={pad}
-			onClick={() => p.onSelect(b)}
+			onClick={(e) => p.onSelect(b, e, p.order)}
 			onDoubleClick={() => p.onActivate?.(b)}
 			onContextMenu={(e) => {
 				e.preventDefault();

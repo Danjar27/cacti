@@ -9,7 +9,7 @@ import BranchesTab from './branches/BranchesTab';
 import ChangesTab from './changes/ChangesTab';
 import ConsoleDrawer from './console/ConsoleDrawer';
 import FilesTab from './files/FilesTab';
-import { capture, comboOf, HOTKEYS, type HotkeyAction, prettyCombo, useBindings, useCommandHeld } from './hotkeys';
+import { capture, comboOf, HOTKEYS, type HotkeyAction, prettyCombo, useBindings, useHintKeyHeld } from './hotkeys';
 import OpBanner from './repo/OpBanner';
 import OpenIn from './repo/OpenIn';
 import OpenRepo from './repo/OpenRepo';
@@ -36,7 +36,7 @@ export default function App() {
 	const [terminalStarted, setTerminalStarted] = useState(false);
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [bindings, setBindings] = useBindings();
-	const hints = useCommandHeld();
+	const hints = useHintKeyHeld();
 	const [openError, setOpenError] = useState<string | null>(null);
 	// Bumped whenever the repository may have changed; every view reloads on it.
 	const [version, setVersion] = useState(0);

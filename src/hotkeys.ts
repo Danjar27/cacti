@@ -57,18 +57,33 @@ export function useBindings() {
 	return [bindings, setBindings] as const;
 }
 
-/** True while ⌘ is held. */
-export function useCommandHeld() {
+/** How long ⌥ is held, with no other key, before the shortcut hints show. */
+const HINT_DELAY_MS = 200;
+
+/** True while ⌥ is held, once the hint delay has passed. */
+export function useHintKeyHeld() {
 	const [held, setHeld] = useState(false);
 	useEffect(() => {
-		const press = (e: KeyboardEvent) => e.key === 'Meta' && setHeld(true);
-		const release = (e: KeyboardEvent) => e.key === 'Meta' && setHeld(false);
-		const reset = () => setHeld(false);
-		window.addEventListener('keydown', press);
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		// Shown after a short hold with no other key; pressing one means the user knows the shortcuts. Hidden at once on release.
+		const press = (e: KeyboardEvent) => {
+			if (e.key !== 'Alt') {
+				clearTimeout(timer);
+			} else if (!e.repeat) {
+				timer = setTimeout(() => setHeld(true), HINT_DELAY_MS);
+			}
+		};
+		const reset = () => {
+			clearTimeout(timer);
+			setHeld(false);
+		};
+		const release = (e: KeyboardEvent) => e.key === 'Alt' && reset();
+		window.addEventListener('keydown', press, true);
 		window.addEventListener('keyup', release);
 		window.addEventListener('blur', reset);
 		return () => {
-			window.removeEventListener('keydown', press);
+			clearTimeout(timer);
+			window.removeEventListener('keydown', press, true);
 			window.removeEventListener('keyup', release);
 			window.removeEventListener('blur', reset);
 		};
