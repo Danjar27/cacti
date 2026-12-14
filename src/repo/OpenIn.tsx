@@ -1,0 +1,78 @@
+import { CaretDownIcon, CheckIcon, FolderOpenIcon } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { cleanError } from '../actions';
+import * as api from '../api';
+import { cn } from '../ui/cn';
+import { toast } from '../ui/Toast';
+
+const APPS = [
+	{ id: 'cursor', label: 'Cursor' },
+	{ id: 'vscode', label: 'VS Code' },
+	{ id: 'webstorm', label: 'WebStorm' },
+	{ id: 'finder', label: 'Finder' },
+];
+const ID = 'open-in-menu';
+const KEY = 'cacti:open-in';
+const btn = 'flex h-8.5 items-center gap-1.5 text-subtle hover:bg-row-hover hover:text-fg-strong';
+
+/** A split button: opens the repository in the last-used editor, the caret picks another one. */
+export default function OpenIn() {
+	const [id, setId] = useState(() => localStorage.getItem(KEY) ?? 'finder');
+	const current = APPS.find((a) => a.id === id) ?? APPS[3];
+
+	const open = (app: string) => {
+		localStorage.setItem(KEY, app);
+		setId(app);
+		api.openIn(app).catch((e) => toast(cleanError(e), 'error'));
+	};
+
+	return (
+		<div className="flex">
+			<button
+				type="button"
+				className={cn(btn, 'rounded-l-lg pr-2 pl-3')}
+				title={`Open in ${current.label}`}
+				onClick={() => open(current.id)}
+			>
+				<FolderOpenIcon size={15} aria-hidden="true" />
+				{current.label}
+			</button>
+			<button
+				type="button"
+				className={cn(btn, 'rounded-r-lg px-2')}
+				aria-label="Choose app"
+				popoverTarget={ID}
+				onClick={(e) => {
+					const m = document.getElementById(ID);
+					const r = e.currentTarget.getBoundingClientRect();
+					if (m) {
+						m.style.top = `${r.bottom + 4}px`;
+						m.style.right = `${window.innerWidth - r.right}px`;
+					}
+				}}
+			>
+				<CaretDownIcon size={12} aria-hidden="true" />
+			</button>
+			{/* No display utility here: it would override the popover's hidden state. */}
+			<div
+				id={ID}
+				popover="auto"
+				className="inset-auto m-0 w-44 rounded-xl border border-border-strong bg-control p-1.5 text-fg shadow-popover"
+			>
+				{APPS.map((a) => (
+					<button
+						type="button"
+						key={a.id}
+						className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-active"
+						popoverTarget={ID}
+						popoverTargetAction="hide"
+						onClick={() => open(a.id)}
+					>
+						<span className="flex-1">{a.label}</span>
+						{a.id === id && <CheckIcon className="text-accent" aria-hidden="true" />}
+					</button>
+				))}
+			</div>
+		</div>
+	);
+}
