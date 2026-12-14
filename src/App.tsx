@@ -9,7 +9,7 @@ import BranchesTab from './branches/BranchesTab';
 import ChangesTab from './changes/ChangesTab';
 import ConsoleDrawer from './console/ConsoleDrawer';
 import FilesTab from './files/FilesTab';
-import { capture, comboOf, HOTKEYS, type HotkeyAction, hasSelection, useBindings } from './hotkeys';
+import { capture, comboOf, HOTKEYS, type HotkeyAction, useBindings } from './hotkeys';
 import OpBanner from './repo/OpBanner';
 import OpenIn from './repo/OpenIn';
 import OpenRepo from './repo/OpenRepo';
@@ -120,10 +120,6 @@ export default function App() {
 		const onKey = (e: KeyboardEvent) => {
 			// Shortcuts being recorded in Settings must not fire.
 			if (capture.active) {
-				return;
-			}
-			// ⌘C stays copy while text is selected.
-			if (comboOf(e) === 'Meta+C' && hasSelection()) {
 				return;
 			}
 			const action = HOTKEYS.find((h) => bindings[h.id] === comboOf(e))?.id;
