@@ -189,7 +189,7 @@ export default function App() {
 	const tabBtn = (id: Tab, label: string, Icon: typeof GitBranchIcon, n?: number) => (
 		<button
 			type="button"
-			className={cn('flex h-8.5 items-center gap-2 rounded-lg px-3.5 font-medium', {
+			className={cn('relative flex h-8.5 items-center gap-2 rounded-lg px-3.5 font-medium', {
 				'bg-control text-fg-strong': tab === id,
 				'text-subtle hover:bg-row-hover hover:text-fg-strong': tab !== id,
 			})}

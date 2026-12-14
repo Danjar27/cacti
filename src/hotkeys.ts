@@ -56,30 +56,20 @@ export function useBindings() {
 	return [bindings, setBindings] as const;
 }
 
-/** True once ⌘ has been held for a moment (not for quick shortcuts) and until it is released. */
+/** True while ⌘ is held. */
 export function useCommandHeld() {
 	const [held, setHeld] = useState(false);
 	useEffect(() => {
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		const press = (e: KeyboardEvent) => {
-			if (e.key === 'Meta' && !timer) {
-				timer = setTimeout(() => setHeld(true), 300);
-			}
-		};
-		const release = () => {
-			clearTimeout(timer);
-			timer = undefined;
-			setHeld(false);
-		};
-		const up = (e: KeyboardEvent) => e.key === 'Meta' && release();
+		const press = (e: KeyboardEvent) => e.key === 'Meta' && setHeld(true);
+		const release = (e: KeyboardEvent) => e.key === 'Meta' && setHeld(false);
+		const reset = () => setHeld(false);
 		window.addEventListener('keydown', press);
-		window.addEventListener('keyup', up);
-		window.addEventListener('blur', release);
+		window.addEventListener('keyup', release);
+		window.addEventListener('blur', reset);
 		return () => {
-			clearTimeout(timer);
 			window.removeEventListener('keydown', press);
-			window.removeEventListener('keyup', up);
-			window.removeEventListener('blur', release);
+			window.removeEventListener('keyup', release);
+			window.removeEventListener('blur', reset);
 		};
 	}, []);
 	return held;

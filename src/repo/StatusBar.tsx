@@ -18,7 +18,7 @@ const PANELS = [
 	{ id: 'terminal', label: 'Terminal', Icon: TerminalIcon },
 	{ id: 'console', label: 'Console', Icon: TerminalWindowIcon },
 ] as const;
-const pill = 'flex h-6.5 items-center whitespace-nowrap rounded-full bg-control px-3 text-sm font-medium';
+const pill = 'relative flex h-6.5 items-center whitespace-nowrap rounded-full bg-control px-3 text-sm font-medium';
 
 /** Bottom bar: where the repository is, the current branch and the console toggle. */
 export default function StatusBar({ root, branch, detached, changes, panel, onToggle, hints }: Props) {
