@@ -1,21 +1,23 @@
-//! One embedded terminal: the user's login shell on a pty, streamed to the UI as events.
+//! Embedded terminals, one per UI tab: the user's login shell on a pty, streamed to the UI as events.
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize, native_pty_system};
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::{AppHandle, Emitter, Manager};
 
 struct Session {
+    id: u64,
     master: Box<dyn MasterPty + Send>,
     writer: Box<dyn Write + Send>,
     child: Box<dyn Child + Send + Sync>,
 }
 
-/// At most one session: opening a terminal replaces the previous one.
+/// At most one session per tab: opening a terminal replaces that tab's previous one.
 #[derive(Default)]
 pub struct TermState {
-    session: Mutex<Option<Session>>,
+    sessions: Mutex<HashMap<String, Session>>,
     /// Bumped per session so a replaced session's reader goes quiet.
     generation: AtomicU64,
 }
@@ -35,15 +37,21 @@ fn size(args: &Value) -> PtySize {
     }
 }
 
-fn close(st: &TermState) {
-    if let Some(mut s) = st.session.lock().unwrap().take() {
+pub fn close(st: &TermState, tab: &str) {
+    if let Some(mut s) = st.sessions.lock().unwrap().remove(tab) {
         let _ = s.child.kill();
     }
 }
 
 /// Forwards pty output as UTF-8, holding back a character cut in half by a read boundary.
-fn pump(app: &AppHandle, st: &TermState, gen_id: u64, mut reader: Box<dyn Read + Send>) {
-    let live = || st.generation.load(Ordering::SeqCst) == gen_id;
+fn pump(app: &AppHandle, st: &TermState, tab: &str, gen_id: u64, mut reader: Box<dyn Read + Send>) {
+    let live = || {
+        st.sessions
+            .lock()
+            .unwrap()
+            .get(tab)
+            .is_some_and(|s| s.id == gen_id)
+    };
     let mut buf = [0u8; 8192];
     let mut pending: Vec<u8> = Vec::new();
     while let Ok(n) = reader.read(&mut buf) {
@@ -70,16 +78,22 @@ fn pump(app: &AppHandle, st: &TermState, gen_id: u64, mut reader: Box<dyn Read +
             }
         };
         if !text.is_empty() && live() {
-            let _ = app.emit("term-data", text);
+            let _ = app.emit("term-data", json!({ "tab": tab, "data": text }));
         }
     }
     if live() {
-        let _ = app.emit("term-exit", ());
+        let _ = app.emit("term-exit", json!({ "tab": tab }));
     }
 }
 
-fn open(app: &AppHandle, st: &TermState, cwd: &str, args: &Value) -> Result<Value, String> {
-    close(st);
+fn open(
+    app: &AppHandle,
+    st: &TermState,
+    tab: &str,
+    cwd: &str,
+    args: &Value,
+) -> Result<Value, String> {
+    close(st, tab);
     let pair = native_pty_system()
         .openpty(size(args))
         .map_err(|e| e.to_string())?;
@@ -93,12 +107,17 @@ fn open(app: &AppHandle, st: &TermState, cwd: &str, args: &Value) -> Result<Valu
     let writer = pair.master.take_writer().map_err(|e| e.to_string())?;
     let id = st.generation.fetch_add(1, Ordering::SeqCst) + 1;
     let handle = app.clone();
-    std::thread::spawn(move || pump(&handle, &handle.state::<TermState>(), id, reader));
-    *st.session.lock().unwrap() = Some(Session {
-        master: pair.master,
-        writer,
-        child,
-    });
+    let name = tab.to_string();
+    std::thread::spawn(move || pump(&handle, &handle.state::<TermState>(), &name, id, reader));
+    st.sessions.lock().unwrap().insert(
+        tab.to_string(),
+        Session {
+            id,
+            master: pair.master,
+            writer,
+            child,
+        },
+    );
     Ok(Value::Null)
 }
 
@@ -106,6 +125,7 @@ fn open(app: &AppHandle, st: &TermState, cwd: &str, args: &Value) -> Result<Valu
 pub fn handle(
     app: &AppHandle,
     st: &TermState,
+    tab: &str,
     repo: &Result<std::path::PathBuf, String>,
     cmd: &str,
     args: &Value,
@@ -113,22 +133,22 @@ pub fn handle(
     Some(match cmd {
         "term_open" => repo
             .clone()
-            .and_then(|root| open(app, st, &root.to_string_lossy(), args)),
+            .and_then(|root| open(app, st, tab, &root.to_string_lossy(), args)),
         "term_write" => {
             let data = args.get("data").and_then(Value::as_str).unwrap_or("");
-            if let Some(s) = st.session.lock().unwrap().as_mut() {
+            if let Some(s) = st.sessions.lock().unwrap().get_mut(tab) {
                 let _ = s.writer.write_all(data.as_bytes());
             }
             Ok(json!(null))
         }
         "term_resize" => {
-            if let Some(s) = st.session.lock().unwrap().as_ref() {
+            if let Some(s) = st.sessions.lock().unwrap().get(tab) {
                 let _ = s.master.resize(size(args));
             }
             Ok(json!(null))
         }
         "term_close" => {
-            close(st);
+            close(st, tab);
             Ok(json!(null))
         }
         _ => return None,

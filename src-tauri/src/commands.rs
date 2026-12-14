@@ -190,21 +190,21 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
 #[tauri::command]
 pub async fn call(
     app: tauri::AppHandle,
-    st: tauri::State<'_, AppState>,
+    tabs: tauri::State<'_, crate::state::Tabs>,
     term: tauri::State<'_, crate::term::TermState>,
     cmd: String,
     args: Option<Value>,
 ) -> Result<Value, String> {
     use tauri::Manager;
     let args = args.unwrap_or_else(|| json!({}));
-    if let Some(r) = crate::term::handle(&app, &term, &st.repo_path(), &cmd, &args) {
+    let tab = args["tab"].as_str().unwrap_or_default();
+    let st = tabs.get(tab);
+    if let Some(r) = crate::term::handle(&app, &term, tab, &st.repo_path(), &cmd, &args) {
         return r;
     }
-    if cmd == "new_window" {
-        // Repository state is per process, so a new window is a new instance of the app.
-        std::process::Command::new(std::env::current_exe().map_err(|e| e.to_string())?)
-            .spawn()
-            .map_err(|e| e.to_string())?;
+    if cmd == "close_tab" {
+        crate::term::close(&term, tab);
+        tabs.remove(tab);
         return Ok(Value::Null);
     }
     let dir = app

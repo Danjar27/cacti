@@ -1,7 +1,7 @@
 //! Dev-only: serves `commands::dispatch` over HTTP on 127.0.0.1:7777 so the UI can run
 //! in a plain browser (`bun run dev`, which also starts this) against real git. Not part of the app bundle.
 //! Run alone: `bun run bridge -- [repo-path]`
-use cacti_lib::{commands::dispatch, state::AppState};
+use cacti_lib::{commands::dispatch, state::Tabs};
 use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
@@ -9,7 +9,7 @@ use std::net::TcpListener;
 const ALLOWED_ORIGIN: &str = "http://localhost:1420";
 
 fn main() {
-    let st = AppState::default();
+    let tabs = Tabs::default();
     let dir = std::env::temp_dir().join("cacti-dev-bridge");
     let listener = TcpListener::bind("127.0.0.1:7777").expect("bind 7777");
     eprintln!("dev bridge on http://127.0.0.1:7777");
@@ -44,7 +44,14 @@ fn main() {
             let req: Value = serde_json::from_slice(&body).unwrap_or(json!({}));
             let cmd = req["cmd"].as_str().unwrap_or("");
             let args = req.get("args").cloned().unwrap_or(json!({}));
-            match dispatch(&st, &dir, cmd, &args) {
+            let tab = args["tab"].as_str().unwrap_or_default();
+            let result = if cmd == "close_tab" {
+                tabs.remove(tab);
+                Ok(Value::Null)
+            } else {
+                dispatch(&tabs.get(tab), &dir, cmd, &args)
+            };
+            match result {
                 Ok(v) => ("200 OK", json!({ "ok": v }).to_string()),
                 Err(e) => ("200 OK", json!({ "err": e }).to_string()),
             }
