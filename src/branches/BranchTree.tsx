@@ -4,7 +4,8 @@ import type { Branch } from '../bindings/Branch';
 import type { Worktree } from '../bindings/Worktree';
 import Caret from '../ui/Caret';
 import { cn } from '../ui/cn';
-import { count as countBadge, field, list, row, rowBadge, sectionHeader, small, toolbar } from '../ui/styles';
+import SearchField, { searchBar } from '../ui/SearchField';
+import { count as countBadge, list, row, rowBadge, sectionHeader, small } from '../ui/styles';
 import { buildTree, type TreeNode } from './buildTree';
 import { loadSectionOpen, saveSectionOpen } from './pins';
 
@@ -116,13 +117,8 @@ export default function BranchTree({
 
 	return (
 		<>
-			<div className={toolbar}>
-				<input
-					className={cn(field, 'flex-1')}
-					placeholder="Branch or tag"
-					value={q}
-					onChange={(e) => setQ(e.target.value)}
-				/>
+			<div className={searchBar}>
+				<SearchField placeholder="Branch or tag" value={q} onChange={(e) => setQ(e.target.value)} />
 			</div>
 			<div className={list}>
 				{section('Local', 'LocalBranch')}

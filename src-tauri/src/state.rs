@@ -3,8 +3,9 @@ use crate::git::log::{Commit, load_log};
 use crate::git::refs::{HeadInfo, head_info};
 use crate::git::{ConsoleLog, run_git};
 use serde::Serialize;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use ts_rs::TS;
 
 const RECENT_MAX: usize = 10;
@@ -16,6 +17,25 @@ pub struct AppState {
     /// Graph layout so far: lane state, rows laid out, and the branch filter it was built for.
     pub lanes: Mutex<(LaneState, usize, Option<String>)>,
     pub console: ConsoleLog,
+}
+
+/// One `AppState` per UI tab, created on first use, so tabs keep separate repositories and consoles.
+#[derive(Default)]
+pub struct Tabs(Mutex<HashMap<String, Arc<AppState>>>);
+
+impl Tabs {
+    pub fn get(&self, tab: &str) -> Arc<AppState> {
+        self.0
+            .lock()
+            .unwrap()
+            .entry(tab.into())
+            .or_default()
+            .clone()
+    }
+
+    pub fn remove(&self, tab: &str) {
+        self.0.lock().unwrap().remove(tab);
+    }
 }
 
 impl AppState {
@@ -174,6 +194,18 @@ mod tests {
             info.name,
             repo.path().file_name().unwrap().to_string_lossy()
         );
+    }
+
+    #[test]
+    fn tabs_keep_separate_repos() {
+        let (a, b) = (TempRepo::new(), TempRepo::new());
+        let tabs = Tabs::default();
+        open_repo_at(a.path(), &tabs.get("1")).unwrap();
+        assert_eq!(tabs.get("2").repo_path().unwrap_err(), "No repository open");
+        open_repo_at(b.path(), &tabs.get("2")).unwrap();
+        assert_ne!(tabs.get("1").repo_path(), tabs.get("2").repo_path());
+        tabs.remove("1");
+        assert!(tabs.get("1").repo_path().is_err());
     }
 
     #[test]

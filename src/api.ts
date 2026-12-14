@@ -17,15 +17,27 @@ import type { Stash } from './bindings/Stash';
 import type { Status } from './bindings/Status';
 import type { Worktree } from './bindings/Worktree';
 
+let activeTab = '';
+/**
+ * Calls go to the active tab's repository. Hidden tabs must not call the backend
+ * (ponytail: a call chain straddling a tab switch would land on the new tab; pass `tab` explicitly if that bites).
+ */
+export const setActiveTab = (id: string) => {
+	activeTab = id;
+};
+
 /** Every backend call goes through the single `call` command (see commands.rs). */
-const invoke = <T>(cmd: string, args: Record<string, unknown> = {}) => tauriInvoke<T>('call', { cmd, args });
+const invoke = <T>(cmd: string, args: Record<string, unknown> = {}) =>
+	tauriInvoke<T>('call', { cmd, args: { tab: activeTab, ...args } });
 
 export const openIn = (app: string) => invoke<null>('open_in', { app });
-export const termOpen = (cols: number, rows: number) => invoke<null>('term_open', { cols, rows });
-export const termWrite = (data: string) => invoke<null>('term_write', { data });
-export const termResize = (cols: number, rows: number) => invoke<null>('term_resize', { cols, rows });
-export const termClose = () => invoke<null>('term_close');
-export const newWindow = () => invoke<null>('new_window');
+// A terminal belongs to its tab and may be driven while that tab is hidden, so these name it.
+export const termOpen = (tab: string, cols: number, rows: number) => invoke<null>('term_open', { tab, cols, rows });
+export const termWrite = (tab: string, data: string) => invoke<null>('term_write', { tab, data });
+export const termResize = (tab: string, cols: number, rows: number) => invoke<null>('term_resize', { tab, cols, rows });
+export const termClose = (tab: string) => invoke<null>('term_close', { tab });
+/** Drops the tab's repository, console and terminal. */
+export const closeTab = (tab: string) => invoke<null>('close_tab', { tab });
 export const openRepo = (path: string) => invoke<RepoInfo>('open_repo', { path });
 export const recentRepos = () => invoke<string[]>('recent_repos');
 export const forgetRecent = (path: string) => invoke<string[]>('forget_recent', { path });

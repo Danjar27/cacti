@@ -11,7 +11,15 @@ import { cn } from '../ui/cn';
 import { button, card, panelHead } from '../ui/styles';
 
 /** A shell in the repository folder. Hiding the drawer keeps the session; unmounting ends it. */
-export default function TerminalDrawer({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export default function TerminalDrawer({
+	tab,
+	visible,
+	onClose,
+}: {
+	tab: string;
+	visible: boolean;
+	onClose: () => void;
+}) {
 	const host = useRef<HTMLDivElement>(null);
 	const term = useRef<Terminal | null>(null);
 
@@ -35,16 +43,16 @@ export default function TerminalDrawer({ visible, onClose }: { visible: boolean;
 		// Async wrapper: outside the Tauri app `listen` throws synchronously.
 		const unlisten = (async () =>
 			Promise.all([
-				listen<string>('term-data', (e) => xterm.write(e.payload)),
-				listen('term-exit', () => xterm.write('\r\n[process exited]\r\n')),
+				listen<{ tab: string; data: string }>('term-data', (e) => e.payload.tab === tab && xterm.write(e.payload.data)),
+				listen<{ tab: string }>('term-exit', (e) => e.payload.tab === tab && xterm.write('\r\n[process exited]\r\n')),
 			]))();
-		const typed = xterm.onData((data) => api.termWrite(data));
-		const resized = xterm.onResize(({ cols, rows }) => api.termResize(cols, rows));
+		const typed = xterm.onData((data) => api.termWrite(tab, data));
+		const resized = xterm.onResize(({ cols, rows }) => api.termResize(tab, cols, rows));
 		const observer = new ResizeObserver(() => fit.fit());
 		observer.observe(el);
 
 		let alive = true;
-		unlisten.then(() => alive && api.termOpen(xterm.cols, xterm.rows)).catch((e) => xterm.write(cleanError(e)));
+		unlisten.then(() => alive && api.termOpen(tab, xterm.cols, xterm.rows)).catch((e) => xterm.write(cleanError(e)));
 
 		const unwatch = onThemeChange(() => {
 			xterm.options.theme = termTheme();
@@ -62,10 +70,10 @@ export default function TerminalDrawer({ visible, onClose }: { visible: boolean;
 					b();
 				})
 				.catch(() => undefined);
-			api.termClose().catch(() => undefined);
+			api.termClose(tab).catch(() => undefined);
 			xterm.dispose();
 		};
-	}, []);
+	}, [tab]);
 
 	useEffect(() => {
 		if (visible) {

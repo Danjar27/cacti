@@ -7,9 +7,10 @@ import type { Worktree } from '../bindings/Worktree';
 import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
 import DiffOverlay from '../ui/DiffOverlay';
+import SearchField, { searchBar, searchRadius } from '../ui/SearchField';
 import Select from '../ui/Select';
 import Splitter from '../ui/Splitter';
-import { column, columns, field, sectionIcon, toolbar } from '../ui/styles';
+import { column, columns, sectionIcon } from '../ui/styles';
 import BranchTree from './BranchTree';
 import { bulkMenu } from './bulk';
 import CommitDetails from './CommitDetails';
@@ -166,15 +167,10 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync, logB
 			</div>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(160, Math.min(600, w + dx)))} />
 			<div className={cn(column, '@container min-w-90 flex-1 bg-editor')}>
-				<div className={toolbar}>
-					<input
-						className={cn(field, 'flex-1')}
-						placeholder="Text, hash or author"
-						value={filter}
-						onChange={(e) => setFilter(e.target.value)}
-					/>
+				<div className={searchBar}>
+					<SearchField placeholder="Text, hash or author" value={filter} onChange={(e) => setFilter(e.target.value)} />
 					<Select
-						className={cn({ 'text-muted': !logBranch, 'text-accent': logBranch })}
+						className={cn(searchRadius, { 'text-muted': !logBranch, 'text-accent': logBranch })}
 						label="Branch shown in the log"
 						value={logBranch ?? ''}
 						onChange={(v) => setLogBranch(v || null)}

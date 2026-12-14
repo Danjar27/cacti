@@ -1,36 +1,43 @@
-import { CaretDownIcon, FolderOpenIcon, GearIcon, GitForkIcon } from '@phosphor-icons/react';
+import { FolderOpenIcon, GearIcon, GitForkIcon } from '@phosphor-icons/react';
+import { getVersion } from '@tauri-apps/api/app';
 import { open } from '@tauri-apps/plugin-dialog';
-import { useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { cleanError } from '../actions';
 import * as api from '../api';
 import { LANE_COLORS } from '../branches/graphPaths';
 import { cn } from '../ui/cn';
 import { ask } from '../ui/Dialog';
+import Logo from '../ui/Logo';
 import { sectionHeader } from '../ui/styles';
 import { toast } from '../ui/Toast';
 import ForgetButton from './ForgetButton';
 
 type Props = {
-	root: string;
-	name: string;
+	/** The active tab's project, if it has one. */
+	root: string | null;
 	onOpen: (path: string) => void;
 	onPick: () => void;
 	onSettings: () => void;
 };
 
-const ID = 'project-menu';
 const item = 'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left hover:bg-active';
 /** Clicking an item closes the menu natively. */
-const closes = { popoverTarget: ID, popoverTargetAction: 'hide' } as const;
+const closes = (id: string) => ({ popoverTarget: id, popoverTargetAction: 'hide' }) as const;
 
 const pickFolder = async (title: string) => {
 	const dir = await open({ directory: true, multiple: false, title });
 	return typeof dir === 'string' ? dir : null;
 };
 
-/** The project name in the header: create, open or clone a repository, or switch to a recent one. */
-export default function ProjectMenu({ root, name, onOpen, onPick, onSettings }: Props) {
+/** The logo in the tab strip: open, clone or switch project, settings, version. */
+export default function ProjectMenu({ root, onOpen, onPick, onSettings }: Props) {
 	const [recent, setRecent] = useState<string[]>([]);
+	// Every open tab renders its own menu.
+	const ID = useId();
+	const [version, setVersion] = useState('dev');
+	useEffect(() => {
+		getVersion().then(setVersion, () => undefined);
+	}, []);
 
 	const clone = async () => {
 		const url = await ask({ title: 'Clone repository', input: { label: 'Repository URL' }, ok: 'Next' });
@@ -48,7 +55,7 @@ export default function ProjectMenu({ root, name, onOpen, onPick, onSettings }: 
 			className={cn(item, 'pr-10')}
 			onClick={() => onOpen(path)}
 			title={path}
-			{...closes}
+			{...closes(ID)}
 		>
 			<Avatar path={path} />
 			<span className="min-w-0">
@@ -63,35 +70,33 @@ export default function ProjectMenu({ root, name, onOpen, onPick, onSettings }: 
 		<>
 			<button
 				type="button"
-				className="flex h-8.5 items-center gap-1.5 rounded-lg px-3 text-lg font-semibold text-fg-strong hover:bg-row-hover"
+				className="mr-2 flex size-8 flex-none items-center justify-center rounded-lg text-fg-strong hover:bg-row-hover"
 				popoverTarget={ID}
-				title="Switch project"
+				title="Cacti"
+				aria-label="Cacti menu"
 			>
-				{name}
-				<CaretDownIcon className="text-muted" size={12} aria-hidden="true" />
+				<Logo size={18} />
 			</button>
 			{/* No display utility here: it would override the popover's hidden state. */}
 			<div
 				id={ID}
 				popover="auto"
-				className="inset-auto top-12 left-22 m-0 max-h-[70vh] w-80 overflow-auto rounded-xl border border-border-strong bg-control p-1.5 text-fg shadow-popover in-[.browser]:left-3"
+				className="inset-auto top-11 left-22 in-[.browser]:left-3 m-0 max-h-[70vh] w-80 overflow-auto rounded-xl border border-border-strong bg-control p-1.5 text-fg shadow-popover"
 				onToggle={(e) => {
 					if (e.newState === 'open') {
 						api.recentRepos().then(setRecent, () => setRecent([]));
 					}
 				}}
 			>
-				<button type="button" className={item} onClick={onPick} {...closes}>
+				<button type="button" className={item} onClick={onPick} {...closes(ID)}>
 					<FolderOpenIcon aria-hidden="true" /> Open…<span className="ml-auto text-sm text-muted">⌘O</span>
 				</button>
-				<button type="button" className={item} onClick={clone} {...closes}>
+				<button type="button" className={item} onClick={clone} {...closes(ID)}>
 					<GitForkIcon aria-hidden="true" /> Clone repository…
 				</button>
-				<button type="button" className={item} onClick={onSettings} {...closes}>
+				<button type="button" className={item} onClick={onSettings} {...closes(ID)}>
 					<GearIcon aria-hidden="true" /> Settings…
 				</button>
-				<div className={cn(sectionHeader, 'mt-1 border-t border-border-strong px-2.5 pt-2.5')}>Open project</div>
-				{project(root)}
 				{others.length > 0 && (
 					<>
 						<div className={cn(sectionHeader, 'mt-1 border-t border-border-strong px-2.5 pt-2.5')}>Recent projects</div>
@@ -103,13 +108,14 @@ export default function ProjectMenu({ root, name, onOpen, onPick, onSettings }: 
 						))}
 					</>
 				)}
+				<div className="mt-1 px-2.5 pt-1.5 pb-1 text-sm text-muted">Cacti {version}</div>
 			</div>
 		</>
 	);
 }
 
 /** A colored initial per project, so recent ones are told apart at a glance. */
-function Avatar({ path }: { path: string }) {
+export function Avatar({ path, className = 'size-7 text-sm' }: { path: string; className?: string }) {
 	const initials = (path.split('/').pop() ?? '')
 		.split(/[-_. ]+/)
 		.filter(Boolean)
@@ -119,7 +125,7 @@ function Avatar({ path }: { path: string }) {
 	const hash = [...path].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
 	return (
 		<span
-			className="flex size-7 flex-none items-center justify-center rounded-md text-sm font-semibold text-bg"
+			className={cn('flex flex-none items-center justify-center rounded-md font-semibold text-bg', className)}
 			style={{ background: LANE_COLORS[hash % LANE_COLORS.length] }}
 			aria-hidden="true"
 		>

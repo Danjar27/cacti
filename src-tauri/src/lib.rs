@@ -41,7 +41,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
-        .manage(state::AppState::default())
+        .manage(state::Tabs::default())
         .manage(term::TermState::default())
         .invoke_handler(tauri::generate_handler![commands::call])
         .run(tauri::generate_context!())

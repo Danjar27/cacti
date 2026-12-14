@@ -1,7 +1,7 @@
-import type { Tab } from '../App';
 import { act } from '../actions';
 import type { RepoOp } from '../bindings/RepoOp';
 import { button } from '../ui/styles';
+import type { Tab } from '../Workspace';
 
 const OP_LABEL: Record<RepoOp, string> = {
 	Merge: 'Merge',
