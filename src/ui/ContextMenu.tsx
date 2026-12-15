@@ -1,9 +1,24 @@
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 
 export type MenuItem = { label: string; onClick: () => void; disabled?: boolean; icon?: ReactNode } | 'sep';
 export type MenuState = { x: number; y: number; items: MenuItem[] } | null;
 
-export default function ContextMenu({ menu, onClose }: { menu: MenuState; onClose: () => void }) {
+export default function ContextMenu({
+	menu,
+	onClose,
+	focusFirst,
+}: {
+	menu: MenuState;
+	onClose: () => void;
+	focusFirst?: boolean;
+}) {
+	const container = useRef<HTMLDivElement>(null);
+	const visible = !!menu;
+	useEffect(() => {
+		if (visible && focusFirst) {
+			container.current?.querySelector('button')?.focus({ preventScroll: true });
+		}
+	}, [visible, focusFirst]);
 	useEffect(() => {
 		if (!menu) {
 			return;
@@ -25,6 +40,7 @@ export default function ContextMenu({ menu, onClose }: { menu: MenuState; onClos
 	const top = Math.min(menu.y, window.innerHeight - menu.items.length * 30 - 16);
 	return (
 		<div
+			ref={container}
 			className="fixed z-50 min-w-55 rounded-xl border border-border-strong bg-control p-1.5 shadow-popover"
 			style={{ left: Math.min(menu.x, window.innerWidth - 240), top: Math.max(4, top) }}
 		>

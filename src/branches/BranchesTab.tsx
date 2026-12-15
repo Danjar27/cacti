@@ -260,6 +260,9 @@ export default function BranchesTab({
 			)}
 			{diffFile && selected && (
 				<DiffOverlay
+					key={selected}
+					oldPath={diffFile.old_path}
+					hash={selected}
 					title={diffFile.old_path ? `${diffFile.old_path} → ${diffFile.path}` : diffFile.path}
 					load={() => api.getFileDiff(selected, diffFile)}
 					onClose={() => setDiffFile(null)}

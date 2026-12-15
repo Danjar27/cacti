@@ -137,3 +137,28 @@
 		accent-color: var(--color-accent);
 	}
 }
+
+[data-row] {
+	cursor: pointer;
+	user-select: none;
+	-webkit-user-select: none;
+}
+[data-row]:hover,
+[data-row].picked {
+	color: var(--color-accent);
+	background-color: var(--color-accent-tint);
+}
+.line-picked {
+	box-shadow:
+		inset 2px 0 var(--color-accent),
+		inset 0 0 0 100vmax color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+.line-view:focus-visible {
+	outline: 1px solid var(--color-accent);
+	outline-offset: -1px;
+}
+
+.line-view .cm-content {
+	-webkit-user-select: text;
+	user-select: text;
+}

@@ -1,8 +1,10 @@
 import { unifiedMergeView } from '@codemirror/merge';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect } from 'react';
 import type { FileDiff } from '../bindings/FileDiff';
+import { editorLines } from '../selection/editor';
+import { useLines } from '../selection/Selection';
 import { cn } from './cn';
 import { diffGutters } from './diffGutters';
 import { highlight, languageFor } from './highlight';
@@ -37,53 +39,84 @@ export const editorTheme = EditorView.theme(
 
 const ext = [EditorView.editable.of(false), EditorState.readOnly.of(true), editorTheme];
 
-/** Read-only unified diff: removed lines sit above the added ones, long unchanged stretches are collapsed. */
-export default function DiffView({ diff }: { diff: FileDiff }) {
-	const host = useRef<HTMLDivElement>(null);
-	useEffect(() => {
-		if (!host.current || diff.binary) {
-			return;
-		}
+type Comparison = { comparison: string; oldPath?: string | null };
+export default function DiffView({ diff, ...props }: { diff: FileDiff } & Comparison) {
+	if (diff.binary) {
+		return <div className={empty}>Binary file</div>;
+	}
+	return <Reader {...props} path={diff.path} text={diff.new_text} original={diff.old_text} />;
+}
+
+export function Reader({
+	path,
+	text,
+	original,
+	comparison,
+	oldPath,
+}: {
+	path: string;
+	text: string;
+	original?: string;
+	comparison?: string;
+	oldPath?: string | null;
+}) {
+	const { host, model, controls, clear } = useLines({ path, comparison, oldPath });
+	useLayoutEffect(() => {
 		let view: EditorView | undefined;
 		let stale = false;
-		languageFor(diff.path).then((lang) => {
+		clear.current();
+		languageFor(path).then((lang) => {
 			if (stale || !host.current) {
 				return;
 			}
+			let lines: ReturnType<typeof editorLines> | undefined;
 			view = new EditorView({
 				parent: host.current,
 				state: EditorState.create({
-					doc: diff.new_text,
+					doc: text,
 					extensions: [
-						unifiedMergeView({
-							original: diff.old_text,
-							gutter: false,
-							mergeControls: false,
-							collapseUnchanged: { margin: 4, minSize: 8 },
-						}),
+						original === undefined
+							? []
+							: unifiedMergeView({
+									original,
+									gutter: false,
+									mergeControls: false,
+									deletedChunkMaxLines: Infinity,
+									collapseUnchanged: { margin: 4, minSize: 8 },
+								}),
 						diffGutters,
 						...ext,
 						highlight,
 						lang ?? [],
+						EditorView.updateListener.of(() => lines?.redraw()),
 					],
 				}),
 			});
+			lines = editorLines(view);
+			model.current = lines;
+			lines.redraw();
 		});
 		return () => {
 			stale = true;
+			model.current = null;
 			view?.destroy();
 		};
-	}, [diff]);
-	if (diff.binary) {
-		return <div className={empty}>Binary file</div>;
-	}
-	return <div className="min-h-0 flex-1 overflow-hidden [&_.cm-editor]:h-full" ref={host} />;
+	}, [path, text, original, host, model, clear]);
+	return (
+		<>
+			{controls}
+			<section
+				aria-label="Line selection. Space selects a line, Shift plus arrows extends. Shift F10 opens copy options."
+				className="line-view min-h-0 flex-1 overflow-hidden [&_.cm-editor]:h-full"
+				ref={host}
+			/>
+		</>
+	);
 }
 
-/** The diff once loaded, with its loading and error states. */
-export function DiffPane({ diff, error }: { diff: FileDiff | null; error: string | null }) {
+export function DiffPane({ diff, error, ...props }: { diff: FileDiff | null; error: string | null } & Comparison) {
 	if (error) {
 		return <div className={cn(empty, errorText)}>{error}</div>;
 	}
-	return diff ? <DiffView diff={diff} /> : <div className={empty}>Loading…</div>;
+	return diff ? <DiffView diff={diff} {...props} /> : <div className={empty}>Loading…</div>;
 }
