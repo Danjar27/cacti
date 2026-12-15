@@ -21,6 +21,7 @@ import { cn } from './ui/cn';
 import { ask } from './ui/Dialog';
 import { button, count, keyHint } from './ui/styles';
 import { toast } from './ui/Toast';
+import { useReveal } from './useReveal';
 
 export type Tab = 'branches' | 'files' | 'changes' | 'stashes';
 /** In header order: ⌘1 opens the first. */
@@ -60,6 +61,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 	const [counts, setCounts] = useState({ changes: 0, conflicts: 0, stashes: 0 });
 	// Lifted here so the log's branch filter survives switching tabs.
 	const [logBranch, setLogBranch] = useState<string | null>(null);
+	const commit = useReveal(() => setTab('branches'));
 	const [op, setOp] = useState<RepoOp | null>(null);
 	const [busy, setBusy] = useState<string | null>(null);
 
@@ -278,9 +280,11 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 						onSync={remote}
 						logBranch={logBranch}
 						setLogBranch={setLogBranch}
+						reveal={commit.reveal}
+						onRevealed={commit.clear}
 					/>
 				)}
-				{tab === 'files' && <FilesTab />}
+				{tab === 'files' && <FilesTab onShowCommit={commit.show} />}
 				{tab === 'stashes' && <StashesTab version={version} />}
 				{tab === 'changes' && <ChangesTab version={version} />}
 			</main>

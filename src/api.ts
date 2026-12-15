@@ -48,6 +48,8 @@ export const getRepoInfo = () => invoke<RepoInfo>('get_repo_info');
 /** `branch`: only that branch's history; null for every branch. */
 export const getLog = (branch: string | null, skip: number, limit: number) =>
 	invoke<LogRow[]>('get_log', { branch, skip, limit });
+/** Commits that touched a file or folder, newest first. */
+export const getPathLog = (path: string, limit: number) => invoke<Commit[]>('get_path_log', { path, limit });
 export const getRefs = () => invoke<Branch[]>('get_refs');
 export const getWorktrees = () => invoke<Worktree[]>('get_worktrees');
 export const getHead = () => invoke<HeadInfo>('get_head');

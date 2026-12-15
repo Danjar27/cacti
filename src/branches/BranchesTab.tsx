@@ -35,9 +35,21 @@ type Props = {
 	/** The one branch the log is limited to; null shows all. */
 	logBranch: string | null;
 	setLogBranch: React.Dispatch<React.SetStateAction<string | null>>;
+	/** A commit to select and scroll to, e.g. from the file history. */
+	reveal: string | null;
+	onRevealed: () => void;
 };
 
-export default function BranchesTab({ version, onOpenRepo, syncing, onSync, logBranch, setLogBranch }: Props) {
+export default function BranchesTab({
+	version,
+	onOpenRepo,
+	syncing,
+	onSync,
+	logBranch,
+	setLogBranch,
+	reveal,
+	onRevealed,
+}: Props) {
 	const [refs, setRefs] = useState<Branch[]>([]);
 	const [worktrees, setWorktrees] = useState<Worktree[]>([]);
 	const [root, setRoot] = useState('');
@@ -47,12 +59,21 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync, logB
 	const [marked, setMarked] = useState<string[]>([]);
 	const [selected, setSelected] = useState<string | null>(null);
 	const [jumpTo, setJumpTo] = useState<string | null>(null);
+	useEffect(() => {
+		if (reveal) {
+			setLogBranch(null); // all branches, so the commit is in the log
+			setSelected(reveal);
+			setJumpTo(reveal);
+			onRevealed();
+		}
+	}, [reveal, onRevealed, setLogBranch]);
 	const [filter, setFilter] = useState('');
 	const [author, setAuthor] = useState('');
 	const [authors, setAuthors] = useState<string[]>([]);
 	// The one branch the log is limited to; null shows all.
 	const [diffFile, setDiffFile] = useState<FileChange | null>(null);
 	const [menu, setMenu] = useState<MenuState>(null);
+	const [context, setContext] = useState<string | null>(null);
 	const [rebaseFrom, setRebaseFrom] = useState<string | null>(null);
 	const [leftW, setLeftW] = useState(260);
 	const [rightW, setRightW] = useState(380);
@@ -222,7 +243,11 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync, logB
 					columns={shown}
 					onAuthors={setAuthors}
 					label={label}
-					onContext={(r, e) => setMenu({ ...at(e), items: commitMenu(r, current, root, setRebaseFrom) })}
+					onContext={(r, e) => {
+						setContext(r.commit.hash);
+						setMenu({ ...at(e), items: commitMenu(r, current, root, setRebaseFrom) });
+					}}
+					context={context}
 				/>
 			</div>
 			{selected && (
@@ -243,7 +268,13 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync, logB
 			{rebaseFrom && (
 				<RebaseDialog from={rebaseFrom} branch={current?.name ?? 'HEAD'} onClose={() => setRebaseFrom(null)} />
 			)}
-			<ContextMenu menu={menu} onClose={() => setMenu(null)} />
+			<ContextMenu
+				menu={menu}
+				onClose={() => {
+					setMenu(null);
+					setContext(null);
+				}}
+			/>
 		</div>
 	);
 }

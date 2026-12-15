@@ -30,6 +30,8 @@ type Props = {
 	jumpTo: string | null;
 	/** The tip commit of the branch picked in the tree, lightly marked. */
 	tip: string | null;
+	/** The commit a context menu is open on: highlighted like the selection, without opening its details. */
+	context: string | null;
 	onContext?: (row: LogRow, e: React.MouseEvent) => void;
 	filter: string;
 	/** Show only this author's commits; empty for everyone. */
@@ -51,6 +53,7 @@ export default function LogTable({
 	onSelect,
 	jumpTo,
 	tip,
+	context,
 	onContext,
 	filter,
 	author,
@@ -163,31 +166,22 @@ export default function LogTable({
 		}
 	}, [items, rows, done, loadMore, filtering]);
 
-	// Scroll to a commit (e.g. branch click) without selecting it, paging in up to 20 pages to find it.
+	// Scroll to a commit (branch click, file history) without selecting it, paging in rows until it appears.
+	const jumped = useRef<string | null>(null);
 	useEffect(() => {
-		if (!jumpTo) {
+		if (!jumpTo || jumped.current === jumpTo) {
+			jumped.current = jumpTo;
 			return;
 		}
-		let cancelled = false;
-		(async () => {
-			let cur = rows;
-			for (let i = 0; i < 20 && !cancelled; i++) {
-				const idx = cur.findIndex((r) => r.commit.hash === jumpTo);
-				if (idx >= 0) {
-					virt.scrollToIndex(idx, { align: 'center' });
-					return;
-				}
-				if (cur.length && cur.length % PAGE !== 0) {
-					return;
-				}
-				cur = await loadMore(cur);
-			}
-		})();
-		return () => {
-			cancelled = true;
-		};
+		const idx = visible.findIndex((r) => r.commit.hash === jumpTo);
+		if (idx >= 0) {
+			jumped.current = jumpTo;
+			virt.scrollToIndex(idx, { align: 'center' });
+		} else if (!done && !filtering) {
+			loadMore(rows);
+		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [jumpTo]);
+	}, [jumpTo, visible, done, loadMore]);
 
 	const onKey = (e: React.KeyboardEvent) => {
 		if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') {
@@ -217,7 +211,7 @@ export default function LogTable({
 					{items.map((it) => {
 						const r = visible[it.index];
 						const prev = filtering ? undefined : visible[it.index - 1]?.graph;
-						const isSel = r.commit.hash === selected;
+						const isSel = r.commit.hash === selected || r.commit.hash === context;
 						const meta = cn('flex-none', { 'text-fg': isSel, 'text-muted': !isSel });
 						return (
 							<div
