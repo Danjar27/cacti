@@ -47,6 +47,7 @@
 			},
 			"a11y": {
 				"noAutofocus": "off",
+				"noLabelWithoutControl": { "level": "error", "options": { "inputComponents": ["Checkbox"] } },
 				"noStaticElementInteractions": "warn",
 				"useKeyWithClickEvents": "warn",
 				"noNoninteractiveTabindex": "warn"

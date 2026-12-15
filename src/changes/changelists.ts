@@ -5,7 +5,9 @@ export const DEFAULT_LIST = 'Changes';
 
 /** Persisted per repository (see `set_changelists`). Paths not in any list belong to DEFAULT_LIST. */
 export type ChangelistData = { lists: { name: string; paths: string[] }[] };
-export type Group = { name: string; staged: FileChange[]; unstaged: FileChange[] };
+/** A changed file as the list shows it: once, on the side where it still differs (the working tree wins). */
+export type Entry = { file: FileChange; side: 'staged' | 'unstaged' };
+export type Group = { name: string; entries: Entry[] };
 
 export const normalize = (raw: unknown): ChangelistData =>
 	raw && typeof raw === 'object' && Array.isArray((raw as ChangelistData).lists)
@@ -20,19 +22,18 @@ export function groupChanges(status: Status, data: ChangelistData | null): Group
 			owner.set(p, l.name);
 		}
 	}
-	const groups: Group[] = [DEFAULT_LIST, ...lists.map((l) => l.name)].map((name) => ({
-		name,
-		staged: [],
-		unstaged: [],
-	}));
+	const groups: Group[] = [DEFAULT_LIST, ...lists.map((l) => l.name)].map((name) => ({ name, entries: [] }));
 	const byName = new Map(groups.map((g) => [g.name, g]));
-	const place = (f: FileChange, side: 'staged' | 'unstaged') =>
-		byName.get(owner.get(f.path) ?? DEFAULT_LIST)![side].push(f);
-	for (const f of status.staged) {
-		place(f, 'staged');
+	// A file both staged and edited since appears once; setting it again keeps its place.
+	const merged = new Map<string, Entry>();
+	for (const file of status.staged) {
+		merged.set(file.path, { file, side: 'staged' });
 	}
-	for (const f of status.unstaged) {
-		place(f, 'unstaged');
+	for (const file of status.unstaged) {
+		merged.set(file.path, { file, side: 'unstaged' });
+	}
+	for (const e of merged.values()) {
+		byName.get(owner.get(e.file.path) ?? DEFAULT_LIST)?.entries.push(e);
 	}
 	return groups;
 }

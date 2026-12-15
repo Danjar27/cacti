@@ -4,6 +4,7 @@ import { act, attempt } from '../actions';
 import * as api from '../api';
 import type { FileChange } from '../bindings/FileChange';
 import type { Status } from '../bindings/Status';
+import Checkbox from '../ui/Checkbox';
 import ContextMenu, { type MenuItem, type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
 import { ask, confirmDanger } from '../ui/Dialog';
@@ -18,7 +19,6 @@ import {
 	fileStatus,
 	list,
 	row as rowClass,
-	sectionAction,
 	sectionHeader,
 	sectionIcon,
 	small,
@@ -27,13 +27,14 @@ import {
 import { toast } from '../ui/Toast';
 import CommitPanel from './CommitPanel';
 import { type ChangelistData, DEFAULT_LIST, groupChanges, moveToList, normalize } from './changelists';
+import { useChangelistDrag } from './useChangelistDrag';
+import { useCommitSelection } from './useCommitSelection';
 import WorkingDiff from './WorkingDiff';
 
 export type Side = 'staged' | 'unstaged' | 'untracked' | 'conflicted';
 export type Sel = { file: FileChange; side: Side };
 const EMPTY: Status = { staged: [], unstaged: [], untracked: [], conflicted: [] };
 const POLL_MS = 3000;
-const subsection = 'px-2 pt-1.5 pb-0.5 text-xs font-medium text-dim';
 
 export default function ChangesTab({ version }: { version: number }) {
 	const [status, setStatus] = useState<Status>(EMPTY);
@@ -91,13 +92,12 @@ export default function ChangesTab({ version }: { version: number }) {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [status]);
 
+	const { checked, check, prepareCommit } = useCommitSelection(status);
+
 	const saveLists = (d: ChangelistData) => {
 		setLists(d);
 		api.setChangelists(d).catch((e) => toast(String(e), 'error'));
 	};
-
-	const toggle = (f: FileChange, side: Side) =>
-		attempt(() => (side === 'staged' ? api.unstage([f.path]) : api.stage([f.path])));
 
 	const rollback = async (files: FileChange[]) => {
 		if (!files.length) {
@@ -120,11 +120,19 @@ export default function ChangesTab({ version }: { version: number }) {
 		const r = await ask({
 			title: 'Stash changes',
 			input: { label: 'Message (optional)', optional: true },
-			checkbox: { label: 'Include unversioned files', value: false },
 			ok: 'Stash',
 		});
 		if (r) {
-			await act({ type: 'StashPush', message: r.value, include_untracked: r.checked }, 'Changes stashed');
+			const untracked = new Set(status.untracked.map((f) => f.path));
+			await act(
+				{
+					type: 'StashPush',
+					message: r.value,
+					include_untracked: [...checked].some((p) => untracked.has(p)),
+					paths: [...checked],
+				},
+				'Changes stashed',
+			);
 		}
 	};
 
@@ -132,11 +140,9 @@ export default function ChangesTab({ version }: { version: number }) {
 		const items: MenuItem[] = [];
 		if (side === 'conflicted') {
 			items.push({ label: 'Mark as resolved (stage)', onClick: () => attempt(() => api.stage([f.path])) });
-		} else {
-			items.push({ label: side === 'staged' ? 'Unstage' : 'Stage', onClick: () => toggle(f, side) });
 		}
 		items.push({ label: 'Rollback…', onClick: () => rollback([f]) });
-		if (side === 'staged' || side === 'unstaged') {
+		if (side !== 'conflicted') {
 			items.push('sep');
 			for (const name of [DEFAULT_LIST, ...lists.lists.map((l) => l.name)]) {
 				items.push({ label: `Move to “${name}”`, onClick: () => saveLists(moveToList(lists, [f.path], name)) });
@@ -156,6 +162,20 @@ export default function ChangesTab({ version }: { version: number }) {
 	};
 
 	const groups = groupChanges(status, lists);
+	// One entry per checked path, whichever side it differs on.
+	const checkedFiles = [...status.untracked, ...status.unstaged, ...status.staged].filter(
+		(f, i, all) => checked.has(f.path) && all.findIndex((x) => x.path === f.path) === i,
+	);
+	// An unversioned file dropped on a list is added first, so it joins that list as a tracked change.
+	const drag = useChangelistDrag(async (s, name) => {
+		if (s.side === 'conflicted') {
+			return;
+		}
+		if (s.side === 'untracked') {
+			await attempt(() => api.stage([s.file.path]));
+		}
+		saveLists(moveToList(lists, [s.file.path], name));
+	});
 
 	const row = (f: FileChange, side: Side, indent = 8) => {
 		const isSel = sel?.file.path === f.path && sel.side === side;
@@ -171,14 +191,14 @@ export default function ChangesTab({ version }: { version: number }) {
 					setMenu({ x: e.clientX, y: e.clientY, items: fileMenu(f, side) });
 				}}
 				title={f.old_path ? `${f.old_path} → ${f.path}` : f.path}
+				{...(side !== 'conflicted' && drag.source({ file: f, side }))}
 			>
 				{side !== 'conflicted' && (
-					<input
-						type="checkbox"
-						checked={side === 'staged'}
-						onChange={() => toggle(f, side)}
+					<Checkbox
+						checked={checked.has(f.path)}
+						onChange={(e) => check([f.path], e.target.checked)}
 						onClick={(e) => e.stopPropagation()}
-						title={side === 'staged' ? 'Unstage' : 'Stage'}
+						title="Include in commit"
 					/>
 				)}
 				<FileIcon path={f.path} />
@@ -199,19 +219,20 @@ export default function ChangesTab({ version }: { version: number }) {
 					<button
 						type="button"
 						className={button.small}
-						disabled={total === 0}
-						onClick={() => rollback([...status.staged, ...status.unstaged, ...status.untracked])}
-						title="Discard every change"
+						disabled={checked.size === 0}
+						onClick={() => rollback(checkedFiles)}
+						title="Discard the changes to the checked files"
 					>
-						<ArrowCounterClockwiseIcon aria-hidden="true" /> Rollback all
+						<ArrowCounterClockwiseIcon aria-hidden="true" /> Rollback
 					</button>
 					<button
 						type="button"
 						className={button.small}
-						disabled={status.staged.length + status.unstaged.length + status.untracked.length === 0}
+						disabled={checked.size === 0}
 						onClick={stash}
+						title="Stash the checked files"
 					>
-						Stash…
+						Stash
 					</button>
 					<div className="flex-1" />
 					<button
@@ -240,63 +261,50 @@ export default function ChangesTab({ version }: { version: number }) {
 						</>
 					)}
 					{groups.map((g) => {
-						const n = g.staged.length + g.unstaged.length;
-						if (n === 0 && g.name === DEFAULT_LIST && lists.lists.length === 0) {
+						const paths = g.entries.map((e) => e.file.path);
+						if (paths.length === 0 && g.name === DEFAULT_LIST && lists.lists.length === 0) {
 							return null;
 						}
 						const custom = g.name !== DEFAULT_LIST;
 						return (
-							<div key={g.name}>
-								<div className={sectionHeader}>
-									{g.name} <span className={count}>{n}</span>
-									<span className="flex-1" />
-									{n > 0 && (
-										<button
-											type="button"
-											className={sectionAction}
-											title="Stage all in this list"
-											onClick={() => attempt(() => api.stage(g.unstaged.map((f) => f.path)))}
-										>
-											stage all
-										</button>
-									)}
-									{custom && n === 0 && (
-										<button
-											type="button"
-											className={sectionIcon}
-											title="Delete changelist"
-											aria-label="Delete changelist"
-											onClick={() => saveLists({ lists: lists.lists.filter((l) => l.name !== g.name) })}
-										>
-											<XIcon aria-hidden="true" />
-										</button>
-									)}
-								</div>
-								{g.staged.length > 0 && <div className={subsection}>Staged</div>}
-								{g.staged.map((f) => row(f, 'staged', 12))}
-								{g.unstaged.length > 0 && <div className={subsection}>Unstaged</div>}
-								{g.unstaged.map((f) => row(f, 'unstaged', 12))}
+							<div key={g.name} className={cn({ 'bg-row-hover': drag.over === g.name })} {...drag.target(g.name)}>
+								<GroupHeader
+									title={g.name}
+									paths={paths}
+									checked={checked}
+									onCheck={check}
+									action={
+										custom &&
+										paths.length === 0 && (
+											<button
+												type="button"
+												className={sectionIcon}
+												title="Delete changelist"
+												aria-label="Delete changelist"
+												onClick={() => saveLists({ lists: lists.lists.filter((l) => l.name !== g.name) })}
+											>
+												<XIcon aria-hidden="true" />
+											</button>
+										)
+									}
+								/>
+								{g.entries.map((e) => row(e.file, e.side, 12))}
 							</div>
 						);
 					})}
 					{status.untracked.length > 0 && (
 						<>
-							<div className={sectionHeader}>
-								Unversioned files <span className={count}>{status.untracked.length}</span>
-								<span className="flex-1" />
-								<button
-									type="button"
-									className={sectionAction}
-									onClick={() => attempt(() => api.stage(status.untracked.map((f) => f.path)))}
-								>
-									add all
-								</button>
-							</div>
-							{status.untracked.map((f) => row(f, 'untracked'))}
+							<GroupHeader
+								title="Unversioned files"
+								paths={status.untracked.map((f) => f.path)}
+								checked={checked}
+								onCheck={check}
+							/>
+							{status.untracked.map((f) => row(f, 'untracked', 12))}
 						</>
 					)}
 				</div>
-				<CommitPanel staged={status.staged.length} branch={branch} />
+				<CommitPanel selected={checked.size} prepare={prepareCommit} branch={branch} />
 			</div>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(260, Math.min(700, w + dx)))} />
 			<div className={cn(column, 'min-w-80 flex-1 bg-editor')}>
@@ -307,6 +315,30 @@ export default function ChangesTab({ version }: { version: number }) {
 				)}
 			</div>
 			<ContextMenu menu={menu} onClose={() => setMenu(null)} />
+		</div>
+	);
+}
+
+function GroupHeader(p: {
+	title: string;
+	paths: string[];
+	checked: Set<string>;
+	onCheck: (paths: string[], on: boolean) => void;
+	action?: React.ReactNode;
+}) {
+	const on = p.paths.filter((x) => p.checked.has(x)).length;
+	return (
+		<div className={sectionHeader}>
+			<Checkbox
+				checked={on > 0 && on === p.paths.length}
+				indeterminate={on > 0 && on < p.paths.length}
+				disabled={p.paths.length === 0}
+				onChange={(e) => p.onCheck(p.paths, e.target.checked)}
+				title="Include all in commit"
+			/>
+			{p.title} <span className={count}>{p.paths.length}</span>
+			<span className="flex-1" />
+			{p.action}
 		</div>
 	);
 }

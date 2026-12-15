@@ -40,7 +40,9 @@ export default function CommitDetails({
 	if (error) {
 		return <div className={cn(empty, errorText)}>{error}</div>;
 	}
-	if (!d || d.hash !== hash) {
+	// Local git answers in milliseconds, so the previous commit stays up until the next one lands:
+	// a loader would only flash. It shows only before the very first commit arrives.
+	if (!d) {
 		return <div className={empty}>Loading…</div>;
 	}
 	const [subject, ...rest] = d.message.split('\n');

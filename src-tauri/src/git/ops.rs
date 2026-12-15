@@ -88,6 +88,8 @@ pub enum Action {
     StashPush {
         message: String,
         include_untracked: bool,
+        /// Only these files; empty stashes everything.
+        paths: Vec<String>,
     },
     StashApply {
         index: u32,
@@ -251,6 +253,7 @@ pub fn action_args(repo: &Path, a: &Action, c: &ConsoleLog) -> Result<Vec<String
         StashPush {
             message,
             include_untracked,
+            paths,
         } => {
             let mut v = s(&["stash", "push"]);
             if *include_untracked {
@@ -258,6 +261,10 @@ pub fn action_args(repo: &Path, a: &Action, c: &ConsoleLog) -> Result<Vec<String
             }
             if !message.trim().is_empty() {
                 v.extend(s(&["-m", message.trim()]));
+            }
+            if !paths.is_empty() {
+                v.push("--".into());
+                v.extend(paths.iter().cloned());
             }
             v
         }
@@ -452,9 +459,18 @@ mod tests {
         assert_eq!(
             args(Action::StashPush {
                 message: "wip".into(),
-                include_untracked: true
+                include_untracked: true,
+                paths: vec![]
             }),
             ["stash", "push", "-u", "-m", "wip"]
+        );
+        assert_eq!(
+            args(Action::StashPush {
+                message: String::new(),
+                include_untracked: false,
+                paths: vec!["a".into(), "b/c".into()]
+            }),
+            ["stash", "push", "--", "a", "b/c"]
         );
         assert_eq!(
             args(Action::StashPop { index: 2 }),

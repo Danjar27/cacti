@@ -1,5 +1,6 @@
 import { ColumnsIcon } from '@phosphor-icons/react';
 import { useId, useRef } from 'react';
+import Checkbox from '../ui/Checkbox';
 import { cn } from '../ui/cn';
 import { searchRadius } from '../ui/SearchField';
 import { field } from '../ui/styles';
@@ -41,7 +42,7 @@ export default function ColumnsMenu({ shown, onToggle }: Props) {
 						key={c.key}
 						className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 hover:bg-active"
 					>
-						<input type="checkbox" className="accent-accent" checked={shown[c.key]} onChange={() => onToggle(c.key)} />
+						<Checkbox checked={shown[c.key]} onChange={() => onToggle(c.key)} />
 						{c.label}
 					</label>
 				))}

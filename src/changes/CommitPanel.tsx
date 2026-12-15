@@ -1,25 +1,36 @@
 import { useState } from 'react';
 import { act, attempt } from '../actions';
 import * as api from '../api';
+import Checkbox from '../ui/Checkbox';
 import { cn } from '../ui/cn';
 import { confirmDanger } from '../ui/Dialog';
 import { button, field, mono, small } from '../ui/styles';
 import { toast } from '../ui/Toast';
 
-type Props = { staged: number; branch: string | null };
+type Props = {
+	/** How many files are checked for this commit. */
+	selected: number;
+	/** Brings the index in line with the checked files; false if that failed. */
+	prepare: () => Promise<boolean>;
+	branch: string | null;
+};
 
 /** Commit message and the commit / commit-and-push buttons. */
-export default function CommitPanel({ staged, branch }: Props) {
+export default function CommitPanel({ selected, prepare, branch }: Props) {
 	const [message, setMessage] = useState('');
 	const [amend, setAmend] = useState(false);
 	const [busy, setBusy] = useState(false);
-	const nothingStaged = staged === 0;
+	const nothingSelected = selected === 0;
 
 	const doCommit = async (push: boolean) => {
 		if (!message.trim()) {
 			return toast('Write a commit message first', 'error');
 		}
 		setBusy(true);
+		if (!(await prepare())) {
+			setBusy(false);
+			return;
+		}
 		const ok = await attempt(() => api.commit(message, amend), amend ? 'Commit amended' : 'Committed');
 		if (ok) {
 			setMessage('');
@@ -59,11 +70,11 @@ export default function CommitPanel({ staged, branch }: Props) {
 	return (
 		<div className="flex max-h-[60%] flex-none flex-col border-t border-border">
 			<label className="flex items-center gap-2 px-4 pt-3.5 pb-2 font-medium">
-				<input type="checkbox" checked={amend} onChange={(e) => onAmend(e.target.checked)} /> Amend last commit
+				<Checkbox checked={amend} onChange={(e) => onAmend(e.target.checked)} /> Amend last commit
 			</label>
 			<textarea
 				className={cn(field, mono, 'mx-3 h-24 flex-none resize-none select-text border-border bg-editor py-2.5')}
-				placeholder={nothingStaged && !amend ? 'Stage changes to commit' : 'Commit message'}
+				placeholder={nothingSelected && !amend ? 'Select changes to commit' : 'Commit message'}
 				value={message}
 				onChange={(e) => setMessage(e.target.value)}
 				onKeyDown={(e) => {
@@ -76,7 +87,7 @@ export default function CommitPanel({ staged, branch }: Props) {
 				<button
 					type="button"
 					className={button.primary}
-					disabled={busy || (nothingStaged && !amend)}
+					disabled={busy || (nothingSelected && !amend)}
 					onClick={() => doCommit(false)}
 					title="⌘⏎"
 				>
@@ -85,13 +96,13 @@ export default function CommitPanel({ staged, branch }: Props) {
 				<button
 					type="button"
 					className={button.base}
-					disabled={busy || (nothingStaged && !amend) || !branch}
+					disabled={busy || (nothingSelected && !amend) || !branch}
 					onClick={() => doCommit(true)}
 					title="⇧⌘⏎"
 				>
 					{amend ? 'Amend and Push' : 'Commit and Push'}
 				</button>
-				<span className={cn(small, 'text-muted')}>{staged} staged</span>
+				<span className={cn(small, 'text-muted')}>{selected} selected</span>
 			</div>
 		</div>
 	);
