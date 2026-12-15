@@ -231,7 +231,6 @@ export default function LogTable({
 								onClick={() => onSelect(r.commit.hash)}
 								onContextMenu={(e) => {
 									e.preventDefault();
-									onSelect(r.commit.hash);
 									onContext?.(r, e);
 								}}
 							>
