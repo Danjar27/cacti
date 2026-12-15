@@ -216,6 +216,7 @@ export default function BranchesTab({ version, onOpenRepo, syncing, onSync, logB
 					selected={selected}
 					onSelect={setSelected}
 					jumpTo={jumpTo}
+					tip={refs.find((r) => r.kind + r.name === selectedRef)?.target ?? null}
 					filter={filter}
 					author={author}
 					columns={shown}

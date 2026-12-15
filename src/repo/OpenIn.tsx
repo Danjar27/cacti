@@ -1,4 +1,4 @@
-import { CaretDownIcon, CheckIcon, FolderOpenIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, CheckIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { cleanError } from '../actions';
 import * as api from '../api';
@@ -9,6 +9,7 @@ const APPS = [
 	{ id: 'cursor', label: 'Cursor' },
 	{ id: 'vscode', label: 'VS Code' },
 	{ id: 'webstorm', label: 'WebStorm' },
+	{ id: 'intellij', label: 'IntelliJ IDEA' },
 	{ id: 'finder', label: 'Finder' },
 ];
 const ID = 'open-in-menu';
@@ -18,13 +19,14 @@ const btn = 'flex h-8.5 items-center gap-1.5 text-subtle hover:bg-row-hover hove
 /** A split button: opens the repository in the last-used editor, the caret picks another one. */
 export default function OpenIn() {
 	const [id, setId] = useState(() => localStorage.getItem(KEY) ?? 'finder');
-	const current = APPS.find((a) => a.id === id) ?? APPS[3];
+	const current = APPS.find((a) => a.id === id) ?? APPS[APPS.length - 1];
 
-	const open = (app: string) => {
+	// Picking from the menu only changes the app; the main button opens it.
+	const choose = (app: string) => {
 		localStorage.setItem(KEY, app);
 		setId(app);
-		api.openIn(app).catch((e) => toast(cleanError(e), 'error'));
 	};
+	const open = (app: string) => api.openIn(app).catch((e) => toast(cleanError(e), 'error'));
 
 	return (
 		<div className="flex">
@@ -34,7 +36,7 @@ export default function OpenIn() {
 				title={`Open in ${current.label}`}
 				onClick={() => open(current.id)}
 			>
-				<FolderOpenIcon size={15} aria-hidden="true" />
+				<AppIcon id={current.id} />
 				{current.label}
 			</button>
 			<button
@@ -66,8 +68,9 @@ export default function OpenIn() {
 						className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-active"
 						popoverTarget={ID}
 						popoverTargetAction="hide"
-						onClick={() => open(a.id)}
+						onClick={() => choose(a.id)}
 					>
+						<AppIcon id={a.id} />
 						<span className="flex-1">{a.label}</span>
 						{a.id === id && <CheckIcon className="text-accent" aria-hidden="true" />}
 					</button>
@@ -76,3 +79,5 @@ export default function OpenIn() {
 		</div>
 	);
 }
+
+const AppIcon = ({ id }: { id: string }) => <img src={`/apps/${id}.svg`} alt="" className="size-4 flex-none" />;
