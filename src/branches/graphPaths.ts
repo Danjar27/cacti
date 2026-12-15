@@ -24,12 +24,16 @@ export function rowPaths(row: GraphRow, w: number, h: number, prev?: GraphRow): 
 	for (const e of row.merges_in) {
 		const x1 = laneX(e.from_lane, w);
 		const x2 = laneX(e.to_lane, w);
-		out.push({ d: `M${x1} 0 C${x1} ${mid} ${x2} 0 ${x2} ${mid}`, color: e.color });
+		const r = Math.min(Math.abs(x2 - x1), mid);
+		const dir = Math.sign(x2 - x1);
+		out.push({ d: `M${x1} 0 V${mid - r} Q${x1} ${mid} ${x1 + dir * r} ${mid} H${x2}`, color: e.color });
 	}
 	for (const e of row.edges) {
 		const x1 = laneX(e.from_lane, w);
 		const x2 = laneX(e.to_lane, w);
-		const d = x1 === x2 ? `M${x1} ${mid} V${h}` : `M${x1} ${mid} C${x1} ${h} ${x2} ${mid} ${x2} ${h}`;
+		const r = Math.min(Math.abs(x2 - x1), mid);
+		const dir = Math.sign(x2 - x1);
+		const d = x1 === x2 ? `M${x1} ${mid} V${h}` : `M${x1} ${mid} H${x2 - dir * r} Q${x2} ${mid} ${x2} ${mid + r} V${h}`;
 		out.push({ d, color: e.color });
 	}
 	return out;

@@ -20,7 +20,7 @@ describe('rowPaths', () => {
 	test('branching edge curves from lane 0 center to lane 1 bottom', () => {
 		const [p] = rowPaths(row({ edges: [{ from_lane: 0, to_lane: 1, color: 2 }] }), 14, 22);
 		expect(p.d.startsWith('M7 11')).toBe(true);
-		expect(p.d.endsWith('21 22')).toBe(true);
+		expect(p.d.endsWith('V22')).toBe(true);
 		expect(p.color).toBe(2);
 	});
 
@@ -36,7 +36,7 @@ describe('rowPaths', () => {
 		expect(paths).toContainEqual({ d: 'M7 0 V11', color: 0 });
 		const merge = paths.find((p) => p.color === 1)!;
 		expect(merge.d.startsWith('M21 0')).toBe(true);
-		expect(merge.d.endsWith('7 11')).toBe(true);
+		expect(merge.d.endsWith('H7')).toBe(true);
 	});
 
 	test('pass-through lanes of the previous row continue through the top half', () => {
