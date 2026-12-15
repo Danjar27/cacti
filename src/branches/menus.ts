@@ -172,9 +172,8 @@ export function commitMenu(
 	return [
 		{ label: 'Copy revision number', onClick: () => navigator.clipboard.writeText(h) },
 		'sep',
-		{ label: 'Checkout revision', onClick: () => act({ type: 'CheckoutCommit', hash: h }, `Checked out ${short}`) },
-		{ label: 'New branch here…', onClick: () => newBranch(h, short) },
-		{ label: 'New worktree here…', onClick: () => newWorktree(root, null, h) },
+		{ label: 'New branch from here…', onClick: () => newBranch(h, short) },
+		{ label: 'New worktree from here…', onClick: () => newWorktree(root, null, h) },
 		{
 			label: 'New tag here…',
 			onClick: async () => {
@@ -189,12 +188,12 @@ export function commitMenu(
 			label: `Cherry-pick onto '${cur}'`,
 			onClick: () => act({ type: 'CherryPick', hash: h }, `Cherry-picked ${short}`),
 		},
-		{ label: 'Reword commit…', disabled: !current, onClick: () => rewordCommit(h) },
+		{ label: 'Edit commit…', disabled: !current, onClick: () => rewordCommit(h) },
 		{ label: 'Revert commit', onClick: () => act({ type: 'Revert', hash: h }, `Reverted ${short}`) },
 		'sep',
-		{ label: `Reset '${cur}' here (soft: keep changes staged)`, onClick: reset('Soft') },
-		{ label: `Reset '${cur}' here (mixed: keep changes unstaged)`, onClick: reset('Mixed') },
-		{ label: `Reset '${cur}' here (hard: discard changes)`, onClick: reset('Hard') },
+		{ label: 'Reset current branch to here (soft: keep changes staged)', onClick: reset('Soft') },
+		{ label: 'Reset current branch to here (mixed: keep changes unstaged)', onClick: reset('Mixed') },
+		{ label: 'Reset current branch to here (hard: discard changes)', onClick: reset('Hard') },
 		'sep',
 		{ label: 'Interactively rebase from here…', disabled: !current, onClick: () => onRebase(h) },
 	];
