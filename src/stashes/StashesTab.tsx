@@ -41,36 +41,70 @@ export default function StashesTab({ version }: { version: number }) {
 	const [sel, setSel] = useState<Stash | null>(null);
 	const [files, setFiles] = useState<FileChange[]>([]);
 	const [file, setFile] = useState<FileChange | null>(null);
-	const [diff, setDiff] = useState<FileDiff | null>(null);
+
+	const [loaded, setLoaded] = useState<{ hash: string; diff: FileDiff } | null>(null);
+	const hash = sel?.hash;
+	const diff = loaded?.hash === hash ? loaded?.diff : null;
 	const [menu, setMenu] = useState<MenuState>(null);
 	const [leftW, setLeftW] = useState(320);
 	const [midW, setMidW] = useState(280);
 
 	useEffect(() => {
+		let live = true;
 		api.getStashes().then((list) => {
+			if (!live) {
+				return;
+			}
 			setStashes(list);
 			setSel((cur) => list.find((s) => s.hash === cur?.hash) ?? list[0] ?? null);
 		});
+		return () => {
+			live = false;
+		};
 	}, [version]);
 
 	useEffect(() => {
+		setFiles([]);
 		setFile(null);
-		setDiff(null);
-		if (!sel) {
-			return setFiles([]);
+		setLoaded(null);
+		if (!hash) {
+			return;
 		}
-		api.getStashFiles(sel.hash).then((fs) => {
+		let live = true;
+		api.getStashFiles(hash).then((fs) => {
+			if (!live) {
+				return;
+			}
 			setFiles(fs);
 			setFile(fs[0] ?? null);
 		});
-	}, [sel?.hash]);
+		return () => {
+			live = false;
+		};
+	}, [hash]);
 
 	useEffect(() => {
-		if (!sel || !file) {
-			return setDiff(null);
+		if (!hash || !file) {
+			return setLoaded(null);
 		}
-		api.getStashDiff(sel.hash, file).then(setDiff);
-	}, [sel?.hash, file]);
+		setLoaded(null);
+		let live = true;
+		api.getStashDiff(hash, file).then(
+			(d) => {
+				if (live) {
+					setLoaded({ hash, diff: d });
+				}
+			},
+			() => {
+				if (live) {
+					setLoaded(null);
+				}
+			},
+		);
+		return () => {
+			live = false;
+		};
+	}, [hash, file]);
 
 	const drop = async (s: Stash) => {
 		if (await confirmDanger('Drop stash', `Drop “${s.message}”? Its changes are lost.`, 'Drop')) {
@@ -200,10 +234,20 @@ export default function StashesTab({ version }: { version: number }) {
 			<div className={cn(column, 'flex-1 bg-editor')}>
 				{file && (
 					<div className={cn(toolbar, 'px-4 py-3')}>
-						<span className={cn(mono, 'text-fg-strong')}>{file.path}</span>
+						<span className={cn(mono, 'min-w-0 truncate text-fg-strong')}>{file.path}</span>
 					</div>
 				)}
-				{diff ? <DiffView diff={diff} /> : <div className={empty}>{file ? 'Loading…' : 'Select a file'}</div>}
+				{diff && sel && file && file.path === diff.path ? (
+					<DiffView
+						comparison={
+							file.status === 'Untracked' ? `stash ${sel.hash} (untracked)` : `stash ${sel.hash}^1 → ${sel.hash}`
+						}
+						oldPath={file.old_path}
+						diff={diff}
+					/>
+				) : (
+					<div className={empty}>{file ? 'Loading…' : 'Select a file'}</div>
+				)}
 			</div>
 			<ContextMenu menu={menu} onClose={() => setMenu(null)} />
 		</div>

@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { attempt } from '../actions';
 import * as api from '../api';
 import type { FileDiff } from '../bindings/FileDiff';
 import type { Hunk } from '../bindings/Hunk';
 import type { Status } from '../bindings/Status';
+import { hunkRows } from '../selection/rows';
+import { useLines } from '../selection/Selection';
 import { cn } from '../ui/cn';
 import { DiffPane } from '../ui/DiffView';
 import { button, empty, mono, scroll, small, toolbar } from '../ui/styles';
@@ -22,36 +24,113 @@ const LINE_CLASS: Record<string, string> = {
 };
 const segment = 'h-6.5 rounded-sm px-2.5 text-sm font-medium';
 
-function HunkList({ hunks, path, staged }: { hunks: Hunk[] | null; path: string; staged: boolean }) {
+function HunkList({
+	hunks,
+	path,
+	staged,
+	comparison,
+	oldPath,
+}: {
+	hunks: Hunk[];
+	path: string;
+	staged: boolean;
+	comparison: string;
+	oldPath: string | null;
+}) {
+	const { host, model, range, controls, clear } = useLines({ path, comparison, oldPath });
+	const sections = useMemo(() => {
+		let first = 0;
+		return hunks.map((h) => {
+			const rows = hunkRows(h);
+			const section = { first, last: first + rows.length - 1, rows };
+			first += rows.length;
+			return section;
+		});
+	}, [hunks]);
+	useLayoutEffect(() => {
+		clear.current();
+		const find = (index: number) => sections.find((s) => s.first <= index && index <= s.last);
+		model.current = {
+			section: (index) => find(index) ?? { first: 0, last: -1 },
+			read: ({ first, last }) => {
+				const s = find(first);
+				return s ? s.rows.slice(first - s.first, last - s.first + 1) : [];
+			},
+		};
+		return () => {
+			model.current = null;
+		};
+	}, [sections, model, clear]);
 	return (
-		<div className={cn(scroll, mono, 'select-text py-2')}>
-			{hunks?.length === 0 && <div className={empty}>No textual changes (mode change or binary file)</div>}
-			{hunks?.map((h, i) => (
-				<div key={h.header + i} className="mx-3 mb-3 overflow-hidden rounded-lg border border-border">
-					<div className="flex items-center justify-between bg-panel py-1.5 pr-1.5 pl-3 text-muted">
-						<span>{h.header}</span>
-						<button
-							type="button"
-							className={cn(button.small, 'font-sans')}
-							onClick={() => attempt(() => api.stageHunk(path, i, staged))}
-						>
-							{staged ? 'Unstage hunk' : 'Stage hunk'}
-						</button>
-					</div>
-					{h.lines.map((l, j) => (
-						<div key={j} className={cn('min-h-5 whitespace-pre px-3 leading-5', LINE_CLASS[l[0]])}>
-							{l || ' '}
+		<>
+			{controls}
+			<section ref={host} aria-label="Hunk line selection" className={cn(scroll, mono, 'line-view select-text py-2')}>
+				{hunks.length === 0 && <div className={empty}>No textual changes (mode change or binary file)</div>}
+				{hunks.map((h, i) => {
+					let index = sections[i].first;
+					return (
+						<div key={h.header} className="mx-3 mb-3 overflow-hidden rounded-lg border border-border">
+							<div className="flex items-center justify-between bg-panel py-1.5 pr-1.5 pl-3 text-muted">
+								<span className="truncate">{h.header}</span>
+								<button
+									type="button"
+									className={cn(button.small, 'font-sans')}
+									onClick={() => attempt(() => api.stageHunk(path, i, staged))}
+								>
+									{staged ? 'Unstage hunk' : 'Stage hunk'}
+								</button>
+							</div>
+							<div className="overflow-x-auto">
+								<div className="min-w-full w-max">
+									{h.lines.map((l) => {
+										if (!/^[+ -]/.test(l)) {
+											return (
+												<div key={`marker-${index}`} className="px-3 text-muted">
+													{l}
+												</div>
+											);
+										}
+										const n = index++;
+										const row = sections[i].rows[n - sections[i].first];
+										const picked = !!range && n >= range.first && n <= range.last;
+										return (
+											<div
+												key={n}
+												className={cn('flex min-h-5 whitespace-pre pr-3 leading-5', LINE_CLASS[l[0]], {
+													'line-picked': picked,
+												})}
+											>
+												<span
+													data-row={n}
+													title="Select line · Shift-click to extend · Right-click to copy"
+													className={cn('mr-2 min-w-12 select-none px-2 text-right text-muted', { picked })}
+												>
+													{row.current ?? row.old}
+												</span>
+												<span>{l}</span>
+											</div>
+										);
+									})}
+								</div>
+							</div>
 						</div>
-					))}
-				</div>
-			))}
-		</div>
+					);
+				})}
+			</section>
+		</>
 	);
 }
 
 /** Diff of a working change: hunks with stage/unstage buttons, or side-by-side. */
 export default function WorkingDiff({ sel, version, status }: { sel: Sel; version: number; status: Status }) {
 	const { file, side } = sel;
+
+	const comparison = {
+		staged: 'HEAD → index',
+		unstaged: 'index → working tree',
+		untracked: 'new file (working tree)',
+		conflicted: 'conflicted (index → working tree)',
+	}[side];
 	const staged = side === 'staged';
 	const hunkable = side === 'staged' || side === 'unstaged';
 	const [mode, setMode] = useState<'hunks' | 'split'>('hunks');
@@ -60,12 +139,20 @@ export default function WorkingDiff({ sel, version, status }: { sel: Sel; versio
 	const [error, setError] = useState<string | null>(null);
 	const showHunks = hunkable && mode === 'hunks';
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: invalidate both cached views before painting a new request.
+	useLayoutEffect(() => {
+		setHunks(null);
+		setDiff(null);
+		setError(null);
+	}, [file.path, file.old_path, side, showHunks, version]);
 	useEffect(() => {
 		let live = true;
 		setError(null);
 		const fail = (e: unknown) => live && setError(String(e));
 		if (showHunks) {
-			api.getHunks(file.path, staged).then((h) => live && setHunks(h), fail);
+			api
+				.getHunks(file.path, staged)
+				.then((h) => live && setHunks((prev) => (JSON.stringify(prev) === JSON.stringify(h) ? prev : h)), fail);
 		} else {
 			api.getWorkingDiff(file.path, file.old_path, staged).then((d) => live && setDiff(d), fail);
 		}
@@ -73,7 +160,7 @@ export default function WorkingDiff({ sel, version, status }: { sel: Sel; versio
 			live = false;
 		};
 		// status is a dependency so hunks refresh after staging
-	}, [file.path, file.old_path, staged, showHunks, version, status]);
+	}, [file.path, file.old_path, side, staged, showHunks, version, status]);
 
 	return (
 		<>
@@ -106,9 +193,11 @@ export default function WorkingDiff({ sel, version, status }: { sel: Sel; versio
 				)}
 			</div>
 			{showHunks && !error ? (
-				<HunkList hunks={hunks} path={file.path} staged={staged} />
+				hunks && (
+					<HunkList comparison={comparison} oldPath={file.old_path} hunks={hunks} path={file.path} staged={staged} />
+				)
 			) : (
-				<DiffPane diff={diff} error={error} />
+				<DiffPane comparison={comparison} oldPath={file.old_path} diff={diff} error={error} />
 			)}
 		</>
 	);

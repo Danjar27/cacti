@@ -1,17 +1,16 @@
-import { EditorState } from '@codemirror/state';
-import { EditorView, lineNumbers } from '@codemirror/view';
 import { ClockCounterClockwiseIcon, XIcon } from '@phosphor-icons/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import * as api from '../api';
 import type { FileText } from '../bindings/FileText';
 import { buildTree, compactTree, type TreeNode } from '../branches/buildTree';
 import { loadBindings, prettyCombo, useHintKeyHeld } from '../hotkeys';
+import { Checkout } from '../selection/Selection';
 import Caret from '../ui/Caret';
 import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
-import { DiffPane, editorTheme } from '../ui/DiffView';
+import { DiffPane, Reader } from '../ui/DiffView';
 import FileIcon from '../ui/FileIcon';
-import { highlight, languageFor } from '../ui/highlight';
+
 import Splitter from '../ui/Splitter';
 import {
 	button,
@@ -42,6 +41,9 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 	const hints = useHintKeyHeld();
 	// An open history panel follows the selected file.
 	const select = (path: string) => {
+		if (path !== sel) {
+			setContent(null);
+		}
 		setSel(path);
 		setHistory((h) => h && path);
 		diff.clear();
@@ -57,39 +59,50 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 	};
 	const tree = useMemo(() => compactTree(buildTree(paths)), [paths]);
 
-	const loadContent = useCallback((path: string | null) => {
-		if (path) {
-			api
-				.getFileText(path)
-				.then(setContent)
-				.catch(() => setContent({ text: '', binary: false }));
-		}
-	}, []);
-	const selRef = useRef(sel);
-	selRef.current = sel;
-
-	// HEAD can move (commit, checkout, pull), so reload on the same signals the app refreshes on.
-	useEffect(() => {
-		const load = () => {
-			api
-				.getTreeFiles()
-				.then(setPaths)
-				.catch(() => setPaths([]));
-			loadContent(selRef.current);
-		};
-		load();
-		window.addEventListener('cacti:changed', load);
-		window.addEventListener('focus', load);
+	const repo = useContext(Checkout);
+	const revision = repo?.head.short_hash;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: HEAD determines which snapshot the backend reads.
+	useLayoutEffect(() => {
+		let live = true;
+		api.getTreeFiles().then(
+			(result) => {
+				if (live) {
+					setPaths(result);
+				}
+			},
+			() => {
+				if (live) {
+					setPaths([]);
+				}
+			},
+		);
 		return () => {
-			window.removeEventListener('cacti:changed', load);
-			window.removeEventListener('focus', load);
+			live = false;
 		};
-	}, [loadContent]);
+	}, [revision]);
 
-	useEffect(() => {
+	// biome-ignore lint/correctness/useExhaustiveDependencies: HEAD determines which snapshot the backend reads.
+	useLayoutEffect(() => {
+		let live = true;
 		setContent(null);
-		loadContent(sel);
-	}, [sel, loadContent]);
+		if (sel) {
+			api.getFileText(sel).then(
+				(result) => {
+					if (live) {
+						setContent(result);
+					}
+				},
+				() => {
+					if (live) {
+						setContent({ text: '', binary: false });
+					}
+				},
+			);
+		}
+		return () => {
+			live = false;
+		};
+	}, [sel, revision]);
 
 	return (
 		<div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -134,11 +147,18 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 							)}
 						</div>
 					)}
-					{diff.view && <DiffPane diff={diff.view.diff} error={diff.view.error} />}
+					{diff.view && (
+						<DiffPane
+							comparison={`commit ${diff.view.hash}^ → ${diff.view.hash}`}
+							oldPath={diff.view.oldPath}
+							diff={diff.view.diff}
+							error={diff.view.error}
+						/>
+					)}
 					{!diff.view && !sel && <div className={empty}>Select a file to read it.</div>}
 					{!diff.view && sel && !content && <div className={empty}>Loading…</div>}
 					{!diff.view && sel && content?.binary && <div className={empty}>Binary file</div>}
-					{!diff.view && sel && content && !content.binary && <Reader path={sel} text={content.text} />}
+					{!diff.view && sel && content && !content.binary && <Reader key={sel} path={sel} text={content.text} />}
 				</div>
 			</div>
 			{history && (
@@ -156,38 +176,6 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 			<ContextMenu menu={menu} onClose={() => setMenu(null)} />
 		</div>
 	);
-}
-
-function Reader({ path, text }: { path: string; text: string }) {
-	const host = useRef<HTMLDivElement>(null);
-	useEffect(() => {
-		let view: EditorView | undefined;
-		let stale = false;
-		languageFor(path).then((lang) => {
-			if (stale || !host.current) {
-				return;
-			}
-			view = new EditorView({
-				parent: host.current,
-				state: EditorState.create({
-					doc: text,
-					extensions: [
-						lineNumbers(),
-						EditorView.editable.of(false),
-						EditorState.readOnly.of(true),
-						editorTheme,
-						highlight,
-						lang ?? [],
-					],
-				}),
-			});
-		});
-		return () => {
-			stale = true;
-			view?.destroy();
-		};
-	}, [path, text]);
-	return <div className="min-h-0 flex-1 overflow-auto [&_.cm-editor]:h-full" ref={host} />;
 }
 
 function Node(p: {

@@ -22,12 +22,13 @@ class Numbers extends GutterMarker {
 		return o.elementClass === this.elementClass && o.lines.join() === this.lines.join();
 	}
 	toDOM() {
-		if (this.lines.length === 1) {
-			return document.createTextNode(String(this.lines[0]));
-		}
 		const box = document.createElement('div');
 		for (const n of this.lines) {
-			box.appendChild(document.createElement('div')).textContent = String(n);
+			const number = box.appendChild(document.createElement('div'));
+			number.textContent = String(n);
+			if (this.elementClass !== 'cm-numberSpacer') {
+				number.dataset.line = String(n);
+			}
 		}
 		return box;
 	}
@@ -94,10 +95,18 @@ export const diffGutters = [
 				'cm-gutterDeleted',
 			);
 		},
-		initialSpacer: (view) => new Numbers([Math.max(view.state.doc.lines, getOriginalDoc(view.state).lines)]),
+		initialSpacer: (view) =>
+			new Numbers(
+				[Math.max(view.state.doc.lines, getChunks(view.state) ? getOriginalDoc(view.state).lines : 0)],
+				'cm-numberSpacer',
+			),
 	}),
 	EditorView.theme({
-		'.cm-diffNumbers .cm-gutterElement': { padding: '0 10px 0 14px', textAlign: 'right', color: 'var(--color-fg)' },
+		'.cm-diffNumbers .cm-gutterElement [data-line], .cm-diffNumbers .cm-numberSpacer': {
+			padding: '0 10px 0 14px',
+			textAlign: 'right',
+		},
+		'.cm-diffNumbers .cm-gutterElement': { color: 'var(--color-fg)' },
 		'.cm-gutterAdded': {
 			color: 'var(--color-added)',
 			background: dashes('50cd90', 'var(--color-added-tint)'),

@@ -7,10 +7,14 @@ import { button, mono, overlay, panelHead } from './styles';
 
 /** Modal diff window; `load` fetches the diff. Esc closes. */
 export default function DiffOverlay({
+	hash,
+	oldPath,
 	title,
 	load,
 	onClose,
 }: {
+	hash: string;
+	oldPath: string | null;
 	title: string;
 	load: () => Promise<FileDiff>;
 	onClose: () => void;
@@ -31,13 +35,13 @@ export default function DiffOverlay({
 				onClick={(e) => e.stopPropagation()}
 			>
 				<div className={panelHead}>
-					<span className={cn(mono, 'text-fg-strong')}>{title}</span>
+					<span className={cn(mono, 'min-w-0 truncate text-fg-strong')}>{title}</span>
 					<div className="flex-1" />
 					<button type="button" className={button.icon} onClick={onClose} aria-label="Close">
 						<XIcon size={16} aria-hidden="true" />
 					</button>
 				</div>
-				<DiffPane diff={diff} error={error} />
+				<DiffPane oldPath={oldPath} comparison={`commit ${hash}^ → ${hash}`} diff={diff} error={error} />
 			</div>
 		</div>
 	);

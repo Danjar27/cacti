@@ -14,6 +14,7 @@ import OpBanner from './repo/OpBanner';
 import OpenIn from './repo/OpenIn';
 import OpenRepo from './repo/OpenRepo';
 import StatusBar from './repo/StatusBar';
+import { Checkout } from './selection/Selection';
 import SettingsDialog from './settings/SettingsDialog';
 import StashesTab from './stashes/StashesTab';
 import TerminalDrawer from './terminal/TerminalDrawer';
@@ -58,11 +59,9 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 	const [openError, setOpenError] = useState<string | null>(null);
 	// Bumped whenever the repository may have changed; every view reloads on it.
 	const [version, setVersion] = useState(0);
-	const [counts, setCounts] = useState({ changes: 0, conflicts: 0, stashes: 0 });
 	// Lifted here so the log's branch filter survives switching tabs.
 	const [logBranch, setLogBranch] = useState<string | null>(null);
 	const commit = useReveal(() => setTab('branches'));
-	const [op, setOp] = useState<RepoOp | null>(null);
 	const [busy, setBusy] = useState<string | null>(null);
 
 	const togglePanel = useCallback((p: 'console' | 'terminal') => {
@@ -193,28 +192,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 		};
 	}, [runHotkey, bindings, active]);
 
-	// Header state: counts, in-progress operation.
-	useEffect(() => {
-		if (!repo) {
-			return;
-		}
-		api
-			.getRepoInfo()
-			.then(setRepo)
-			.catch(() => {});
-		api
-			.getOp()
-			.then(setOp)
-			.catch(() => setOp(null));
-		Promise.all([api.getStatus(), api.getStashes()])
-			.then(([s, st]) => {
-				const paths = new Set([...s.staged, ...s.unstaged, ...s.untracked, ...s.conflicted].map((f) => f.path));
-				setCounts({ changes: paths.size, conflicts: s.conflicted.length, stashes: st.length });
-			})
-			.catch(() => {});
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [version, repo?.root]);
-
+	const { counts, op } = useHeader(repo?.root, version, setRepo);
 	const remote = async (label: string, action: Parameters<typeof act>[0], done: string) => {
 		setBusy(label);
 		await act(action, done);
@@ -273,23 +251,25 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 				<OpenIn />
 			</header>
 			{op && <OpBanner op={op} conflicts={counts.conflicts} tab={tab} onShowConflicts={() => setTab('changes')} />}
-			<main className="flex min-h-0 flex-1" key={repo.root}>
-				{tab === 'branches' && (
-					<BranchesTab
-						version={version}
-						onOpenRepo={openPath}
-						syncing={!!busy}
-						onSync={remote}
-						logBranch={logBranch}
-						setLogBranch={setLogBranch}
-						reveal={commit.reveal}
-						onRevealed={commit.clear}
-					/>
-				)}
-				{tab === 'files' && <FilesTab onShowCommit={commit.show} />}
-				{tab === 'stashes' && <StashesTab version={version} />}
-				{tab === 'changes' && <ChangesTab version={version} />}
-			</main>
+			<Checkout value={repo}>
+				<main className="flex min-h-0 flex-1" key={repo.root}>
+					{tab === 'branches' && (
+						<BranchesTab
+							version={version}
+							onOpenRepo={openPath}
+							syncing={!!busy}
+							onSync={remote}
+							logBranch={logBranch}
+							setLogBranch={setLogBranch}
+							reveal={commit.reveal}
+							onRevealed={commit.clear}
+						/>
+					)}
+					{tab === 'files' && <FilesTab onShowCommit={commit.show} />}
+					{tab === 'stashes' && <StashesTab version={version} />}
+					{tab === 'changes' && <ChangesTab version={version} />}
+				</main>
+			</Checkout>
 			{panel === 'console' && active && <ConsoleDrawer version={version} onClose={() => setPanel(null)} />}
 			{terminalStarted && (
 				<TerminalDrawer
@@ -313,4 +293,40 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 			)}
 		</div>
 	);
+}
+
+function useHeader(root: string | undefined, version: number, setRepo: (info: RepoInfo) => void) {
+	const [op, setOp] = useState<RepoOp | null>(null);
+	const [counts, setCounts] = useState({ changes: 0, conflicts: 0, stashes: 0 });
+	// Header state: counts, in-progress operation.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: version signals a repository refresh.
+	useEffect(() => {
+		if (!root) {
+			return;
+		}
+		let live = true;
+		api
+			.getRepoInfo()
+			.then((info) => {
+				if (live) {
+					setRepo(info);
+				}
+			})
+			.catch(() => {});
+		api
+			.getOp()
+			.then(setOp)
+			.catch(() => setOp(null));
+		Promise.all([api.getStatus(), api.getStashes()])
+			.then(([s, st]) => {
+				const paths = new Set([...s.staged, ...s.unstaged, ...s.untracked, ...s.conflicted].map((f) => f.path));
+				setCounts({ changes: paths.size, conflicts: s.conflicted.length, stashes: st.length });
+			})
+			.catch(() => {});
+		return () => {
+			live = false;
+		};
+	}, [version, root, setRepo]);
+
+	return { counts, op };
 }
