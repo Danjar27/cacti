@@ -6,7 +6,7 @@ import { cn } from '../ui/cn';
 import { ask } from '../ui/Dialog';
 import { toast } from '../ui/Toast';
 
-/** Checks for a new release on launch; enabled only when one exists, then installs it and restarts when confirmed. */
+/** Checks for a new release on launch; clicking checks again, and installs and restarts when a release exists and is confirmed. */
 export default function UpdateButton() {
 	const [update, setUpdate] = useState<Update | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -18,8 +18,10 @@ export default function UpdateButton() {
 	async function run() {
 		setBusy(true);
 		try {
-			const next = update;
+			const next = update ?? (await check());
+			setUpdate(next);
 			if (!next) {
+				toast('Cacti is up to date');
 				return;
 			}
 			const ok = await ask({
@@ -38,7 +40,7 @@ export default function UpdateButton() {
 		}
 	}
 
-	const label = update ? `Update to v${update.version}` : 'Cacti is up to date';
+	const label = update ? `Update to v${update.version}` : 'Check for updates';
 	return (
 		<button
 			type="button"
@@ -50,7 +52,7 @@ export default function UpdateButton() {
 				},
 			)}
 			onClick={run}
-			disabled={busy || !update}
+			disabled={busy}
 			title={label}
 			aria-label={label}
 		>

@@ -117,6 +117,8 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 				pickRepo();
 			} else if (action === 'refresh') {
 				setVersion((v) => v + 1);
+			} else if (action === 'history') {
+				window.dispatchEvent(new Event('cacti:history'));
 			} else {
 				togglePanel(action);
 			}
