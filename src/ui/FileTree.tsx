@@ -51,7 +51,7 @@ function Node(p: {
 			<button
 				type="button"
 				className={cn(row, {
-					'bg-selection text-fg-strong': p.selected === f.path,
+					'bg-selected text-fg-strong': p.selected === f.path,
 					'hover:bg-row-hover': p.selected !== f.path,
 				})}
 				style={pad}

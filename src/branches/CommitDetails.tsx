@@ -22,8 +22,11 @@ export default function CommitDetails({
 	const details = useRef<HTMLDivElement>(null);
 	// Set while the message is expanded: the section's height at that moment.
 	const [frozen, setFrozen] = useState<number | null>(null);
+	// The file last opened stays highlighted until another is opened or the commit changes.
+	const [opened, setOpened] = useState<string | null>(null);
 	useEffect(() => {
 		setFrozen(null);
+		setOpened(null);
 		let live = true;
 		api.getCommitDetails(hash).then(
 			(x) => live && (setD(x), setError(null)),
@@ -52,7 +55,14 @@ export default function CommitDetails({
 						<XIcon aria-hidden="true" />
 					</button>
 				</div>
-				<FileTree files={d.files} onSelect={onOpenFile} />
+				<FileTree
+					files={d.files}
+					selected={opened}
+					onSelect={(f) => {
+						setOpened(f.path);
+						onOpenFile(f);
+					}}
+				/>
 			</div>
 			{/* Fits its content (title, three lines of message, author, details); only a longer one scrolls. */}
 			<div

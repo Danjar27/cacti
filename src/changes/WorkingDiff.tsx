@@ -16,7 +16,10 @@ const SIDE_LABEL: Record<Side, string> = {
 	conflicted: 'conflicted',
 };
 
-const LINE_CLASS: Record<string, string> = { '+': 'bg-added-tint text-added', '-': 'bg-danger-tint text-danger' };
+const LINE_CLASS: Record<string, string> = {
+	'+': 'bg-added-tint text-added',
+	'-': 'bg-danger-tint text-danger',
+};
 const segment = 'h-6.5 rounded-sm px-2.5 text-sm font-medium';
 
 function HunkList({ hunks, path, staged }: { hunks: Hunk[] | null; path: string; staged: boolean }) {

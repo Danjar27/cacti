@@ -37,8 +37,8 @@
 	--color-branch: #b4a5ff;
 	--color-selected: color-mix(in srgb, var(--color-fg-strong) 10%, transparent);
 	--color-scrim: #000000a0;
-	--color-added-strong: color-mix(in srgb, var(--color-added) 25%, transparent);
-	--color-danger-strong: color-mix(in srgb, var(--color-danger) 25%, transparent);
+	--color-added-strong: color-mix(in srgb, var(--color-added) 14%, transparent);
+	--color-danger-strong: color-mix(in srgb, var(--color-danger) 14%, transparent);
 
 	/* Graph lanes. */
 	--color-lane-1: #6eadfe;
