@@ -18,16 +18,19 @@ export const editorTheme = EditorView.theme(
 		},
 		'.cm-content': { fontFamily: 'var(--font-mono)' },
 		'.cm-gutters': { backgroundColor: 'var(--color-editor)', color: 'var(--color-dim)', border: 'none' },
-		'.cm-changedLine': { backgroundColor: 'var(--color-added-tint)' },
+		'.cm-changedLine': { backgroundColor: 'var(--color-added-tint) !important' },
 		'.cm-deletedChunk': { backgroundColor: 'var(--color-danger-tint)' },
 		'.cm-changedText': { backgroundImage: 'none !important', backgroundColor: 'var(--color-added-strong)' },
-		'.cm-deletedText': { backgroundColor: 'var(--color-danger-strong)' },
+		'.cm-deletedText': { backgroundColor: 'var(--color-danger-strong) !important' },
 		'.cm-collapsedLines': {
+			backgroundImage: 'none !important',
 			backgroundColor: 'var(--color-row-hover)',
 			color: 'var(--color-muted)',
 			padding: '4px 12px',
 			cursor: 'pointer',
 		},
+		// The merge theme draws a dotted bar on each side of the label.
+		'.cm-collapsedLines:before, .cm-collapsedLines:after': { content: 'none' },
 	},
 	{ dark: true },
 );

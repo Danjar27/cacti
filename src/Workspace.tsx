@@ -22,9 +22,9 @@ import { ask } from './ui/Dialog';
 import { button, count, keyHint } from './ui/styles';
 import { toast } from './ui/Toast';
 
-export type Tab = 'branches' | 'files' | 'stashes' | 'changes';
+export type Tab = 'branches' | 'files' | 'changes' | 'stashes';
 /** In header order: ⌘1 opens the first. */
-const TABS: Tab[] = ['branches', 'files', 'stashes', 'changes'];
+const TABS: Tab[] = ['branches', 'files', 'changes', 'stashes'];
 
 type Props = {
 	tab: string;
@@ -251,8 +251,8 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 				<nav className="ml-2 flex gap-1">
 					{tabBtn('branches', 'Branches', GitBranchIcon)}
 					{tabBtn('files', 'Files', FilesIcon)}
-					{tabBtn('stashes', 'Stashes', StackIcon, counts.stashes)}
 					{tabBtn('changes', 'Changes', GitDiffIcon, counts.changes)}
+					{tabBtn('stashes', 'Stashes', StackIcon, counts.stashes)}
 				</nav>
 				<div data-tauri-drag-region className="h-full flex-1" />
 				{busy && <span className="mr-1 text-sm text-muted">{busy}…</span>}
