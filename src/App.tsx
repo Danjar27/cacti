@@ -14,21 +14,16 @@ const blank = (restore = false): TabInfo => ({ id: crypto.randomUUID(), title: n
 
 /** Project tabs. Every workspace stays mounted (hidden when inactive) so its terminal, console and view state survive switching. */
 export default function App() {
-	const [tabs, setTabs] = useState(() => {
-		const first = blank(true);
-		api.setActiveTab(first.id);
-		return [first];
-	});
+	const [tabs, setTabs] = useState(() => [blank(true)]);
 	const [active, setActive] = useState(tabs[0].id);
+	// Derived from state on every render, before any child effect runs. Setting it where the
+	// state is created or changed drifts: StrictMode runs initializers twice and keeps one id.
+	api.setActiveTab(active);
 
-	const select = (id: string) => {
-		api.setActiveTab(id);
-		setActive(id);
-	};
+	const select = setActive;
 
 	const add = useCallback(() => {
 		const t = blank();
-		api.setActiveTab(t.id);
 		setTabs((ts) => [...ts, t]);
 		setActive(t.id);
 	}, []);
@@ -39,7 +34,6 @@ export default function App() {
 		const rest = tabs.filter((t) => t.id !== id);
 		if (rest.length === 0) {
 			const t = blank();
-			api.setActiveTab(t.id);
 			setTabs([t]);
 			setActive(t.id);
 			return;
