@@ -142,6 +142,28 @@ pub fn load_log(
     }
 }
 
+/// Commits that touched `path` (a file or a folder), newest first.
+// ponytail: no `--follow`, so history stops at a rename; it only works on one file.
+pub fn path_log(
+    repo: &Path,
+    path: &str,
+    limit: usize,
+    console: &ConsoleLog,
+) -> Result<Vec<Commit>, GitError> {
+    let max = format!("--max-count={limit}");
+    match run_git(
+        repo,
+        &["log", "--decorate=full", LOG_FORMAT, &max, "--", path],
+        console,
+    ) {
+        Ok(out) => Ok(parse_log(&out.stdout)),
+        Err(GitError::Failed { stderr, .. }) if stderr.contains("does not have any commits") => {
+            Ok(vec![])
+        }
+        Err(e) => Err(e),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -283,5 +305,24 @@ mod tests {
         assert_eq!(subjects(Some("side")), ["side work", "base"]);
         assert_eq!(subjects(None).len(), 3);
         assert!(load_log(repo.path(), Some("--all"), 0, 50, &c).is_err());
+    }
+
+    #[test]
+    fn path_log_lists_only_commits_touching_the_path() {
+        let repo = TempRepo::new();
+        repo.commit("a/x", "1", "first");
+        repo.commit("b", "1", "other");
+        repo.commit("a/x", "2", "second");
+        let c = ConsoleLog::default();
+        let subjects = |p: &str| -> Vec<String> {
+            path_log(repo.path(), p, 10, &c)
+                .unwrap()
+                .into_iter()
+                .map(|c| c.subject)
+                .collect()
+        };
+        assert_eq!(subjects("a/x"), ["second", "first"]);
+        assert_eq!(subjects("a"), ["second", "first"]);
+        assert_eq!(subjects("b"), ["other"]);
     }
 }

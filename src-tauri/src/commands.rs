@@ -1,6 +1,6 @@
 //! One entry point for the UI: `dispatch(cmd, args)`. Tauri's `call` command and the
 //! dev bridge both route through it, so there is a single list of commands.
-use crate::git::{ops, rebase, refs, show, stash, status};
+use crate::git::{log, ops, rebase, refs, show, stash, status};
 use crate::state::{self, AppState};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -72,6 +72,12 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
             arg::<Option<String>>(args, "branch")?.as_deref(),
             arg(args, "skip")?,
             arg(args, "limit")?,
+        )?),
+        "get_path_log" => ok(log::path_log(
+            &repo()?,
+            &arg::<String>(args, "path")?,
+            arg(args, "limit")?,
+            c,
         )?),
         "get_refs" => ok(refs::list_refs(&repo()?, c)?),
         "get_worktrees" => ok(refs::list_worktrees(&repo()?, c)?),
