@@ -12,9 +12,12 @@ describe('groupChanges', () => {
 			lists: [{ name: 'Experiments', paths: ['c', 'gone'] }],
 		});
 		expect(groups.map((g) => g.name)).toEqual([DEFAULT_LIST, 'Experiments']);
-		expect(groups[0].staged.map((x) => x.path)).toEqual(['a', 'b']);
-		expect(groups[0].unstaged.map((x) => x.path)).toEqual(['b']);
-		expect(groups[1].unstaged.map((x) => x.path)).toEqual(['c']);
+		// b is staged and edited since: one row, on the working-tree side.
+		expect(groups[0].entries.map((e) => [e.file.path, e.side])).toEqual([
+			['a', 'staged'],
+			['b', 'unstaged'],
+		]);
+		expect(groups[1].entries.map((e) => [e.file.path, e.side])).toEqual([['c', 'unstaged']]);
 	});
 
 	test('empty custom lists are still shown, default always first', () => {

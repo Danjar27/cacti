@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Checkbox from './Checkbox';
 import { cn } from './cn';
 import { button, dialog, dialogButtons, dialogTitle, field, overlay, small } from './styles';
 
@@ -94,7 +95,7 @@ export function DialogHost() {
 				)}
 				{p.checkbox && (
 					<label className="flex items-center gap-1.5">
-						<input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />{' '}
+						<Checkbox checked={checked} onChange={(e) => setChecked(e.target.checked)} />
 						{p.checkbox.label}
 					</label>
 				)}
