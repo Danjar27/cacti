@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../api';
 import type { FileText } from '../bindings/FileText';
 import { buildTree, compactTree, type TreeNode } from '../branches/buildTree';
+import { loadBindings, prettyCombo, useHintKeyHeld } from '../hotkeys';
 import Caret from '../ui/Caret';
 import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
@@ -12,7 +13,20 @@ import { DiffPane, editorTheme } from '../ui/DiffView';
 import FileIcon from '../ui/FileIcon';
 import { highlight, languageFor } from '../ui/highlight';
 import Splitter from '../ui/Splitter';
-import { button, card, column, columns, empty, list, mono, panelHead, row, sectionHeader, small } from '../ui/styles';
+import {
+	button,
+	card,
+	column,
+	columns,
+	empty,
+	keyHint,
+	list,
+	mono,
+	panelHead,
+	row,
+	sectionHeader,
+	small,
+} from '../ui/styles';
 import HistoryPanel from './HistoryPanel';
 import { useCommitDiff } from './useCommitDiff';
 
@@ -25,12 +39,18 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 	const [menu, setMenu] = useState<MenuState>(null);
 	const [history, setHistory] = useState<string | null>(null);
 	const diff = useCommitDiff(history);
+	const hints = useHintKeyHeld();
 	// An open history panel follows the selected file.
 	const select = (path: string) => {
 		setSel(path);
 		setHistory((h) => h && path);
 		diff.clear();
 	};
+	useEffect(() => {
+		const toggle = () => setHistory((h) => (h ? null : sel));
+		window.addEventListener('cacti:history', toggle);
+		return () => window.removeEventListener('cacti:history', toggle);
+	}, [sel]);
 	const onContext = (path: string, e: React.MouseEvent) => {
 		e.preventDefault();
 		setMenu({ x: e.clientX, y: e.clientY, items: [{ label: 'Show history…', onClick: () => setHistory(path) }] });
@@ -96,12 +116,13 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 						<div className={cn(panelHead, 'border-border border-b')}>
 							<button
 								type="button"
-								className={button.icon}
+								className={cn(button.icon, 'relative')}
 								onClick={() => setHistory(history ? null : sel)}
 								aria-label="Show history"
 								title="Show history"
 							>
 								<ClockCounterClockwiseIcon size={16} aria-hidden="true" />
+								{hints && <span className={keyHint}>{prettyCombo(loadBindings().history)}</span>}
 							</button>
 							<span className={cn(mono, 'min-w-0 truncate text-fg-strong')}>{sel}</span>
 							{diff.view && <span className={cn(mono, 'text-muted')}>@ {diff.view.hash.slice(0, 7)}</span>}
