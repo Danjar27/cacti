@@ -50,6 +50,7 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
                 "cursor" => Some("Cursor"),
                 "vscode" => Some("Visual Studio Code"),
                 "webstorm" => Some("WebStorm"),
+                "intellij" => Some("IntelliJ IDEA"),
                 "finder" => None,
                 other => return Err(format!("unknown app `{other}`")),
             };

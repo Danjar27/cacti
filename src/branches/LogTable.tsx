@@ -28,6 +28,8 @@ type Props = {
 	selected: string | null;
 	onSelect: (hash: string) => void;
 	jumpTo: string | null;
+	/** The tip commit of the branch picked in the tree, lightly marked. */
+	tip: string | null;
 	onContext?: (row: LogRow, e: React.MouseEvent) => void;
 	filter: string;
 	/** Show only this author's commits; empty for everyone. */
@@ -48,6 +50,7 @@ export default function LogTable({
 	selected,
 	onSelect,
 	jumpTo,
+	tip,
 	onContext,
 	filter,
 	author,
@@ -143,8 +146,15 @@ export default function LogTable({
 			lanes = Math.max(lanes, e.from_lane, e.to_lane);
 		}
 	}
-	const widths = useMemo(() => columnWidths(rows, label), [rows, label]);
-	const graphWidth = filtering || !columns.graph ? 0 : Math.min(lanes + 1, MAX_GRAPH_LANES) * LANE_WIDTH + 6;
+	// A reload empties the rows for a moment; the columns keep their last widths meanwhile, so nothing jumps.
+	const lastWidths = useRef<Widths>({ branches: 56, tags: 40, author: 48 });
+	const measured = useMemo(() => (rows.length ? columnWidths(rows, label) : null), [rows, label]);
+	const widths = measured ?? lastWidths.current;
+	lastWidths.current = widths;
+	const lastGraph = useRef(0);
+	const laneWidth = items.length ? Math.min(lanes + 1, MAX_GRAPH_LANES) * LANE_WIDTH + 6 : lastGraph.current;
+	lastGraph.current = laneWidth;
+	const graphWidth = filtering || !columns.graph ? 0 : laneWidth;
 
 	useEffect(() => {
 		const last = items[items.length - 1];
@@ -214,6 +224,7 @@ export default function LogTable({
 								key={r.commit.hash}
 								className={cn('absolute inset-x-0 flex h-7 items-center gap-2.5 whitespace-nowrap rounded-sm px-2', {
 									'bg-selection text-fg-strong': isSel,
+									'bg-accent-tint/40': !isSel && r.commit.hash === tip,
 									'hover:bg-row-hover': !isSel,
 								})}
 								style={{ transform: `translateY(${it.start}px)` }}

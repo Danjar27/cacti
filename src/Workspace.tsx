@@ -242,7 +242,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 			<Icon size={15} aria-hidden="true" />
 			{label}
 			{hints && <span className={keyHint}>⌘{TABS.indexOf(id) + 1}</span>}
-			{n ? <span className={cn(count, { 'bg-accent-tint text-accent': tab === id })}>{n}</span> : null}
+			{n ? <span className={cn(count, { 'text-accent': tab === id })}>{n}</span> : null}
 		</button>
 	);
 	return (

@@ -284,6 +284,6 @@ function UpstreamHint({ upstream, gone }: { upstream: string | null; gone: boole
 	if (upstream && !gone) {
 		return <LinkSimpleIcon className="text-dim" aria-label="Has upstream" />;
 	}
-	const title = gone ? 'Upstream was deleted on the remote' : 'No upstream';
-	return <LinkBreakIcon className="text-dim" aria-label={title} />;
+	// A branch that never had an upstream shows nothing; only a deleted one is worth a mark.
+	return gone && <LinkBreakIcon className="text-dim" aria-label="Upstream was deleted on the remote" />;
 }
