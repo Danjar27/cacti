@@ -67,6 +67,14 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 	const commit = useReveal(() => setTab('branches'));
 	const [busy, setBusy] = useState<string | null>(null);
 
+	// Refresh also fetches from every remote and prunes branches deleted there. Offline, the views still reload.
+	const refresh = useCallback(async () => {
+		setVersion((v) => v + 1);
+		setBusy('Fetching');
+		await act({ type: 'Fetch' });
+		setBusy(null);
+	}, []);
+
 	const togglePanel = useCallback((p: 'console' | 'terminal') => {
 		if (p === 'terminal') {
 			setTerminalStarted(true);
@@ -118,14 +126,14 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 			} else if (action === 'openRepo') {
 				pickRepo();
 			} else if (action === 'refresh') {
-				setVersion((v) => v + 1);
+				refresh();
 			} else if (action === 'history') {
 				window.dispatchEvent(new Event('cacti:history'));
 			} else {
 				togglePanel(action);
 			}
 		},
-		[pickRepo, togglePanel, onNewTab],
+		[pickRepo, togglePanel, onNewTab, refresh],
 	);
 
 	useEffect(() => {
@@ -245,7 +253,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 					className={cn(button.icon, 'relative')}
 					title="Refresh"
 					aria-label="Refresh"
-					onClick={() => setVersion((v) => v + 1)}
+					onClick={refresh}
 				>
 					<ArrowClockwiseIcon size={16} aria-hidden="true" />
 					{hints && <span className={keyHint}>{prettyCombo(bindings.refresh)}</span>}
