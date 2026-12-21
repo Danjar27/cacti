@@ -13,8 +13,9 @@ type TabInfo = { id: string; title: string | null; root: string | null; restore:
 
 const blank = (restore = false, open: string | null = null): TabInfo => ({
 	id: crypto.randomUUID(),
-	title: null,
-	root: null,
+	// A restored tab shows its project until it is first opened.
+	title: open?.split('/').pop() ?? null,
+	root: open,
 	restore,
 	open,
 });

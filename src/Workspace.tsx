@@ -1,6 +1,6 @@
 import { ArrowClockwiseIcon, FilesIcon, GitBranchIcon, GitDiffIcon, StackIcon } from '@phosphor-icons/react';
 import { open } from '@tauri-apps/plugin-dialog';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { act, cleanError } from './actions';
 import * as api from './api';
 import type { RepoInfo } from './bindings/RepoInfo';
@@ -52,7 +52,12 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [bindings, setBindings] = useBindings();
 	const hints = useHintKeyHeld();
-	useEffect(() => onTitle(tabId, repo?.name ?? null, repo?.root ?? null), [repo?.name, repo?.root, onTitle, tabId]);
+	useEffect(() => {
+		// A tab waiting to reopen its project keeps the title App gave it.
+		if (repo) {
+			onTitle(tabId, repo.name, repo.root);
+		}
+	}, [repo, onTitle, tabId]);
 	// Whatever changed while the tab was hidden is stale.
 	useEffect(() => {
 		if (active) {
@@ -136,10 +141,14 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 		[pickRepo, togglePanel, onNewTab, refresh],
 	);
 
+	// Only the active tab may call the backend, which routes by the active tab: a hidden tab
+	// opening its project would land on the visible one. So a restored tab waits to be shown.
+	const started = useRef(false);
 	useEffect(() => {
-		if (!restore && !reopen) {
+		if (!active || started.current || (!restore && !reopen)) {
 			return;
 		}
+		started.current = true;
 		// An explicit path wins, then the saved project; with the option on, the last one used.
 		(restore ? api.startupPath() : Promise.resolve(null))
 			.then((p) => p ?? reopen ?? (restore && restoreEnabled() ? api.recentRepos().then((r) => r[0]) : null))
@@ -148,7 +157,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 					openPath(p);
 				}
 			});
-	}, [openPath, restore, reopen]);
+	}, [openPath, restore, reopen, active]);
 
 	// The tab strip's menu acts on the active project.
 	useEffect(() => {
