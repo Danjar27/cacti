@@ -37,27 +37,57 @@ const initials = (name: string) =>
 
 const lane = (name: string) => [...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 0) % LANES;
 
-type Run = { line: BlameLine; start: number; end: number };
+/** `avatar` is false when the run above is by the same author: the bar gap and age tell them apart. */
+type Run = { line: BlameLine; start: number; end: number; avatar: boolean };
 
 /** The label of a run: avatar on the left, age on the right. Also used for the pinned copy. */
 function label(run: Run) {
 	const b = run.line;
 	const el = document.createElement('div');
 	el.className = 'cm-blame-label';
+	el.addEventListener('mouseenter', () => showTip(el, b));
+	el.addEventListener('mouseleave', hideTip);
 	const av = el.appendChild(document.createElement('span'));
 	av.className = 'cm-blame-av';
-	av.textContent = b.committed ? initials(b.author) : '+';
-	av.style.background = b.committed ? `var(--color-lane-${lane(b.author) + 1})` : 'var(--color-warn)';
+	if (run.avatar) {
+		av.textContent = b.committed ? initials(b.author) : '+';
+		av.style.background = b.committed ? `var(--color-lane-${lane(b.author) + 1})` : 'var(--color-warn)';
+	}
 	const age = el.appendChild(document.createElement('span'));
 	age.className = 'cm-blame-age';
 	age.textContent = b.committed ? ago(b.time) : 'now';
 	return el;
 }
 
-const tip = (b: BlameLine) =>
-	b.committed
-		? `${b.author}\n${new Date(b.time * 1000).toLocaleDateString('en-GB')} · ${b.hash}\n${b.summary}`
-		: 'Not committed yet';
+// One shared card for the whole app: shown at once, unlike the native title tooltip.
+let card: HTMLDivElement | null = null;
+
+function showTip(anchor: HTMLElement, b: BlameLine) {
+	if (!card) {
+		card = document.createElement('div');
+		card.className =
+			'pointer-events-none fixed z-50 flex max-w-80 flex-col rounded-lg border border-border-strong bg-control px-3 py-2 text-sm text-fg shadow-popover';
+	}
+	const lines = b.committed
+		? [b.author, `${new Date(b.time * 1000).toLocaleDateString('en-GB')} · ${b.hash}`, b.summary]
+		: ['Not committed yet'];
+	card.replaceChildren(
+		...lines.map((t, i) => {
+			const el = document.createElement('span');
+			el.textContent = t;
+			el.className = ['font-medium text-fg-strong', 'text-xs text-muted', 'mt-1'][i];
+			return el;
+		}),
+	);
+	const r = anchor.getBoundingClientRect();
+	card.style.left = `${r.right + 8}px`;
+	card.style.top = `${r.top - 4}px`;
+	document.body.appendChild(card);
+}
+
+function hideTip() {
+	card?.remove();
+}
 
 const barColor = (b: BlameLine) =>
 	b.committed ? `color-mix(in srgb, var(--color-accent) ${strength(b.time)}%, transparent)` : 'var(--color-warn)';
@@ -78,7 +108,6 @@ class Cell extends GutterMarker {
 		el.classList.toggle('cm-blame-first', this.line === this.run.start);
 		el.classList.toggle('cm-blame-last', this.line === this.run.end);
 		el.style.setProperty('--bar', barColor(this.run.line));
-		el.title = tip(this.run.line);
 		if (this.line === this.run.start) {
 			el.appendChild(label(this.run));
 		}
@@ -94,7 +123,8 @@ function runsOf(blame: BlameLine[]) {
 		if (last && last.line.hash === b.hash && last.line.committed === b.committed) {
 			last.end = i + 1;
 		} else {
-			runs.push({ line: b, start: i + 1, end: i + 1 });
+			const same = last?.line.committed && b.committed && last.line.author === b.author;
+			runs.push({ line: b, start: i + 1, end: i + 1, avatar: !same });
 		}
 	});
 	return runs;
@@ -121,23 +151,25 @@ const pin = (runOfLine: Run[]) =>
 						if (!run) {
 							return null;
 						}
+						// Only once the run's own label has scrolled past the top; otherwise it would sit beside it.
 						const start = v.lineBlockAt(v.state.doc.line(run.start).from);
+						if (v.documentTop + start.top >= top) {
+							return null;
+						}
 						const end = v.lineBlockAt(v.state.doc.line(run.end).from);
-						const y = Math.min(
-							Math.max(0, v.documentTop + start.top - top),
-							v.documentTop + end.bottom - top - end.height,
-						);
+						const y = Math.min(0, v.documentTop + end.bottom - top - end.height);
 						return { run, offset: v.scrollDOM.offsetTop, y, h: end.height };
 					},
 					write: (m) => {
 						this.box.hidden = !m;
 						if (!m) {
+							this.current = null;
+							this.box.replaceChildren();
 							return;
 						}
 						if (m.run !== this.current) {
 							this.current = m.run;
-							this.box.replaceChildren(label(m.run));
-							this.box.title = tip(m.run.line);
+							this.box.replaceChildren(label({ ...m.run, avatar: true }));
 							this.box.style.setProperty('--bar', barColor(m.run.line));
 						}
 						this.box.style.top = `${m.offset}px`;
@@ -151,6 +183,7 @@ const pin = (runOfLine: Run[]) =>
 			destroy() {
 				this.view.scrollDOM.removeEventListener('scroll', this.measure);
 				this.box.remove();
+				hideTip();
 			}
 		},
 	);
@@ -166,7 +199,7 @@ export function blameGutter(blame: BlameLine[]): Extension {
 				const n = view.state.doc.lineAt(line.from).number;
 				return runOfLine[n - 1] ? new Cell(runOfLine[n - 1], n) : null;
 			},
-			initialSpacer: () => new Cell({ line: blame[0], start: 0, end: 0 }, -1),
+			initialSpacer: () => new Cell({ line: blame[0], start: 0, end: 0, avatar: true }, -1),
 		}),
 		pin(runOfLine),
 		EditorView.baseTheme({
