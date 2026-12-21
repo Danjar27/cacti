@@ -99,6 +99,11 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
             &arg::<String>(args, "path")?,
             c,
         )?),
+        "get_file_blame" => ok(show::file_blame(
+            &repo()?,
+            &arg::<String>(args, "path")?,
+            c,
+        )?),
         "get_console" => ok(c.entries()),
         // Changes
         "get_status" => ok(status::status(&repo()?, c)?),

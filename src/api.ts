@@ -1,5 +1,6 @@
 import { invoke as tauriInvoke } from '@tauri-apps/api/core';
 import type { Action } from './bindings/Action';
+import type { BlameLine } from './bindings/BlameLine';
 import type { Branch } from './bindings/Branch';
 import type { Commit } from './bindings/Commit';
 import type { CommitDetails } from './bindings/CommitDetails';
@@ -57,6 +58,7 @@ export const getCommitDetails = (hash: string) => invoke<CommitDetails>('get_com
 export const getFileDiff = (hash: string, change: FileChange) => invoke<FileDiff>('get_file_diff', { hash, change });
 export const getTreeFiles = () => invoke<string[]>('get_tree_files');
 export const getFileText = (path: string) => invoke<FileText>('get_file_text', { path });
+export const getFileBlame = (path: string) => invoke<BlameLine[]>('get_file_blame', { path });
 export const getConsole = () => invoke<ConsoleEntry[]>('get_console');
 export const cliMissing = () => invoke<boolean>('cli_missing');
 export const installCli = () => invoke<null>('install_cli');

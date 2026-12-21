@@ -7,6 +7,7 @@ import Checkbox from '../ui/Checkbox';
 import { cn } from '../ui/cn';
 import { button, card, overlay } from '../ui/styles';
 import { toast } from '../ui/Toast';
+import { blameEnabled, setBlameEnabled } from './blame';
 import { restoreEnabled, setRestoreEnabled } from './startup';
 
 type Props = { bindings: Bindings; onChange: (b: Bindings) => void; onClose: () => void };
@@ -153,6 +154,7 @@ function Shortcuts({ bindings, onChange }: Pick<Props, 'bindings' | 'onChange'>)
 
 function General() {
 	const [on, setOn] = useState(restoreEnabled);
+	const [blame, setBlame] = useState(blameEnabled);
 	return (
 		<section>
 			<h2 className={heading}>General</h2>
@@ -164,6 +166,16 @@ function General() {
 						onChange={(e) => {
 							setOn(e.target.checked);
 							setRestoreEnabled(e.target.checked);
+						}}
+					/>
+				</label>
+				<label className={cn(row, 'cursor-pointer')}>
+					<span className="flex-1">Show blame in files</span>
+					<Checkbox
+						checked={blame}
+						onChange={(e) => {
+							setBlame(e.target.checked);
+							setBlameEnabled(e.target.checked);
 						}}
 					/>
 				</label>

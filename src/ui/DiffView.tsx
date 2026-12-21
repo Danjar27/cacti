@@ -2,9 +2,11 @@ import { unifiedMergeView } from '@codemirror/merge';
 import { EditorState } from '@codemirror/state';
 import { Decoration, EditorView, MatchDecorator, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { useLayoutEffect } from 'react';
+import type { BlameLine } from '../bindings/BlameLine';
 import type { FileDiff } from '../bindings/FileDiff';
 import { editorLines } from '../selection/editor';
 import { useLines } from '../selection/Selection';
+import { blameGutter } from './blameGutter';
 import { cn } from './cn';
 import { diffGutters } from './diffGutters';
 import { highlight, languageFor } from './highlight';
@@ -79,6 +81,7 @@ export function Reader({
 	comparison,
 	oldPath,
 	find,
+	blame,
 }: {
 	path: string;
 	text: string;
@@ -87,6 +90,8 @@ export function Reader({
 	oldPath?: string | null;
 	/** Words to mark in the text. */
 	find?: string[];
+	/** Last change per line, shown as a column left of the line numbers. */
+	blame?: BlameLine[];
 }) {
 	const { host, model, controls, clear } = useLines({ path, comparison, oldPath });
 	useLayoutEffect(() => {
@@ -112,6 +117,7 @@ export function Reader({
 									deletedChunkMaxLines: Infinity,
 									collapseUnchanged: { margin: 4, minSize: 8 },
 								}),
+						blame?.length ? blameGutter(blame) : [],
 						diffGutters,
 						...ext,
 						highlight,
@@ -130,7 +136,7 @@ export function Reader({
 			model.current = null;
 			view?.destroy();
 		};
-	}, [path, text, original, find, host, model, clear]);
+	}, [path, text, original, find, blame, host, model, clear]);
 	return (
 		<>
 			{controls}

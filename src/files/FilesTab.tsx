@@ -1,10 +1,12 @@
 import { ClockCounterClockwiseIcon, XIcon } from '@phosphor-icons/react';
 import { useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import * as api from '../api';
+import type { BlameLine } from '../bindings/BlameLine';
 import type { FileText } from '../bindings/FileText';
 import { buildTree, compactTree, type TreeNode } from '../branches/buildTree';
 import { loadBindings, prettyCombo, useHintKeyHeld } from '../hotkeys';
 import { Checkout } from '../selection/Selection';
+import { blameEnabled } from '../settings/blame';
 import Caret from '../ui/Caret';
 import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
@@ -37,6 +39,8 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 	const [paths, setPaths] = useState<string[]>([]);
 	const [sel, setSel] = useState<string | null>(null);
 	const [content, setContent] = useState<FileText | null>(null);
+	const [blame, setBlame] = useState<BlameLine[]>([]);
+	const [showBlame, setShowBlame] = useState(blameEnabled);
 	const [leftW, setLeftW] = useState(320);
 	const [menu, setMenu] = useState<MenuState>(null);
 	const [history, setHistory] = useState<string | null>(null);
@@ -86,6 +90,12 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 		};
 	}, []);
 
+	useEffect(() => {
+		const sync = () => setShowBlame(blameEnabled());
+		window.addEventListener('cacti:blame', sync);
+		return () => window.removeEventListener('cacti:blame', sync);
+	}, []);
+
 	const repo = useContext(Checkout);
 	const revision = repo?.head.short_hash;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: HEAD determines which snapshot the backend reads.
@@ -130,6 +140,23 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 			live = false;
 		};
 	}, [sel, revision]);
+
+	// Blame follows the text, so the file shows first; the stamp refreshes it with edits.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: HEAD and the stamp mark new blame.
+	useEffect(() => {
+		let live = true;
+		if (!sel || !showBlame) {
+			setBlame([]);
+			return;
+		}
+		api.getFileBlame(sel).then(
+			(result) => live && setBlame((old) => (JSON.stringify(old) === JSON.stringify(result) ? old : result)),
+			() => live && setBlame([]),
+		);
+		return () => {
+			live = false;
+		};
+	}, [sel, showBlame, revision, stamp]);
 
 	return (
 		<div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -210,7 +237,7 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 					{!diff.view && sel && !content && <div className={empty}>Loading…</div>}
 					{!diff.view && sel && content?.binary && <div className={empty}>Binary file</div>}
 					{!diff.view && sel && content && !content.binary && (
-						<Reader key={sel} path={sel} text={content.text} find={words} />
+						<Reader key={sel} path={sel} text={content.text} find={words} blame={blame} />
 					)}
 				</div>
 			</div>
