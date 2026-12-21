@@ -31,6 +31,17 @@ Hovering a blame block SHALL show the full author, date, short hash and subject 
 - **WHEN** the user hovers a blame block
 - **THEN** a tooltip shows the author, date, short hash and commit subject
 
+### Requirement: Open the commit from blame
+Clicking a blame label or bar, including the pinned label, SHALL open the Branches tab with that commit selected. Uncommitted blocks SHALL not be clickable.
+
+#### Scenario: Click a block
+- **WHEN** the user clicks the blame label or bar of a committed block
+- **THEN** the Branches tab opens with that commit selected
+
+#### Scenario: Click uncommitted lines
+- **WHEN** the user clicks an uncommitted block
+- **THEN** nothing happens
+
 ### Requirement: Blame is on by default and optional
 Blame SHALL be shown by default. Settings SHALL offer an option to hide it, and the choice SHALL persist across launches and apply immediately to open files.
 
