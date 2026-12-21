@@ -16,6 +16,7 @@ import OpenRepo from './repo/OpenRepo';
 import StatusBar from './repo/StatusBar';
 import { Checkout } from './selection/Selection';
 import SettingsDialog from './settings/SettingsDialog';
+import { restoreEnabled } from './settings/startup';
 import StashesTab from './stashes/StashesTab';
 import TerminalDrawer from './terminal/TerminalDrawer';
 import { cn } from './ui/cn';
@@ -36,10 +37,12 @@ type Props = {
 	onNewTab: () => void;
 	/** Only the first tab reopens the last project; a new tab starts at the project picker. */
 	restore: boolean;
+	/** A project to open on mount, from the last session. */
+	open: string | null;
 };
 
 /** One project. The shell keeps every workspace mounted, so a hidden tab keeps its panels, terminal and scroll. */
-export default function Workspace({ tab: tabId, active, onTitle, onNewTab, restore }: Props) {
+export default function Workspace({ tab: tabId, active, onTitle, onNewTab, restore, open: reopen }: Props) {
 	const [repo, setRepo] = useState<RepoInfo | null>(null);
 	const [tab, setTab] = useState<Tab>('branches');
 	// One bottom panel at a time.
@@ -126,19 +129,18 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 	);
 
 	useEffect(() => {
-		if (!restore) {
+		if (!restore && !reopen) {
 			return;
 		}
-		// An explicit path wins; otherwise reopen the last project.
-		api
-			.startupPath()
-			.then((p) => p ?? api.recentRepos().then((r) => r[0]))
+		// An explicit path wins, then the saved project; with the option on, the last one used.
+		(restore ? api.startupPath() : Promise.resolve(null))
+			.then((p) => p ?? reopen ?? (restore && restoreEnabled() ? api.recentRepos().then((r) => r[0]) : null))
 			.then((p) => {
 				if (p) {
 					openPath(p);
 				}
 			});
-	}, [openPath, restore]);
+	}, [openPath, restore, reopen]);
 
 	// The tab strip's menu acts on the active project.
 	useEffect(() => {
