@@ -1,4 +1,12 @@
-import { ArrowCounterClockwiseIcon, GearIcon, InfoIcon, KeyboardIcon, PaletteIcon, XIcon } from '@phosphor-icons/react';
+import {
+	ArrowCounterClockwiseIcon,
+	FilesIcon,
+	GearIcon,
+	InfoIcon,
+	KeyboardIcon,
+	PaletteIcon,
+	XIcon,
+} from '@phosphor-icons/react';
 import { getVersion } from '@tauri-apps/api/app';
 import { useEffect, useState } from 'react';
 import { type Bindings, capture, comboOf, HOTKEYS, type HotkeyAction, prettyCombo } from '../hotkeys';
@@ -8,24 +16,33 @@ import { cn } from '../ui/cn';
 import { button, card, overlay } from '../ui/styles';
 import { toast } from '../ui/Toast';
 import { blameEnabled, setBlameEnabled } from './blame';
+import FilesSettings from './FilesSettings';
 import { restoreEnabled, setRestoreEnabled } from './startup';
 
-type Props = { bindings: Bindings; onChange: (b: Bindings) => void; onClose: () => void };
+type Props = {
+	bindings: Bindings;
+	onChange: (b: Bindings) => void;
+	onClose: () => void;
+	/** The open project, for per-project settings. */
+	project: { root: string; name: string } | null;
+	initial?: Section;
+};
 
 const SECTIONS = [
 	{ id: 'general', label: 'General', Icon: GearIcon },
+	{ id: 'files', label: 'Files', Icon: FilesIcon },
 	{ id: 'appearance', label: 'Appearance', Icon: PaletteIcon },
 	{ id: 'shortcuts', label: 'Shortcuts', Icon: KeyboardIcon },
 	{ id: 'about', label: 'About', Icon: InfoIcon },
 ] as const;
-type Section = (typeof SECTIONS)[number]['id'];
+export type Section = (typeof SECTIONS)[number]['id'];
 
 const heading = 'px-1 pb-2 text-lg font-semibold text-fg-strong';
 const row = 'flex items-center gap-3 px-4 py-3';
 
 /** Settings modal: sections on the left, the selected one on the right. */
-export default function SettingsDialog({ bindings, onChange, onClose }: Props) {
-	const [section, setSection] = useState<Section>('general');
+export default function SettingsDialog({ bindings, onChange, onClose, project, initial }: Props) {
+	const [section, setSection] = useState<Section>(initial ?? 'general');
 	const current = SECTIONS.find((s) => s.id === section);
 
 	return (
@@ -71,6 +88,7 @@ export default function SettingsDialog({ bindings, onChange, onClose }: Props) {
 					</div>
 					<div className="min-h-0 flex-1 overflow-auto p-5">
 						{section === 'general' && <General />}
+						{section === 'files' && <FilesSettings root={project?.root ?? null} name={project?.name ?? null} />}
 						{section === 'appearance' && <Appearance />}
 						{section === 'shortcuts' && <Shortcuts bindings={bindings} onChange={onChange} />}
 						{section === 'about' && <About />}

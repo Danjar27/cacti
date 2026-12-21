@@ -15,7 +15,7 @@ import OpenIn from './repo/OpenIn';
 import OpenRepo from './repo/OpenRepo';
 import StatusBar from './repo/StatusBar';
 import { Checkout } from './selection/Selection';
-import SettingsDialog from './settings/SettingsDialog';
+import SettingsDialog, { type Section } from './settings/SettingsDialog';
 import { restoreEnabled } from './settings/startup';
 import StashesTab from './stashes/StashesTab';
 import TerminalDrawer from './terminal/TerminalDrawer';
@@ -49,7 +49,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 	const [panel, setPanel] = useState<'console' | 'terminal' | null>(null);
 	// The terminal mounts on first use and then stays alive while hidden.
 	const [terminalStarted, setTerminalStarted] = useState(false);
-	const [settingsOpen, setSettingsOpen] = useState(false);
+	const [settingsAt, setSettingsAt] = useState<Section | null>(null);
 	const [bindings, setBindings] = useBindings();
 	const hints = useHintKeyHeld();
 	useEffect(() => {
@@ -166,7 +166,9 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 		}
 		const open = (e: Event) => openPath((e as CustomEvent<string>).detail);
 		const pick = () => pickRepo();
-		const settings = () => setSettingsOpen(true);
+		const settings = (e: Event) => {
+			setSettingsAt((e as CustomEvent<Section | undefined>).detail ?? 'general');
+		};
 		window.addEventListener('cacti:open', open);
 		window.addEventListener('cacti:pick', pick);
 		window.addEventListener('cacti:settings', settings);
@@ -211,6 +213,15 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 		};
 	}, [runHotkey, bindings, active]);
 
+	const settingsDialog = settingsAt && (
+		<SettingsDialog
+			bindings={bindings}
+			onChange={setBindings}
+			onClose={() => setSettingsAt(null)}
+			project={repo}
+			initial={settingsAt}
+		/>
+	);
 	const { counts, op } = useHeader(repo?.root, version, setRepo);
 	const remote = async (label: string, action: Parameters<typeof act>[0], done: string) => {
 		setBusy(label);
@@ -222,9 +233,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 		return (
 			<>
 				<OpenRepo onOpen={openPath} onPick={pickRepo} error={openError} />
-				{settingsOpen && (
-					<SettingsDialog bindings={bindings} onChange={setBindings} onClose={() => setSettingsOpen(false)} />
-				)}
+				{settingsDialog}
 			</>
 		);
 	}
@@ -307,9 +316,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 				onToggle={togglePanel}
 				hints={hints ? bindings : null}
 			/>
-			{settingsOpen && (
-				<SettingsDialog bindings={bindings} onChange={setBindings} onClose={() => setSettingsOpen(false)} />
-			)}
+			{settingsDialog}
 		</div>
 	);
 }

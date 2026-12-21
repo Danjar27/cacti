@@ -1,22 +1,49 @@
-import { useEffect, useState } from 'react';
-import { isHidden, loadHidden, saveHidden } from '../settings/hidden';
+import { useCallback, useEffect, useState } from 'react';
+import type { TreeFile } from '../bindings/TreeFile';
+import { HIDDEN_CHANGED, isHidden, loadHidden, saveHidden, untrackedShown } from '../settings/hidden';
 import type { MenuItem } from '../ui/ContextMenu';
+import { toast } from '../ui/Toast';
 
-/** The project's hidden Files-tab paths, with their persistence. */
+const settings = () => window.dispatchEvent(new CustomEvent('cacti:settings', { detail: 'files' }));
+
+/** What the Files tab leaves out: hidden paths (this project's and global), and untracked files when switched off. */
 export function useHidden(root: string) {
-	const [hidden, setHidden] = useState<string[]>([]);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: hidden paths belong to the project.
-	useEffect(() => setHidden(loadHidden(root)), [root]);
-	const update = (next: string[]) => {
-		setHidden(next);
-		saveHidden(root, next);
-	};
-	const menuItem = (path: string): MenuItem => {
-		const p = path.replace(/\/$/, '');
-		if (isHidden(path, hidden)) {
-			return { label: 'Unhide', onClick: () => update(hidden.filter((h) => h !== p)) };
-		}
-		return { label: 'Hide', onClick: () => update([...hidden, p]) };
-	};
-	return { hidden, menuItem };
+	const read = () => [...loadHidden('project', root), ...loadHidden('global', root)];
+	const [hidden, setHidden] = useState<string[]>(read);
+	const [untracked, setUntracked] = useState(untrackedShown);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: read only depends on the project.
+	useEffect(() => {
+		const sync = () => {
+			setHidden(read());
+			setUntracked(untrackedShown());
+		};
+		sync();
+		window.addEventListener(HIDDEN_CHANGED, sync);
+		return () => window.removeEventListener(HIDDEN_CHANGED, sync);
+	}, [root]);
+	const keep = useCallback(
+		(f: TreeFile) => (untracked || !f.untracked) && !isHidden(f.path, hidden),
+		[untracked, hidden],
+	);
+	const menuItem = (path: string): MenuItem => ({
+		label: 'Hide',
+		onClick: () => {
+			const p = path.replace(/\/$/, '');
+			const before = loadHidden('project', root);
+			saveHidden('project', root, [...before, p]);
+			toast(`Hid ${p}`, 'ok', [
+				{
+					label: 'Undo',
+					onClick: () =>
+						saveHidden(
+							'project',
+							root,
+							loadHidden('project', root).filter((h) => h !== p),
+						),
+				},
+				{ label: 'Manage in Settings', onClick: settings },
+			]);
+		},
+	});
+	return { keep, menuItem };
 }

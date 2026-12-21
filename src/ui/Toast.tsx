@@ -1,19 +1,22 @@
 import { useEffect, useState } from 'react';
 import { cn } from './cn';
 
-type T = { id: number; text: string; kind: 'ok' | 'error' };
+type Action = { label: string; onClick: () => void };
+type T = { id: number; text: string; kind: 'ok' | 'error'; actions?: Action[] };
 const KIND: Record<T['kind'], string> = { ok: 'text-fg-strong', error: 'bg-danger-tint text-danger' };
 let push: ((t: T) => void) | null = null;
 let seq = 0;
 
-export const toast = (text: string, kind: T['kind'] = 'ok') => push?.({ id: ++seq, text, kind });
+export const toast = (text: string, kind: T['kind'] = 'ok', actions?: Action[]) =>
+	push?.({ id: ++seq, text, kind, actions });
 
 export function ToastHost() {
 	const [items, setItems] = useState<T[]>([]);
 	useEffect(() => {
 		push = (t) => {
 			setItems((xs) => [...xs.slice(-3), t]);
-			setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== t.id)), t.kind === 'error' ? 9000 : 3000);
+			const ms = t.actions ? 6000 : 3000;
+			setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== t.id)), t.kind === 'error' ? 9000 : ms);
 		};
 		return () => {
 			push = null;
@@ -31,6 +34,11 @@ export function ToastHost() {
 					onClick={() => setItems((xs) => xs.filter((x) => x.id !== t.id))}
 				>
 					{t.text}
+					{t.actions?.map((a) => (
+						<button key={a.label} type="button" className="ml-3 text-accent hover:underline" onClick={a.onClick}>
+							{a.label}
+						</button>
+					))}
 				</div>
 			))}
 		</div>
