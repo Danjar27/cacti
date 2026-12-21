@@ -130,8 +130,8 @@ function runsOf(blame: BlameLine[]) {
 	return runs;
 }
 
-/** Keeps the label of the run at the top of the viewport pinned there until the run scrolls away. */
-const pin = (runOfLine: Run[]) =>
+/** Keeps the avatar of the author group at the top of the viewport pinned there until the run scrolls away. */
+const pin = (groupOfLine: Run[]) =>
 	ViewPlugin.fromClass(
 		class {
 			box = document.createElement('div');
@@ -147,7 +147,7 @@ const pin = (runOfLine: Run[]) =>
 					read: (v) => {
 						const top = v.scrollDOM.getBoundingClientRect().top;
 						const line = v.state.doc.lineAt(v.lineBlockAtHeight(top - v.documentTop).from).number;
-						const run = runOfLine[line - 1];
+						const run = groupOfLine[line - 1];
 						if (!run) {
 							return null;
 						}
@@ -170,7 +170,6 @@ const pin = (runOfLine: Run[]) =>
 						if (m.run !== this.current) {
 							this.current = m.run;
 							this.box.replaceChildren(label({ ...m.run, avatar: true }));
-							this.box.style.setProperty('--bar', barColor(m.run.line));
 						}
 						this.box.style.top = `${m.offset}px`;
 						this.box.style.height = `${m.h}px`;
@@ -192,6 +191,17 @@ const pin = (runOfLine: Run[]) =>
 export function blameGutter(blame: BlameLine[]): Extension {
 	const runs = runsOf(blame);
 	const runOfLine = runs.flatMap((r) => Array.from({ length: r.end - r.start + 1 }, () => r));
+	// Back-to-back runs by one author pin as one, so the pinned avatar holds still across them.
+	const groups = runs.reduce<Run[]>((g, r) => {
+		const last = g[g.length - 1];
+		if (last && !r.avatar) {
+			last.end = r.end;
+		} else {
+			g.push({ ...r });
+		}
+		return g;
+	}, []);
+	const groupOfLine = groups.flatMap((r) => Array.from({ length: r.end - r.start + 1 }, () => r));
 	return [
 		gutter({
 			class: 'cm-blame-gutter',
@@ -201,7 +211,7 @@ export function blameGutter(blame: BlameLine[]): Extension {
 			},
 			initialSpacer: () => new Cell({ line: blame[0], start: 0, end: 0, avatar: true }, -1),
 		}),
-		pin(runOfLine),
+		pin(groupOfLine),
 		EditorView.baseTheme({
 			'.cm-blame-gutter .cm-gutterElement': { padding: '0' },
 			'.cm-blame': { position: 'relative', width: '76px', height: '100%', padding: '0 11px 0 8px' },
@@ -239,16 +249,11 @@ export function blameGutter(blame: BlameLine[]): Extension {
 				position: 'absolute',
 				left: '0',
 				zIndex: '3',
-				width: '76px',
+				// Just the avatar: ages and bars underneath stay as they are.
+				width: '22px',
 				overflow: 'hidden',
 			},
-			// Only the label is opaque, so the slot it slides out of shows the next run's label.
-			'.cm-blame-pin > .cm-blame-label': {
-				backgroundColor: 'var(--color-editor)',
-				transform: 'translateY(var(--y))',
-				padding: '0 11px 0 8px',
-				boxShadow: 'inset -3px 0 0 var(--bar)',
-			},
+			'.cm-blame-pin > .cm-blame-label': { transform: 'translateY(var(--y))', paddingLeft: '8px' },
 		}),
 	];
 }
