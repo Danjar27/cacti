@@ -1,4 +1,4 @@
-import { ClockCounterClockwiseIcon, EyeIcon, EyeSlashIcon, XIcon } from '@phosphor-icons/react';
+import { ClockCounterClockwiseIcon, XIcon } from '@phosphor-icons/react';
 import { useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import * as api from '../api';
 import type { BlameLine } from '../bindings/BlameLine';
@@ -192,7 +192,7 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 								className={cn(row, {
 									'bg-selected text-fg-strong': sel === path,
 									'hover:bg-row-hover': sel !== path,
-									'bg-warn-tint': untracked.has(path) && sel !== path,
+									'text-warn': untracked.has(path) && sel !== path,
 									'opacity-50': isHidden(path, hidden),
 								})}
 								onClick={() => select(path)}
@@ -302,7 +302,7 @@ function Node(p: {
 				className={cn(row, {
 					'bg-selected text-fg-strong': p.selected === path,
 					'hover:bg-row-hover': p.selected !== path,
-					'bg-warn-tint': p.untracked.has(path) && p.selected !== path,
+					'text-warn': p.untracked.has(path) && p.selected !== path,
 					'opacity-50': isHidden(path, p.hidden),
 				})}
 				style={pad}
@@ -320,7 +320,7 @@ function Node(p: {
 			<button
 				type="button"
 				className={cn(row, 'hover:bg-row-hover', {
-					'bg-warn-tint': p.untracked.has(`${folder}/`),
+					'text-warn': p.untracked.has(`${folder}/`),
 					'opacity-50': isHidden(folder, p.hidden),
 				})}
 				style={pad}
@@ -341,10 +341,26 @@ function HiddenToggle(p: { count: number; shown: boolean; onToggle: () => void }
 	if (!p.count) {
 		return null;
 	}
-	const label = p.shown ? 'Hide hidden files' : `Show ${p.count} hidden`;
 	return (
-		<button type="button" className={button.icon} onClick={p.onToggle} aria-label={label} title={label}>
-			{p.shown ? <EyeSlashIcon size={16} aria-hidden="true" /> : <EyeIcon size={16} aria-hidden="true" />}
+		<button
+			type="button"
+			role="switch"
+			aria-checked={p.shown}
+			className={cn(small, 'flex items-center gap-1.5 font-normal text-muted')}
+			onClick={p.onToggle}
+		>
+			Hidden {p.count}
+			<span
+				className={cn('relative h-3.5 w-6 rounded-full border border-border bg-control', {
+					'border-accent bg-accent-tint': p.shown,
+				})}
+			>
+				<span
+					className={cn('absolute top-0.5 left-0.5 size-2 rounded-full bg-dim transition-transform', {
+						'translate-x-2.5 bg-accent': p.shown,
+					})}
+				/>
+			</span>
 		</button>
 	);
 }
