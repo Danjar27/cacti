@@ -137,7 +137,7 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 				<div className={column} style={{ width: leftW }}>
 					<div className={cn(sectionHeader, 'px-4')}>Files</div>
 					<div className={searchBar}>
-						<SearchField placeholder="Search files" value={q} onChange={(e) => setQ(e.target.value)} />
+						<SearchField placeholder="Search..." value={q} onChange={(e) => setQ(e.target.value)} />
 					</div>
 					<div className={list}>
 						{matches?.map((path) => (

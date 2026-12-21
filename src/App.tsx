@@ -84,22 +84,30 @@ export default function App() {
 				{tabs.map((t) => (
 					<div
 						key={t.id}
-						className={cn('group flex h-8 max-w-52 items-center rounded-lg text-sm font-medium', {
+						className={cn('group relative flex h-8 max-w-52 items-center rounded-lg text-sm font-medium', {
 							'bg-control text-fg-strong': t.id === active,
 							'text-subtle hover:bg-row-hover hover:text-fg-strong': t.id !== active,
 						})}
 					>
 						<button
 							type="button"
-							className="flex min-w-0 flex-1 items-center gap-2 py-1 pr-1 pl-2"
+							className="flex min-w-0 flex-1 items-center gap-2 py-1 pr-3 pl-2"
 							onClick={() => select(t.id)}
 						>
-							{t.root && <Avatar path={t.root} className="size-5 text-xs" />}
+							{t.root ? (
+								<Avatar
+									path={t.root}
+									className="size-5 flex-none text-xs group-focus-within:invisible group-hover:invisible"
+								/>
+							) : (
+								<span className="size-5 flex-none" />
+							)}
 							<span className="truncate">{t.title ?? 'New tab'}</span>
 						</button>
+						{/* Over the project icon: hovering the tab swaps the icon for this. */}
 						<button
 							type="button"
-							className="mr-1.5 flex size-5 items-center justify-center rounded-md text-muted hover:bg-active hover:text-fg-strong"
+							className="absolute left-2 hidden size-5 items-center justify-center rounded-md text-muted hover:bg-active hover:text-fg-strong focus-visible:flex group-hover:flex"
 							aria-label={`Close ${t.title ?? 'tab'}`}
 							onClick={() => close(t.id)}
 						>

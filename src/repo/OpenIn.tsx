@@ -35,10 +35,10 @@ export default function OpenIn() {
 				type="button"
 				className={cn(btn, 'rounded-l-lg pr-2 pl-3')}
 				title={`Open in ${current.label}`}
+				aria-label={`Open in ${current.label}`}
 				onClick={() => open(current.id)}
 			>
 				<AppIcon id={current.id} />
-				{current.label}
 			</button>
 			<button
 				type="button"
