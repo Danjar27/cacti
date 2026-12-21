@@ -144,7 +144,12 @@ pub fn tree_files(repo: &Path, console: &ConsoleLog) -> Result<Vec<String>, GitE
         Ok(files)
     };
     let mut files = list(&["--cached", "--others", "--exclude-standard"])?;
-    files.extend(list(&["--others", "--ignored", "--exclude-standard"])?);
+    files.extend(list(&[
+        "--others",
+        "--ignored",
+        "--exclude-standard",
+        "--directory",
+    ])?);
     Ok(files)
 }
 

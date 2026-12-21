@@ -7,10 +7,12 @@ export type TreeNode = { label: string; fullName?: string; children: TreeNode[] 
 export function buildTree(names: string[], first?: string): TreeNode[] {
 	const root: TreeNode = { label: '', children: [] };
 	for (const name of names) {
-		const parts = name.split('/');
+		// A trailing slash names a folder shown collapsed and empty (ignored folders).
+		const folder = name.endsWith('/');
+		const parts = name.split('/').filter(Boolean);
 		let node = root;
 		parts.forEach((part, i) => {
-			const leaf = i === parts.length - 1;
+			const leaf = i === parts.length - 1 && !folder;
 			let child = node.children.find((c) => c.label === part && (leaf ? c.fullName === name : !c.fullName));
 			if (!child) {
 				child = { label: part, children: [], ...(leaf ? { fullName: name } : {}) };
