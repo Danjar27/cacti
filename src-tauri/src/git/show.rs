@@ -54,29 +54,42 @@ pub struct FileText {
     pub binary: bool,
 }
 
-/// Every file tracked at HEAD, by path.
+/// Every file in the working tree that git knows: tracked, plus untracked but not ignored.
 pub fn tree_files(repo: &Path, console: &ConsoleLog) -> Result<Vec<String>, GitError> {
     let out = match run_git(
         repo,
-        &["ls-tree", "-r", "-z", "--name-only", "HEAD"],
+        &[
+            "ls-files",
+            "-z",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+        ],
         console,
     ) {
         Ok(o) => o,
-        // No commits yet: nothing to list.
+        // Not listable (e.g. no repository yet): nothing to show.
         Err(GitError::Failed { .. }) => return Ok(vec![]),
         Err(e) => return Err(e),
     };
-    Ok(out
+    let mut files: Vec<String> = out
         .stdout
         .split('\0')
-        .filter(|n| !n.is_empty())
+        // Tracked files deleted from disk are still in the index.
+        .filter(|n| !n.is_empty() && repo.join(n).exists())
         .map(String::from)
-        .collect())
+        .collect();
+    files.sort();
+    files.dedup();
+    Ok(files)
 }
 
-/// A file's content at HEAD.
+/// A file's current content: the working copy, or HEAD's version when it is gone from disk.
 pub fn file_at_head(repo: &Path, path: &str, console: &ConsoleLog) -> Result<FileText, GitError> {
-    let text = read_blob(repo, &format!("HEAD:{path}"), console)?;
+    let text = match std::fs::read(repo.join(path)) {
+        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+        Err(_) => read_blob(repo, &format!("HEAD:{path}"), console)?,
+    };
     let binary = is_binary(&text);
     Ok(FileText {
         text: if binary { String::new() } else { text },
@@ -246,11 +259,14 @@ mod tests {
         repo.commit("a.txt", "one", "first");
         repo.commit("dir/b.txt", "two", "second");
         repo.write("a.txt", b"uncommitted");
-        let mut files = tree_files(repo.path(), &c).unwrap();
-        files.sort();
-        assert_eq!(files, ["a.txt", "dir/b.txt"]);
+        repo.write("new.txt", b"fresh");
+        std::fs::remove_file(repo.path().join("dir/b.txt")).unwrap();
+        let files = tree_files(repo.path(), &c).unwrap();
+        assert_eq!(files, ["a.txt", "new.txt"]);
         let a = file_at_head(repo.path(), "a.txt", &c).unwrap();
-        assert_eq!((a.text.as_str(), a.binary), ("one", false));
+        assert_eq!((a.text.as_str(), a.binary), ("uncommitted", false));
+        let b = file_at_head(repo.path(), "dir/b.txt", &c).unwrap();
+        assert_eq!(b.text, "two");
     }
 
     #[test]

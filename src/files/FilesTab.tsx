@@ -11,6 +11,7 @@ import { cn } from '../ui/cn';
 import { DiffPane, Reader } from '../ui/DiffView';
 import FileIcon from '../ui/FileIcon';
 
+import SearchField, { searchBar } from '../ui/SearchField';
 import Splitter from '../ui/Splitter';
 import {
 	button,
@@ -28,6 +29,8 @@ import {
 } from '../ui/styles';
 import HistoryPanel from './HistoryPanel';
 import { useCommitDiff } from './useCommitDiff';
+
+const MAX_MATCHES = 500;
 
 /** Read-only browser for the files of the checked-out commit. */
 export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string) => void }) {
@@ -58,6 +61,30 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 		setMenu({ x: e.clientX, y: e.clientY, items: [{ label: 'Show history…', onClick: () => setHistory(path) }] });
 	};
 	const tree = useMemo(() => compactTree(buildTree(paths)), [paths]);
+	const [q, setQ] = useState('');
+	// The index: lowercased once per load, so each keystroke is a single pass of substring checks.
+	const index = useMemo(() => paths.map((p) => [p, p.toLowerCase()] as const), [paths]);
+	const matches = useMemo(() => {
+		const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+		if (!words.length) {
+			return null;
+		}
+		return index
+			.filter(([, low]) => words.every((w) => low.includes(w)))
+			.map(([p]) => p)
+			.slice(0, MAX_MATCHES);
+	}, [index, q]);
+	// Uncommitted edits arrive with window focus and repo changes.
+	const [stamp, setStamp] = useState(0);
+	useEffect(() => {
+		const bump = () => setStamp((n) => n + 1);
+		window.addEventListener('cacti:changed', bump);
+		window.addEventListener('focus', bump);
+		return () => {
+			window.removeEventListener('cacti:changed', bump);
+			window.removeEventListener('focus', bump);
+		};
+	}, []);
 
 	const repo = useContext(Checkout);
 	const revision = repo?.head.short_hash;
@@ -67,7 +94,7 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 		api.getTreeFiles().then(
 			(result) => {
 				if (live) {
-					setPaths(result);
+					setPaths((old) => (old.length === result.length && old.every((p, i) => p === result[i]) ? old : result));
 				}
 			},
 			() => {
@@ -79,7 +106,7 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 		return () => {
 			live = false;
 		};
-	}, [revision]);
+	}, [revision, stamp]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: HEAD determines which snapshot the backend reads.
 	useLayoutEffect(() => {
@@ -109,18 +136,42 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 			<div className={columns}>
 				<div className={column} style={{ width: leftW }}>
 					<div className={cn(sectionHeader, 'px-4')}>Files</div>
+					<div className={searchBar}>
+						<SearchField placeholder="Search files" value={q} onChange={(e) => setQ(e.target.value)} />
+					</div>
 					<div className={list}>
-						{tree.map((n) => (
-							<Node
-								key={n.label + (n.fullName ?? '/')}
-								node={n}
-								depth={0}
-								dir=""
-								selected={sel}
-								onSelect={select}
-								onContext={onContext}
-							/>
+						{matches?.map((path) => (
+							<button
+								type="button"
+								key={path}
+								className={cn(row, {
+									'bg-selected text-fg-strong': sel === path,
+									'hover:bg-row-hover': sel !== path,
+								})}
+								onClick={() => select(path)}
+								onContextMenu={(e) => onContext(path, e)}
+								title={path}
+							>
+								<FileIcon path={path} />
+								<span className="shrink-0">{path.slice(path.lastIndexOf('/') + 1)}</span>
+								<span className={cn(small, 'min-w-0 truncate text-muted')}>
+									{path.slice(0, path.lastIndexOf('/') + 1)}
+								</span>
+							</button>
 						))}
+						{matches?.length === 0 && <div className={empty}>No files match.</div>}
+						{!matches &&
+							tree.map((n) => (
+								<Node
+									key={n.label + (n.fullName ?? '/')}
+									node={n}
+									depth={0}
+									dir=""
+									selected={sel}
+									onSelect={select}
+									onContext={onContext}
+								/>
+							))}
 					</div>
 				</div>
 				<Splitter onResize={(dx) => setLeftW((w) => Math.max(200, Math.min(600, w + dx)))} />
