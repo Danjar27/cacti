@@ -16,6 +16,7 @@ import type { RepoInfo } from './bindings/RepoInfo';
 import type { RepoOp } from './bindings/RepoOp';
 import type { Stash } from './bindings/Stash';
 import type { Status } from './bindings/Status';
+import type { TreeFile } from './bindings/TreeFile';
 import type { Worktree } from './bindings/Worktree';
 
 let activeTab = '';
@@ -56,7 +57,7 @@ export const getWorktrees = () => invoke<Worktree[]>('get_worktrees');
 export const getHead = () => invoke<HeadInfo>('get_head');
 export const getCommitDetails = (hash: string) => invoke<CommitDetails>('get_commit_details', { hash });
 export const getFileDiff = (hash: string, change: FileChange) => invoke<FileDiff>('get_file_diff', { hash, change });
-export const getTreeFiles = () => invoke<string[]>('get_tree_files');
+export const getTreeFiles = () => invoke<TreeFile[]>('get_tree_files');
 export const getFileText = (path: string) => invoke<FileText>('get_file_text', { path });
 export const getFileBlame = (path: string) => invoke<BlameLine[]>('get_file_blame', { path });
 export const getConsole = () => invoke<ConsoleEntry[]>('get_console');
