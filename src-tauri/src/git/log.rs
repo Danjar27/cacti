@@ -164,6 +164,35 @@ pub fn path_log(
     }
 }
 
+/// Commits on any branch whose message contains `query`, newest first.
+pub fn search_commits(
+    repo: &Path,
+    query: &str,
+    console: &ConsoleLog,
+) -> Result<Vec<Commit>, GitError> {
+    match run_git(
+        repo,
+        &[
+            "log",
+            "--all",
+            "--decorate=full",
+            LOG_FORMAT,
+            "--max-count=50",
+            "-i",
+            "-F",
+            "--grep",
+            query,
+        ],
+        console,
+    ) {
+        Ok(out) => Ok(parse_log(&out.stdout)),
+        Err(GitError::Failed { stderr, .. }) if stderr.contains("does not have any commits") => {
+            Ok(vec![])
+        }
+        Err(e) => Err(e),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -324,5 +353,17 @@ mod tests {
         assert_eq!(subjects("a/x"), ["second", "first"]);
         assert_eq!(subjects("a"), ["second", "first"]);
         assert_eq!(subjects("b"), ["other"]);
+    }
+
+    #[test]
+    fn finds_commits_by_message() {
+        let repo = TempRepo::new();
+        let c = ConsoleLog::default();
+        assert!(search_commits(repo.path(), "fix", &c).unwrap().is_empty());
+        repo.commit("a.txt", "1", "Add login");
+        repo.commit("b.txt", "2", "Fix Login bug");
+        let found = search_commits(repo.path(), "login", &c).unwrap();
+        assert_eq!(found.len(), 2);
+        assert_eq!(search_commits(repo.path(), "bug", &c).unwrap().len(), 1);
     }
 }

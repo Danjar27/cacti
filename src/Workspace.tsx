@@ -14,6 +14,8 @@ import OpBanner from './repo/OpBanner';
 import OpenIn from './repo/OpenIn';
 import OpenRepo from './repo/OpenRepo';
 import StatusBar from './repo/StatusBar';
+import SearchHost from './search/SearchHost';
+import { useGoto } from './search/useGoto';
 import { Checkout } from './selection/Selection';
 import SettingsDialog, { type Section } from './settings/SettingsDialog';
 import { restoreEnabled } from './settings/startup';
@@ -67,9 +69,9 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 	const [openError, setOpenError] = useState<string | null>(null);
 	// Bumped whenever the repository may have changed; every view reloads on it.
 	const [version, setVersion] = useState(0);
-	// Lifted here so the log's branch filter survives switching tabs.
 	const [logBranch, setLogBranch] = useState<string | null>(null);
 	const commit = useReveal(() => setTab('branches'));
+	const { jump, clearJump, go } = useGoto(setTab, setLogBranch, commit.show);
 	const [busy, setBusy] = useState<string | null>(null);
 
 	// Refresh also fetches from every remote and prunes branches deleted there. Offline, the views still reload.
@@ -132,8 +134,8 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 				pickRepo();
 			} else if (action === 'refresh') {
 				refresh();
-			} else if (action === 'history') {
-				window.dispatchEvent(new Event('cacti:history'));
+			} else if (action === 'history' || action === 'search') {
+				window.dispatchEvent(new Event(`cacti:${action}`));
 			} else {
 				togglePanel(action);
 			}
@@ -293,7 +295,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 							onRevealed={commit.clear}
 						/>
 					)}
-					{tab === 'files' && <FilesTab onShowCommit={commit.show} />}
+					{tab === 'files' && <FilesTab onShowCommit={commit.show} jump={jump} onJumped={clearJump} />}
 					{tab === 'stashes' && <StashesTab version={version} />}
 					{tab === 'changes' && <ChangesTab version={version} />}
 				</main>
@@ -316,6 +318,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 				onToggle={togglePanel}
 				hints={hints ? bindings : null}
 			/>
+			<SearchHost root={repo.root} active={active} go={go} />
 			{settingsDialog}
 		</div>
 	);

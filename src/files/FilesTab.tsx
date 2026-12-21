@@ -36,8 +36,18 @@ import { useHidden } from './useHidden';
 
 const MAX_MATCHES = 500;
 
-/** Read-only browser for the files of the checked-out commit. */
-export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string) => void }) {
+export type Jump = { path: string; line?: number };
+
+/** Read-only browser for the files of the checked-out commit. `jump` opens a file, at a line, from elsewhere in the app. */
+export default function FilesTab({
+	onShowCommit,
+	jump,
+	onJumped,
+}: {
+	onShowCommit: (hash: string) => void;
+	jump: Jump | null;
+	onJumped: () => void;
+}) {
 	const [files, setFiles] = useState<TreeFile[]>([]);
 	const [sel, setSel] = useState<string | null>(null);
 	const [content, setContent] = useState<FileText | null>(null);
@@ -49,14 +59,25 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 	const diff = useCommitDiff(history);
 	const hints = useHintKeyHeld();
 	// An open history panel follows the selected file.
+	const [line, setLine] = useState<number | undefined>();
 	const select = (path: string) => {
 		if (path !== sel) {
 			setContent(null);
 		}
+		setLine(undefined);
 		setSel(path);
 		setHistory((h) => h && path);
 		diff.clear();
 	};
+	// biome-ignore lint/correctness/useExhaustiveDependencies: only a new jump matters.
+	useEffect(() => {
+		if (jump) {
+			setQ('');
+			select(jump.path);
+			setLine(jump.line);
+			onJumped();
+		}
+	}, [jump]);
 	useEffect(() => {
 		const toggle = () => setHistory((h) => (h ? null : sel));
 		window.addEventListener('cacti:history', toggle);
@@ -249,7 +270,15 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 					{!diff.view && sel && !content && <div className={empty}>Loading…</div>}
 					{!diff.view && sel && content?.binary && <div className={empty}>Binary file</div>}
 					{!diff.view && sel && content && !content.binary && (
-						<Reader key={sel} path={sel} text={content.text} find={words} blame={blame} onBlame={onShowCommit} />
+						<Reader
+							key={sel}
+							path={sel}
+							text={content.text}
+							find={words}
+							blame={blame}
+							onBlame={onShowCommit}
+							line={line}
+						/>
 					)}
 				</div>
 			</div>
