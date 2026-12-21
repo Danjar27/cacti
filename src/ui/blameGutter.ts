@@ -130,8 +130,11 @@ function runsOf(blame: BlameLine[]) {
 	return runs;
 }
 
-/** Keeps the avatar of the author group at the top of the viewport pinned there until the run scrolls away. */
-const pin = (groupOfLine: Run[]) =>
+/**
+ * Pins the label of the run at the top of the viewport. It slides away only when the author changes:
+ * across their back-to-back commits the avatar holds still and just the age and bar update.
+ */
+const pin = (runOfLine: Run[], groupOfLine: Run[]) =>
 	ViewPlugin.fromClass(
 		class {
 			box = document.createElement('div');
@@ -147,16 +150,17 @@ const pin = (groupOfLine: Run[]) =>
 					read: (v) => {
 						const top = v.scrollDOM.getBoundingClientRect().top;
 						const line = v.state.doc.lineAt(v.lineBlockAtHeight(top - v.documentTop).from).number;
-						const run = groupOfLine[line - 1];
-						if (!run) {
+						const run = runOfLine[line - 1];
+						const group = groupOfLine[line - 1];
+						if (!run || !group) {
 							return null;
 						}
-						// Only once the run's own label has scrolled past the top; otherwise it would sit beside it.
-						const start = v.lineBlockAt(v.state.doc.line(run.start).from);
+						// Only once the group's own label has scrolled past the top; otherwise it would sit beside it.
+						const start = v.lineBlockAt(v.state.doc.line(group.start).from);
 						if (v.documentTop + start.top >= top) {
 							return null;
 						}
-						const end = v.lineBlockAt(v.state.doc.line(run.end).from);
+						const end = v.lineBlockAt(v.state.doc.line(group.end).from);
 						const y = Math.min(0, v.documentTop + end.bottom - top - end.height);
 						return { run, offset: v.scrollDOM.offsetTop, y, h: end.height };
 					},
@@ -170,6 +174,7 @@ const pin = (groupOfLine: Run[]) =>
 						if (m.run !== this.current) {
 							this.current = m.run;
 							this.box.replaceChildren(label({ ...m.run, avatar: true }));
+							this.box.style.setProperty('--bar', barColor(m.run.line));
 						}
 						this.box.style.top = `${m.offset}px`;
 						this.box.style.height = `${m.h}px`;
@@ -211,7 +216,7 @@ export function blameGutter(blame: BlameLine[]): Extension {
 			},
 			initialSpacer: () => new Cell({ line: blame[0], start: 0, end: 0, avatar: true }, -1),
 		}),
-		pin(groupOfLine),
+		pin(runOfLine, groupOfLine),
 		EditorView.baseTheme({
 			'.cm-blame-gutter .cm-gutterElement': { padding: '0' },
 			'.cm-blame': { position: 'relative', width: '76px', height: '100%', padding: '0 11px 0 8px' },
@@ -249,11 +254,16 @@ export function blameGutter(blame: BlameLine[]): Extension {
 				position: 'absolute',
 				left: '0',
 				zIndex: '3',
-				// Just the avatar: ages and bars underneath stay as they are.
-				width: '22px',
+				width: '76px',
 				overflow: 'hidden',
 			},
-			'.cm-blame-pin > .cm-blame-label': { transform: 'translateY(var(--y))', paddingLeft: '8px' },
+			// Only the label is opaque, so the slot it slides out of shows the next author's label.
+			'.cm-blame-pin > .cm-blame-label': {
+				backgroundColor: 'var(--color-editor)',
+				transform: 'translateY(var(--y))',
+				padding: '0 11px 0 8px',
+				boxShadow: 'inset -3px 0 0 var(--bar)',
+			},
 		}),
 	];
 }
