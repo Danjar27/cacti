@@ -241,9 +241,10 @@ export function blameGutter(blame: BlameLine[]): Extension {
 				zIndex: '3',
 				width: '76px',
 				overflow: 'hidden',
-				backgroundColor: 'var(--color-editor)',
 			},
+			// Only the label is opaque, so the slot it slides out of shows the next run's label.
 			'.cm-blame-pin > .cm-blame-label': {
+				backgroundColor: 'var(--color-editor)',
 				transform: 'translateY(var(--y))',
 				padding: '0 11px 0 8px',
 				boxShadow: 'inset -3px 0 0 var(--bar)',
