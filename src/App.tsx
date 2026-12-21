@@ -1,26 +1,47 @@
 import { PlusIcon, XIcon } from '@phosphor-icons/react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import * as api from './api';
 import ProjectMenu, { Avatar } from './repo/ProjectMenu';
+import { savedProjects, saveProjects } from './settings/startup';
 import { cn } from './ui/cn';
 import { DialogHost } from './ui/Dialog';
 import { button } from './ui/styles';
 import { ToastHost } from './ui/Toast';
 import Workspace from './Workspace';
 
-type TabInfo = { id: string; title: string | null; root: string | null; restore: boolean };
+type TabInfo = { id: string; title: string | null; root: string | null; restore: boolean; open: string | null };
 
-const blank = (restore = false): TabInfo => ({ id: crypto.randomUUID(), title: null, root: null, restore });
+const blank = (restore = false, open: string | null = null): TabInfo => ({
+	id: crypto.randomUUID(),
+	title: null,
+	root: null,
+	restore,
+	open,
+});
+
+/** One tab per project open at the last quit, or a single blank one. */
+const startTabs = () => {
+	const saved = savedProjects();
+	return saved.length ? saved.map((p, i) => blank(i === 0, p)) : [blank(true)];
+};
 
 /** Project tabs. Every workspace stays mounted (hidden when inactive) so its terminal, console and view state survive switching. */
 export default function App() {
-	const [tabs, setTabs] = useState(() => [blank(true)]);
+	const [tabs, setTabs] = useState(startTabs);
 	const [active, setActive] = useState(tabs[0].id);
 	// Derived from state on every render, before any child effect runs. Setting it where the
 	// state is created or changed drifts: StrictMode runs initializers twice and keeps one id.
 	api.setActiveTab(active);
 
 	const select = setActive;
+
+	// ponytail: saves whatever has resolved so far; a quit within milliseconds of launch can drop a slow tab.
+	useEffect(() => {
+		const roots = tabs.flatMap((t) => (t.root ? [t.root] : []));
+		if (roots.length) {
+			saveProjects(roots);
+		}
+	}, [tabs]);
 
 	const add = useCallback(() => {
 		const t = blank();
@@ -92,7 +113,14 @@ export default function App() {
 			</div>
 			{tabs.map((t) => (
 				<div key={t.id} className={cn('min-h-0 flex-1', { hidden: t.id !== active })}>
-					<Workspace tab={t.id} active={t.id === active} onTitle={setTitle} onNewTab={add} restore={t.restore} />
+					<Workspace
+						tab={t.id}
+						active={t.id === active}
+						onTitle={setTitle}
+						onNewTab={add}
+						restore={t.restore}
+						open={t.open}
+					/>
 				</div>
 			))}
 			<DialogHost />

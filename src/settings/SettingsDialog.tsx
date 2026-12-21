@@ -1,15 +1,18 @@
-import { ArrowCounterClockwiseIcon, InfoIcon, KeyboardIcon, PaletteIcon, XIcon } from '@phosphor-icons/react';
+import { ArrowCounterClockwiseIcon, GearIcon, InfoIcon, KeyboardIcon, PaletteIcon, XIcon } from '@phosphor-icons/react';
 import { getVersion } from '@tauri-apps/api/app';
 import { useEffect, useState } from 'react';
 import { type Bindings, capture, comboOf, HOTKEYS, type HotkeyAction, prettyCombo } from '../hotkeys';
 import { MODES, type Mode, THEMES, useTheme } from '../themes';
+import Checkbox from '../ui/Checkbox';
 import { cn } from '../ui/cn';
 import { button, card, overlay } from '../ui/styles';
 import { toast } from '../ui/Toast';
+import { restoreEnabled, setRestoreEnabled } from './startup';
 
 type Props = { bindings: Bindings; onChange: (b: Bindings) => void; onClose: () => void };
 
 const SECTIONS = [
+	{ id: 'general', label: 'General', Icon: GearIcon },
 	{ id: 'appearance', label: 'Appearance', Icon: PaletteIcon },
 	{ id: 'shortcuts', label: 'Shortcuts', Icon: KeyboardIcon },
 	{ id: 'about', label: 'About', Icon: InfoIcon },
@@ -21,7 +24,7 @@ const row = 'flex items-center gap-3 px-4 py-3';
 
 /** Settings modal: sections on the left, the selected one on the right. */
 export default function SettingsDialog({ bindings, onChange, onClose }: Props) {
-	const [section, setSection] = useState<Section>('appearance');
+	const [section, setSection] = useState<Section>('general');
 	const current = SECTIONS.find((s) => s.id === section);
 
 	return (
@@ -66,6 +69,7 @@ export default function SettingsDialog({ bindings, onChange, onClose }: Props) {
 						</button>
 					</div>
 					<div className="min-h-0 flex-1 overflow-auto p-5">
+						{section === 'general' && <General />}
 						{section === 'appearance' && <Appearance />}
 						{section === 'shortcuts' && <Shortcuts bindings={bindings} onChange={onChange} />}
 						{section === 'about' && <About />}
@@ -144,6 +148,27 @@ function Shortcuts({ bindings, onChange }: Pick<Props, 'bindings' | 'onChange'>)
 				</section>
 			))}
 		</div>
+	);
+}
+
+function General() {
+	const [on, setOn] = useState(restoreEnabled);
+	return (
+		<section>
+			<h2 className={heading}>General</h2>
+			<div className={cn(card, 'divide-y divide-border')}>
+				<label className={cn(row, 'cursor-pointer')}>
+					<span className="flex-1">Reopen projects on launch</span>
+					<Checkbox
+						checked={on}
+						onChange={(e) => {
+							setOn(e.target.checked);
+							setRestoreEnabled(e.target.checked);
+						}}
+					/>
+				</label>
+			</div>
+		</section>
 	);
 }
 
