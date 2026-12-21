@@ -54,6 +54,14 @@ pub struct FileText {
     pub binary: bool,
 }
 
+/// A file in the Files tab; `untracked` covers new and gitignored paths.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export, export_to = "../../src/bindings/")]
+pub struct TreeFile {
+    pub path: String,
+    pub untracked: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(export, export_to = "../../src/bindings/")]
 pub struct BlameLine {
@@ -122,7 +130,7 @@ fn parse_blame(raw: &str) -> Vec<BlameLine> {
 
 /// Every file in the working tree: tracked, untracked, then ignored (`.env`, `node_modules`), so
 /// search lists the project's own files before the ignored ones.
-pub fn tree_files(repo: &Path, console: &ConsoleLog) -> Result<Vec<String>, GitError> {
+pub fn tree_files(repo: &Path, console: &ConsoleLog) -> Result<Vec<TreeFile>, GitError> {
     let list = |extra: &[&str]| -> Result<Vec<String>, GitError> {
         let mut args = vec!["ls-files", "-z"];
         args.extend(extra);
@@ -132,24 +140,27 @@ pub fn tree_files(repo: &Path, console: &ConsoleLog) -> Result<Vec<String>, GitE
             Err(GitError::Failed { .. }) => return Ok(vec![]),
             Err(e) => return Err(e),
         };
-        let mut files: Vec<String> = out
+        Ok(out
             .stdout
             .split('\0')
             // Tracked files deleted from disk are still in the index.
             .filter(|n| !n.is_empty() && repo.join(n).exists())
             .map(String::from)
-            .collect();
-        files.sort();
-        files.dedup();
-        Ok(files)
+            .collect())
     };
-    let mut files = list(&["--cached", "--others", "--exclude-standard"])?;
-    files.extend(list(&[
-        "--others",
-        "--ignored",
-        "--exclude-standard",
-        "--directory",
-    ])?);
+    let entries = |paths: Vec<String>, untracked: bool| {
+        paths
+            .into_iter()
+            .map(move |path| TreeFile { path, untracked })
+    };
+    let mut files: Vec<TreeFile> = entries(list(&["--cached"])?, false)
+        .chain(entries(list(&["--others", "--exclude-standard"])?, true))
+        .collect();
+    files.sort_by(|a, b| a.path.cmp(&b.path));
+    files.dedup_by(|a, b| a.path == b.path);
+    let mut ignored = list(&["--others", "--ignored", "--exclude-standard", "--directory"])?;
+    ignored.sort();
+    files.extend(entries(ignored, true));
     Ok(files)
 }
 
@@ -333,7 +344,19 @@ mod tests {
         repo.write(".env", b"SECRET=1");
         std::fs::remove_file(repo.path().join("dir/b.txt")).unwrap();
         let files = tree_files(repo.path(), &c).unwrap();
-        assert_eq!(files, [".gitignore", "a.txt", "new.txt", ".env"]);
+        let seen: Vec<_> = files
+            .iter()
+            .map(|f| (f.path.as_str(), f.untracked))
+            .collect();
+        assert_eq!(
+            seen,
+            [
+                (".gitignore", true),
+                ("a.txt", false),
+                ("new.txt", true),
+                (".env", true)
+            ]
+        );
         let a = file_at_head(repo.path(), "a.txt", &c).unwrap();
         assert_eq!((a.text.as_str(), a.binary), ("uncommitted", false));
         let b = file_at_head(repo.path(), "dir/b.txt", &c).unwrap();

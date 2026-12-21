@@ -1,12 +1,14 @@
-import { ClockCounterClockwiseIcon, XIcon } from '@phosphor-icons/react';
+import { ClockCounterClockwiseIcon, EyeIcon, EyeSlashIcon, XIcon } from '@phosphor-icons/react';
 import { useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import * as api from '../api';
 import type { BlameLine } from '../bindings/BlameLine';
 import type { FileText } from '../bindings/FileText';
+import type { TreeFile } from '../bindings/TreeFile';
 import { buildTree, compactTree, type TreeNode } from '../branches/buildTree';
 import { loadBindings, prettyCombo, useHintKeyHeld } from '../hotkeys';
 import { Checkout } from '../selection/Selection';
 import { blameEnabled } from '../settings/blame';
+import { isHidden } from '../settings/hidden';
 import Caret from '../ui/Caret';
 import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
@@ -31,12 +33,13 @@ import {
 } from '../ui/styles';
 import HistoryPanel from './HistoryPanel';
 import { useCommitDiff } from './useCommitDiff';
+import { useHidden } from './useHidden';
 
 const MAX_MATCHES = 500;
 
 /** Read-only browser for the files of the checked-out commit. */
 export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string) => void }) {
-	const [paths, setPaths] = useState<string[]>([]);
+	const [files, setFiles] = useState<TreeFile[]>([]);
 	const [sel, setSel] = useState<string | null>(null);
 	const [content, setContent] = useState<FileText | null>(null);
 	const [blame, setBlame] = useState<BlameLine[]>([]);
@@ -60,10 +63,23 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 		window.addEventListener('cacti:history', toggle);
 		return () => window.removeEventListener('cacti:history', toggle);
 	}, [sel]);
+	const repo = useContext(Checkout);
+	const root = repo?.root ?? '';
+	const { hidden, menuItem } = useHidden(root);
+	const [showHidden, setShowHidden] = useState(false);
 	const onContext = (path: string, e: React.MouseEvent) => {
 		e.preventDefault();
-		setMenu({ x: e.clientX, y: e.clientY, items: [{ label: 'Show history…', onClick: () => setHistory(path) }] });
+		setMenu({
+			x: e.clientX,
+			y: e.clientY,
+			items: [{ label: 'Show history…', onClick: () => setHistory(path) }, menuItem(path)],
+		});
 	};
+	const paths = useMemo(
+		() => files.map((f) => f.path).filter((p) => showHidden || !isHidden(p, hidden)),
+		[files, hidden, showHidden],
+	);
+	const untracked = useMemo(() => new Set(files.filter((f) => f.untracked).map((f) => f.path)), [files]);
 	const tree = useMemo(() => compactTree(buildTree(paths)), [paths]);
 	const [q, setQ] = useState('');
 	// The index: lowercased once per load, so each keystroke is a single pass of substring checks.
@@ -96,7 +112,6 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 		return () => window.removeEventListener('cacti:blame', sync);
 	}, []);
 
-	const repo = useContext(Checkout);
 	const revision = repo?.head.short_hash;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: HEAD determines which snapshot the backend reads.
 	useLayoutEffect(() => {
@@ -104,12 +119,12 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 		api.getTreeFiles().then(
 			(result) => {
 				if (live) {
-					setPaths((old) => (old.length === result.length && old.every((p, i) => p === result[i]) ? old : result));
+					setFiles((old) => (JSON.stringify(old) === JSON.stringify(result) ? old : result));
 				}
 			},
 			() => {
 				if (live) {
-					setPaths([]);
+					setFiles([]);
 				}
 			},
 		);
@@ -162,7 +177,10 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 		<div className="flex min-h-0 min-w-0 flex-1 flex-col">
 			<div className={columns}>
 				<div className={column} style={{ width: leftW }}>
-					<div className={cn(sectionHeader, 'px-4')}>Files</div>
+					<div className={cn(sectionHeader, 'flex items-center px-4')}>
+						<span className="flex-1">Files</span>
+						<HiddenToggle count={hidden.length} shown={showHidden} onToggle={() => setShowHidden(!showHidden)} />
+					</div>
 					<div className={searchBar}>
 						<SearchField placeholder="Search..." value={q} onChange={(e) => setQ(e.target.value)} />
 					</div>
@@ -174,6 +192,8 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 								className={cn(row, {
 									'bg-selected text-fg-strong': sel === path,
 									'hover:bg-row-hover': sel !== path,
+									'bg-warn-tint': untracked.has(path) && sel !== path,
+									'opacity-50': isHidden(path, hidden),
 								})}
 								onClick={() => select(path)}
 								onContextMenu={(e) => onContext(path, e)}
@@ -195,6 +215,8 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 									depth={0}
 									dir=""
 									selected={sel}
+									untracked={untracked}
+									hidden={hidden}
 									onSelect={select}
 									onContext={onContext}
 								/>
@@ -245,7 +267,7 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 				<HistoryPanel
 					path={history}
 					onShowCommit={onShowCommit}
-					file={paths.includes(history)}
+					file={files.some((f) => f.path === history)}
 					onClose={() => {
 						setHistory(null);
 						diff.clear();
@@ -263,6 +285,8 @@ function Node(p: {
 	depth: number;
 	dir: string;
 	selected: string | null;
+	untracked: Set<string>;
+	hidden: string[];
 	onSelect: (path: string) => void;
 	onContext: (path: string, e: React.MouseEvent) => void;
 }) {
@@ -278,6 +302,8 @@ function Node(p: {
 				className={cn(row, {
 					'bg-selected text-fg-strong': p.selected === path,
 					'hover:bg-row-hover': p.selected !== path,
+					'bg-warn-tint': p.untracked.has(path) && p.selected !== path,
+					'opacity-50': isHidden(path, p.hidden),
 				})}
 				style={pad}
 				onClick={() => p.onSelect(path)}
@@ -293,7 +319,10 @@ function Node(p: {
 		<>
 			<button
 				type="button"
-				className={cn(row, 'hover:bg-row-hover')}
+				className={cn(row, 'hover:bg-row-hover', {
+					'bg-warn-tint': p.untracked.has(`${folder}/`),
+					'opacity-50': isHidden(folder, p.hidden),
+				})}
 				style={pad}
 				onClick={() => setOpen(!open)}
 				onContextMenu={(e) => p.onContext(folder, e)}
@@ -305,5 +334,17 @@ function Node(p: {
 					<Node key={c.label + (c.fullName ?? '/')} {...p} node={c} depth={depth + 1} dir={`${folder}/`} />
 				))}
 		</>
+	);
+}
+
+function HiddenToggle(p: { count: number; shown: boolean; onToggle: () => void }) {
+	if (!p.count) {
+		return null;
+	}
+	const label = p.shown ? 'Hide hidden files' : `Show ${p.count} hidden`;
+	return (
+		<button type="button" className={button.icon} onClick={p.onToggle} aria-label={label} title={label}>
+			{p.shown ? <EyeSlashIcon size={16} aria-hidden="true" /> : <EyeIcon size={16} aria-hidden="true" />}
+		</button>
 	);
 }
