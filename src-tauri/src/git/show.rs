@@ -106,7 +106,7 @@ fn parse_blame(raw: &str) -> Vec<BlameLine> {
         {
             current = h;
             commits.entry(h).or_insert_with(|| BlameLine {
-                hash: h.chars().take(7).collect(),
+                hash: h.to_string(),
                 author: String::new(),
                 time: 0,
                 summary: String::new(),
@@ -348,6 +348,7 @@ mod tests {
             ("Test User", "first")
         );
         assert_eq!(lines[0].hash, lines[1].hash);
+        assert_eq!(lines[0].hash.len(), 40);
         assert!(lines[0].committed && !lines[2].committed);
         assert!(
             file_blame(repo.path(), "missing.txt", &c)

@@ -69,7 +69,7 @@ function showTip(anchor: HTMLElement, b: BlameLine) {
 			'pointer-events-none fixed z-50 flex max-w-80 flex-col rounded-lg border border-border-strong bg-control px-3 py-2 text-sm text-fg shadow-popover';
 	}
 	const lines = b.committed
-		? [b.author, `${new Date(b.time * 1000).toLocaleDateString('en-GB')} · ${b.hash}`, b.summary]
+		? [b.author, `${new Date(b.time * 1000).toLocaleDateString('en-GB')} · ${b.hash.slice(0, 7)}`, b.summary]
 		: ['Not committed yet'];
 	card.replaceChildren(
 		...lines.map((t, i) => {
@@ -134,13 +134,17 @@ function runsOf(blame: BlameLine[]) {
  * Pins the label of the run at the top of the viewport. It slides away only when the author changes:
  * across their back-to-back commits the avatar holds still and just the age and bar update.
  */
-const pin = (runOfLine: Run[], groupOfLine: Run[]) =>
+const pin = (runOfLine: Run[], groupOfLine: Run[], onOpen: (hash: string) => void) =>
 	ViewPlugin.fromClass(
 		class {
 			box = document.createElement('div');
 			current: Run | null = null;
 			constructor(readonly view: EditorView) {
 				this.box.className = 'cm-blame-pin';
+				this.box.addEventListener(
+					'click',
+					() => this.current && this.current.line.committed && onOpen(this.current.line.hash),
+				);
 				view.dom.appendChild(this.box);
 				view.scrollDOM.addEventListener('scroll', this.measure);
 				this.measure();
@@ -193,7 +197,8 @@ const pin = (runOfLine: Run[], groupOfLine: Run[]) =>
 	);
 
 /** Avatar and age on the first line of each commit run, a bar shaded by age, and the top label pinned. */
-export function blameGutter(blame: BlameLine[]): Extension {
+/** `onOpen` gets the full hash of the commit whose label or bar was clicked. */
+export function blameGutter(blame: BlameLine[], onOpen: (hash: string) => void): Extension {
 	const runs = runsOf(blame);
 	const runOfLine = runs.flatMap((r) => Array.from({ length: r.end - r.start + 1 }, () => r));
 	// Back-to-back runs by one author pin as one, so the pinned avatar holds still across them.
@@ -210,15 +215,24 @@ export function blameGutter(blame: BlameLine[]): Extension {
 	return [
 		gutter({
 			class: 'cm-blame-gutter',
+			domEventHandlers: {
+				click: (view, line) => {
+					const b = runOfLine[view.state.doc.lineAt(line.from).number - 1]?.line;
+					if (b?.committed) {
+						onOpen(b.hash);
+					}
+					return !!b?.committed;
+				},
+			},
 			lineMarker: (view, line) => {
 				const n = view.state.doc.lineAt(line.from).number;
 				return runOfLine[n - 1] ? new Cell(runOfLine[n - 1], n) : null;
 			},
 			initialSpacer: () => new Cell({ line: blame[0], start: 0, end: 0, avatar: true }, -1),
 		}),
-		pin(runOfLine, groupOfLine),
+		pin(runOfLine, groupOfLine, onOpen),
 		EditorView.baseTheme({
-			'.cm-blame-gutter .cm-gutterElement': { padding: '0' },
+			'.cm-blame-gutter .cm-gutterElement': { padding: '0', cursor: 'pointer' },
 			'.cm-blame': { position: 'relative', width: '76px', height: '100%', padding: '0 11px 0 8px' },
 			'.cm-blame::before': {
 				content: '""',
@@ -251,6 +265,7 @@ export function blameGutter(blame: BlameLine[]): Extension {
 			'.cm-blame-age': { marginLeft: 'auto' },
 			// The pinned copy sits over the gutter's first visible row and slides up as its run ends.
 			'.cm-blame-pin': {
+				cursor: 'pointer',
 				position: 'absolute',
 				left: '0',
 				zIndex: '3',

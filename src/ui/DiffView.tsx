@@ -1,7 +1,7 @@
 import { unifiedMergeView } from '@codemirror/merge';
 import { EditorState } from '@codemirror/state';
 import { Decoration, EditorView, MatchDecorator, ViewPlugin, type ViewUpdate } from '@codemirror/view';
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import type { BlameLine } from '../bindings/BlameLine';
 import type { FileDiff } from '../bindings/FileDiff';
 import { editorLines } from '../selection/editor';
@@ -82,6 +82,7 @@ export function Reader({
 	oldPath,
 	find,
 	blame,
+	onBlame,
 }: {
 	path: string;
 	text: string;
@@ -92,7 +93,12 @@ export function Reader({
 	find?: string[];
 	/** Last change per line, shown as a column left of the line numbers. */
 	blame?: BlameLine[];
+	/** Called with a commit's full hash when its blame label or bar is clicked. */
+	onBlame?: (hash: string) => void;
 }) {
+	// A ref, so a new callback each render does not rebuild the editor.
+	const open = useRef(onBlame);
+	open.current = onBlame;
 	const { host, model, controls, clear } = useLines({ path, comparison, oldPath });
 	useLayoutEffect(() => {
 		let view: EditorView | undefined;
@@ -117,7 +123,7 @@ export function Reader({
 									deletedChunkMaxLines: Infinity,
 									collapseUnchanged: { margin: 4, minSize: 8 },
 								}),
-						blame?.length ? blameGutter(blame) : [],
+						blame?.length ? blameGutter(blame, (h) => open.current?.(h)) : [],
 						diffGutters,
 						...ext,
 						highlight,

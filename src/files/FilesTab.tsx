@@ -237,7 +237,7 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 					{!diff.view && sel && !content && <div className={empty}>Loading…</div>}
 					{!diff.view && sel && content?.binary && <div className={empty}>Binary file</div>}
 					{!diff.view && sel && content && !content.binary && (
-						<Reader key={sel} path={sel} text={content.text} find={words} blame={blame} />
+						<Reader key={sel} path={sel} text={content.text} find={words} blame={blame} onBlame={onShowCommit} />
 					)}
 				</div>
 			</div>
