@@ -1,5 +1,5 @@
 import { CaretDownIcon, CheckIcon } from '@phosphor-icons/react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { cleanError } from '../actions';
 import * as api from '../api';
 import { cn } from '../ui/cn';
@@ -12,12 +12,13 @@ const APPS = [
 	{ id: 'intellij', label: 'IntelliJ IDEA' },
 	{ id: 'finder', label: 'Finder' },
 ];
-const ID = 'open-in-menu';
 const KEY = 'cacti:open-in';
 const btn = 'flex h-8.5 items-center gap-1.5 text-subtle hover:bg-row-hover hover:text-fg-strong';
 
 /** A split button: opens the repository in the last-used editor, the caret picks another one. */
 export default function OpenIn() {
+	// Every open project mounts its own button; a shared id would point the popover at a hidden tab's menu.
+	const ID = useId();
 	const [id, setId] = useState(() => localStorage.getItem(KEY) ?? 'finder');
 	const current = APPS.find((a) => a.id === id) ?? APPS[APPS.length - 1];
 

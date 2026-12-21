@@ -64,16 +64,16 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 	const [q, setQ] = useState('');
 	// The index: lowercased once per load, so each keystroke is a single pass of substring checks.
 	const index = useMemo(() => paths.map((p) => [p, p.toLowerCase()] as const), [paths]);
+	const words = useMemo(() => q.split(/\s+/).filter(Boolean), [q]);
 	const matches = useMemo(() => {
-		const words = q.toLowerCase().split(/\s+/).filter(Boolean);
 		if (!words.length) {
 			return null;
 		}
 		return index
-			.filter(([, low]) => words.every((w) => low.includes(w)))
+			.filter(([, low]) => words.every((w) => low.includes(w.toLowerCase())))
 			.map(([p]) => p)
 			.slice(0, MAX_MATCHES);
-	}, [index, q]);
+	}, [index, words]);
 	// Uncommitted edits arrive with window focus and repo changes.
 	const [stamp, setStamp] = useState(0);
 	useEffect(() => {
@@ -209,7 +209,9 @@ export default function FilesTab({ onShowCommit }: { onShowCommit: (hash: string
 					{!diff.view && !sel && <div className={empty}>Select a file to read it.</div>}
 					{!diff.view && sel && !content && <div className={empty}>Loading…</div>}
 					{!diff.view && sel && content?.binary && <div className={empty}>Binary file</div>}
-					{!diff.view && sel && content && !content.binary && <Reader key={sel} path={sel} text={content.text} />}
+					{!diff.view && sel && content && !content.binary && (
+						<Reader key={sel} path={sel} text={content.text} find={words} />
+					)}
 				</div>
 			</div>
 			{history && (
