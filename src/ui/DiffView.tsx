@@ -1,6 +1,6 @@
 import { unifiedMergeView } from '@codemirror/merge';
 import { EditorState } from '@codemirror/state';
-import { EditorView } from '@codemirror/view';
+import { Decoration, EditorView, MatchDecorator, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { useLayoutEffect } from 'react';
 import type { FileDiff } from '../bindings/FileDiff';
 import { editorLines } from '../selection/editor';
@@ -47,18 +47,46 @@ export default function DiffView({ diff, ...props }: { diff: FileDiff } & Compar
 	return <Reader {...props} path={diff.path} text={diff.new_text} original={diff.old_text} />;
 }
 
+/** Marks every case-insensitive occurrence of the words. */
+function marks(words: string[]) {
+	const deco = new MatchDecorator({
+		regexp: new RegExp(words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi'),
+		decoration: Decoration.mark({ class: 'cm-find' }),
+	});
+	return [
+		ViewPlugin.fromClass(
+			class {
+				decorations;
+				constructor(view: EditorView) {
+					this.decorations = deco.createDeco(view);
+				}
+				update(u: ViewUpdate) {
+					this.decorations = deco.updateDeco(u, this.decorations);
+				}
+			},
+			{ decorations: (v) => v.decorations },
+		),
+		EditorView.baseTheme({
+			'.cm-find': { backgroundColor: 'color-mix(in srgb, var(--color-accent) 40%, transparent)' },
+		}),
+	];
+}
+
 export function Reader({
 	path,
 	text,
 	original,
 	comparison,
 	oldPath,
+	find,
 }: {
 	path: string;
 	text: string;
 	original?: string;
 	comparison?: string;
 	oldPath?: string | null;
+	/** Words to mark in the text. */
+	find?: string[];
 }) {
 	const { host, model, controls, clear } = useLines({ path, comparison, oldPath });
 	useLayoutEffect(() => {
@@ -87,6 +115,7 @@ export function Reader({
 						diffGutters,
 						...ext,
 						highlight,
+						find?.length ? marks(find) : [],
 						lang ?? [],
 						EditorView.updateListener.of(() => lines?.redraw()),
 					],
@@ -101,7 +130,7 @@ export function Reader({
 			model.current = null;
 			view?.destroy();
 		};
-	}, [path, text, original, host, model, clear]);
+	}, [path, text, original, find, host, model, clear]);
 	return (
 		<>
 			{controls}
