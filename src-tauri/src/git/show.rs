@@ -54,6 +54,72 @@ pub struct FileText {
     pub binary: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export, export_to = "../../src/bindings/")]
+pub struct BlameLine {
+    pub hash: String,
+    pub author: String,
+    #[ts(type = "number")]
+    pub time: i64,
+    pub summary: String,
+    pub committed: bool,
+}
+
+/// Who last changed each line of the working copy. Empty when git cannot blame the file.
+pub fn file_blame(
+    repo: &Path,
+    path: &str,
+    console: &ConsoleLog,
+) -> Result<Vec<BlameLine>, GitError> {
+    let out = match run_git(repo, &["blame", "--porcelain", "--", path], console) {
+        Ok(o) => o,
+        Err(GitError::Failed { .. }) => return Ok(vec![]),
+        Err(e) => return Err(e),
+    };
+    Ok(parse_blame(&out.stdout))
+}
+
+/// Porcelain output: a header per line, with the commit's details only on its first appearance.
+fn parse_blame(raw: &str) -> Vec<BlameLine> {
+    let mut commits: std::collections::HashMap<&str, BlameLine> = std::collections::HashMap::new();
+    let mut order: Vec<&str> = vec![];
+    let mut current = "";
+    for line in raw.lines() {
+        if line.starts_with('\t') {
+            order.push(current);
+        } else if let Some(v) = line.strip_prefix("author ") {
+            if let Some(c) = commits.get_mut(current) {
+                c.author = v.into();
+            }
+        } else if let Some(v) = line.strip_prefix("author-time ") {
+            if let Some(c) = commits.get_mut(current) {
+                c.time = v.parse().unwrap_or(0);
+            }
+        } else if let Some(v) = line.strip_prefix("summary ") {
+            if let Some(c) = commits.get_mut(current) {
+                c.summary = v.into();
+            }
+        } else if let Some(h) = line
+            .split(' ')
+            .next()
+            .filter(|h| h.len() == 40 && h.bytes().all(|b| b.is_ascii_hexdigit()))
+        {
+            current = h;
+            commits.entry(h).or_insert_with(|| BlameLine {
+                hash: h.chars().take(7).collect(),
+                author: String::new(),
+                time: 0,
+                summary: String::new(),
+                committed: h.bytes().any(|b| b != b'0'),
+            });
+        }
+    }
+    order
+        .iter()
+        .filter_map(|h| commits.get(h).cloned())
+        .collect()
+}
+
 /// Every file in the working tree that git knows: tracked, plus untracked but not ignored.
 pub fn tree_files(repo: &Path, console: &ConsoleLog) -> Result<Vec<String>, GitError> {
     let out = match run_git(
@@ -267,6 +333,27 @@ mod tests {
         assert_eq!((a.text.as_str(), a.binary), ("uncommitted", false));
         let b = file_at_head(repo.path(), "dir/b.txt", &c).unwrap();
         assert_eq!(b.text, "two");
+    }
+
+    #[test]
+    fn blames_committed_and_uncommitted_lines() {
+        let repo = TempRepo::new();
+        let c = ConsoleLog::default();
+        repo.commit("a.txt", "one\ntwo\n", "first");
+        repo.write("a.txt", b"one\ntwo\nthree\n");
+        let lines = file_blame(repo.path(), "a.txt", &c).unwrap();
+        assert_eq!(lines.len(), 3);
+        assert_eq!(
+            (lines[0].author.as_str(), lines[0].summary.as_str()),
+            ("Test User", "first")
+        );
+        assert_eq!(lines[0].hash, lines[1].hash);
+        assert!(lines[0].committed && !lines[2].committed);
+        assert!(
+            file_blame(repo.path(), "missing.txt", &c)
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]
