@@ -6,15 +6,19 @@ Let users see who last changed each line of a file and when, directly in the Fil
 ## Requirements
 
 ### Requirement: Show blame beside file lines
-When a file is open in the Files tab and blame is enabled, Cacti SHALL show a column left of the code with the date and author of the commit that last changed each line. Consecutive lines from the same commit SHALL be grouped into one block, with the details on the first line of the block and a tone that distinguishes neighbouring commits.
+When a file is open in the Files tab and blame is enabled, Cacti SHALL show a column left of the code with the author and age of the commit that last changed each line. Consecutive lines from the same commit SHALL form one unbroken block marked by a bar whose strength shows the commit's age, with the author's avatar and the age on the block's first line only. While the user scrolls through a block, its label SHALL stay pinned at the top of the column until the block scrolls away.
 
 #### Scenario: Open a tracked file
 - **WHEN** the user opens a committed file in the Files tab
-- **THEN** each line shows the date and author of its last commit, and runs of lines from one commit form one block
+- **THEN** each run of lines from one commit forms one block labelled with the author's avatar and the commit's age
+
+#### Scenario: Scroll through a long block
+- **WHEN** the first line of a block scrolls above the viewport while later lines of the block are visible
+- **THEN** the block's label stays at the top of the column and slides away as the block ends
 
 #### Scenario: Uncommitted lines
 - **WHEN** a file has lines changed in the working tree but not committed
-- **THEN** those lines show as "Uncommitted" in a block distinct from committed blocks
+- **THEN** those lines form a block in the warning colour, labelled as not yet committed
 
 #### Scenario: No history
 - **WHEN** the file is untracked, binary or blame cannot be computed
