@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
 
-export type HotkeyAction = 'terminal' | 'console' | 'newWindow' | 'openRepo' | 'refresh' | 'history' | 'search';
+export type HotkeyAction =
+	| 'terminal'
+	| 'console'
+	| 'newWindow'
+	| 'openRepo'
+	| 'refresh'
+	| 'history'
+	| 'search'
+	| 'closeFile';
 
 export const HOTKEYS: { id: HotkeyAction; label: string; fallback: string; group: string }[] = [
 	{ id: 'terminal', label: 'Toggle terminal', fallback: 'Shift+Meta+J', group: 'Panels' },
@@ -9,6 +17,7 @@ export const HOTKEYS: { id: HotkeyAction; label: string; fallback: string; group
 	{ id: 'openRepo', label: 'Open project', fallback: 'Meta+O', group: 'Project' },
 	{ id: 'refresh', label: 'Refresh', fallback: 'Meta+R', group: 'Project' },
 	{ id: 'search', label: 'Search project', fallback: 'Meta+K', group: 'Project' },
+	{ id: 'closeFile', label: 'Close file', fallback: 'Meta+W', group: 'Project' },
 	{ id: 'history', label: 'Toggle file history', fallback: 'Shift+Meta+H', group: 'Panels' },
 ];
 
