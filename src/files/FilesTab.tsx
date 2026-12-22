@@ -1,11 +1,10 @@
-import { ClockCounterClockwiseIcon, XIcon } from '@phosphor-icons/react';
+import { XIcon } from '@phosphor-icons/react';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../api';
 import type { BlameLine } from '../bindings/BlameLine';
 import type { FileText } from '../bindings/FileText';
 import type { TreeFile } from '../bindings/TreeFile';
 import { buildTree, compactTree, type TreeNode } from '../branches/buildTree';
-import { loadBindings, prettyCombo, useHintKeyHeld } from '../hotkeys';
 import { Checkout } from '../selection/Selection';
 import { blameEnabled } from '../settings/blame';
 import Caret from '../ui/Caret';
@@ -16,7 +15,7 @@ import FileIcon from '../ui/FileIcon';
 
 import SearchField, { searchBar } from '../ui/SearchField';
 import Splitter from '../ui/Splitter';
-import { button, card, column, columns, empty, keyHint, list, mono, panelHead, row, small } from '../ui/styles';
+import { button, card, column, columns, empty, list, mono, panelHead, row, small } from '../ui/styles';
 import FileTabs, { useFileTabs } from './FileTabs';
 import HistoryPanel from './HistoryPanel';
 import { useCommitDiff } from './useCommitDiff';
@@ -45,7 +44,6 @@ export default function FilesTab({
 	const [menu, setMenu] = useState<MenuState>(null);
 	const [history, setHistory] = useState<string | null>(null);
 	const diff = useCommitDiff(history);
-	const hints = useHintKeyHeld();
 	// An open history panel follows the selected file.
 	const [line, setLine] = useState<number | undefined>();
 	const { tabs, pin, open, drop } = useFileTabs();
@@ -244,26 +242,14 @@ export default function FilesTab({
 				<Splitter onResize={(dx) => setLeftW((w) => Math.max(200, Math.min(600, w + dx)))} />
 				<div className={cn(card, 'flex min-h-0 min-w-0 flex-1 flex-col bg-editor')}>
 					<FileTabs tabs={tabs} active={sel} onSelect={select} onPin={pin} onClose={close} />
-					{sel && (
+					{diff.view && (
 						<div className={cn(panelHead, 'border-border border-b')}>
-							<button
-								type="button"
-								className={cn(button.icon, 'relative')}
-								onClick={() => setHistory(history ? null : sel)}
-								aria-label="Show history"
-								title="Show history"
-							>
-								<ClockCounterClockwiseIcon size={16} aria-hidden="true" />
-								{hints && <span className={keyHint}>{prettyCombo(loadBindings().history)}</span>}
-							</button>
 							<span className={cn(mono, 'min-w-0 truncate text-fg-strong')}>{sel}</span>
-							{diff.view && <span className={cn(mono, 'text-muted')}>@ {diff.view.hash.slice(0, 7)}</span>}
+							<span className={cn(mono, 'text-muted')}>@ {diff.view.hash.slice(0, 7)}</span>
 							<div className="flex-1" />
-							{diff.view && (
-								<button type="button" className={button.icon} onClick={diff.clear} aria-label="Show file">
-									<XIcon size={16} aria-hidden="true" />
-								</button>
-							)}
+							<button type="button" className={button.icon} onClick={diff.clear} aria-label="Show file">
+								<XIcon size={16} aria-hidden="true" />
+							</button>
 						</div>
 					)}
 					{diff.view && (

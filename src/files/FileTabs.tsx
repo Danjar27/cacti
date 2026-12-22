@@ -46,7 +46,7 @@ export default function FileTabs({
 			{tabs.map((t) => (
 				<div
 					key={t.path}
-					className={cn('group flex max-w-48 shrink-0 items-center gap-1.5 rounded-full py-1 pr-1 pl-2.5 text-sm', {
+					className={cn('group flex max-w-48 shrink-0 items-center gap-1.5 rounded-lg py-1 pr-1 pl-2.5 text-sm', {
 						'bg-selected text-fg-strong': active === t.path,
 						'text-muted hover:bg-row-hover': active !== t.path,
 					})}
