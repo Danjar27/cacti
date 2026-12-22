@@ -1,5 +1,5 @@
 import { ClockCounterClockwiseIcon, XIcon } from '@phosphor-icons/react';
-import { useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../api';
 import type { BlameLine } from '../bindings/BlameLine';
 import type { FileText } from '../bindings/FileText';
@@ -17,6 +17,7 @@ import FileIcon from '../ui/FileIcon';
 import SearchField, { searchBar } from '../ui/SearchField';
 import Splitter from '../ui/Splitter';
 import { button, card, column, columns, empty, keyHint, list, mono, panelHead, row, small } from '../ui/styles';
+import FileTabs, { useFileTabs } from './FileTabs';
 import HistoryPanel from './HistoryPanel';
 import { useCommitDiff } from './useCommitDiff';
 import { useHidden } from './useHidden';
@@ -47,7 +48,9 @@ export default function FilesTab({
 	const hints = useHintKeyHeld();
 	// An open history panel follows the selected file.
 	const [line, setLine] = useState<number | undefined>();
-	const select = (path: string) => {
+	const { tabs, pin, open, drop } = useFileTabs();
+	const select = (path: string, pinned = false) => {
+		open(path, pinned);
 		if (path !== sel) {
 			setContent(null);
 		}
@@ -65,6 +68,22 @@ export default function FilesTab({
 			onJumped();
 		}
 	}, [jump]);
+	const close = (path: string) => {
+		const next = drop(path);
+		if (path === sel) {
+			setSel(next);
+			setContent(null);
+			setHistory((h) => h && next);
+			diff.clear();
+		}
+	};
+	const closeActive = useRef(() => {});
+	closeActive.current = () => sel && close(sel);
+	useEffect(() => {
+		const onClose = () => closeActive.current();
+		window.addEventListener('cacti:closeFile', onClose);
+		return () => window.removeEventListener('cacti:closeFile', onClose);
+	}, []);
 	useEffect(() => {
 		const toggle = () => setHistory((h) => (h ? null : sel));
 		window.addEventListener('cacti:history', toggle);
@@ -194,6 +213,7 @@ export default function FilesTab({
 									'text-warn': untracked.has(path) && sel !== path,
 								})}
 								onClick={() => select(path)}
+								onDoubleClick={() => pin(path)}
 								onContextMenu={(e) => onContext(path, e)}
 								title={path}
 							>
@@ -215,6 +235,7 @@ export default function FilesTab({
 									selected={sel}
 									untracked={untracked}
 									onSelect={select}
+									onPin={pin}
 									onContext={onContext}
 								/>
 							))}
@@ -222,6 +243,7 @@ export default function FilesTab({
 				</div>
 				<Splitter onResize={(dx) => setLeftW((w) => Math.max(200, Math.min(600, w + dx)))} />
 				<div className={cn(card, 'flex min-h-0 min-w-0 flex-1 flex-col bg-editor')}>
+					<FileTabs tabs={tabs} active={sel} onSelect={select} onPin={pin} onClose={close} />
 					{sel && (
 						<div className={cn(panelHead, 'border-border border-b')}>
 							<button
@@ -292,6 +314,7 @@ function Node(p: {
 	selected: string | null;
 	untracked: Set<string>;
 	onSelect: (path: string) => void;
+	onPin: (path: string) => void;
 	onContext: (path: string, e: React.MouseEvent) => void;
 }) {
 	const [open, setOpen] = useState(false);
@@ -310,6 +333,7 @@ function Node(p: {
 				})}
 				style={pad}
 				onClick={() => p.onSelect(path)}
+				onDoubleClick={() => p.onPin(path)}
 				onContextMenu={(e) => p.onContext(path, e)}
 				title={path}
 			>

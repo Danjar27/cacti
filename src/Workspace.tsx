@@ -134,7 +134,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 				pickRepo();
 			} else if (action === 'refresh') {
 				refresh();
-			} else if (action === 'history' || action === 'search') {
+			} else if (action === 'history' || action === 'search' || action === 'closeFile') {
 				window.dispatchEvent(new Event(`cacti:${action}`));
 			} else {
 				togglePanel(action);
