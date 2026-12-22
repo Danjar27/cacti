@@ -16,20 +16,7 @@ import FileIcon from '../ui/FileIcon';
 
 import SearchField, { searchBar } from '../ui/SearchField';
 import Splitter from '../ui/Splitter';
-import {
-	button,
-	card,
-	column,
-	columns,
-	empty,
-	keyHint,
-	list,
-	mono,
-	panelHead,
-	row,
-	sectionHeader,
-	small,
-} from '../ui/styles';
+import { button, card, column, columns, empty, keyHint, list, mono, panelHead, row, small } from '../ui/styles';
 import HistoryPanel from './HistoryPanel';
 import { useCommitDiff } from './useCommitDiff';
 import { useHidden } from './useHidden';
@@ -193,7 +180,6 @@ export default function FilesTab({
 		<div className="flex min-h-0 min-w-0 flex-1 flex-col">
 			<div className={columns}>
 				<div className={column} style={{ width: leftW }}>
-					<div className={cn(sectionHeader, 'px-4')}>Files</div>
 					<div className={searchBar}>
 						<SearchField placeholder="Search..." value={q} onChange={(e) => setQ(e.target.value)} />
 					</div>
