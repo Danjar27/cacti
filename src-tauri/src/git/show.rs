@@ -164,6 +164,57 @@ pub fn tree_files(repo: &Path, console: &ConsoleLog) -> Result<Vec<TreeFile>, Gi
     Ok(files)
 }
 
+/// One line of a file that contains the searched text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export, export_to = "../../src/bindings/")]
+pub struct TextHit {
+    pub path: String,
+    pub line: u32,
+    pub text: String,
+}
+
+const MAX_HITS: usize = 200;
+
+/// Lines containing `query` (case-insensitive, literal) in tracked and untracked files. Capped,
+/// so a common word stays quick.
+pub fn search_text(
+    repo: &Path,
+    query: &str,
+    console: &ConsoleLog,
+) -> Result<Vec<TextHit>, GitError> {
+    let args = [
+        "grep",
+        "-z",
+        "-n",
+        "-I",
+        "-i",
+        "-F",
+        "--untracked",
+        "-e",
+        query,
+    ];
+    let out = match run_git(repo, &args, console) {
+        Ok(o) => o,
+        // Exit 1 means no match.
+        Err(GitError::Failed { .. }) => return Ok(vec![]),
+        Err(e) => return Err(e),
+    };
+    Ok(out
+        .stdout
+        .lines()
+        .filter_map(|l| {
+            let mut p = l.splitn(3, '\0');
+            let (path, line, text) = (p.next()?, p.next()?, p.next()?);
+            Some(TextHit {
+                path: path.into(),
+                line: line.parse().ok()?,
+                text: text.trim().chars().take(200).collect(),
+            })
+        })
+        .take(MAX_HITS)
+        .collect())
+}
+
 /// A file's current content: the working copy, or HEAD's version when it is gone from disk.
 pub fn file_at_head(repo: &Path, path: &str, console: &ConsoleLog) -> Result<FileText, GitError> {
     let text = match std::fs::read(repo.join(path)) {
@@ -330,6 +381,18 @@ mod tests {
     use super::*;
     use crate::git::ConsoleLog;
     use crate::git::test_support::TempRepo;
+
+    #[test]
+    fn finds_text_in_tracked_and_untracked_files() {
+        let repo = TempRepo::new();
+        let c = ConsoleLog::default();
+        repo.commit("a.txt", "one\nNeedle here\n", "first");
+        repo.write("new.txt", b"x\nmy needle\n");
+        let hits = search_text(repo.path(), "needle", &c).unwrap();
+        let seen: Vec<_> = hits.iter().map(|h| (h.path.as_str(), h.line)).collect();
+        assert_eq!(seen, [("a.txt", 2), ("new.txt", 2)]);
+        assert!(search_text(repo.path(), "absent", &c).unwrap().is_empty());
+    }
 
     #[test]
     fn lists_and_reads_files_at_head() {

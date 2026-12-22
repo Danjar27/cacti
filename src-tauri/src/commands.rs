@@ -94,6 +94,16 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
             c,
         )?),
         "get_tree_files" => ok(show::tree_files(&repo()?, c)?),
+        "search_text" => ok(show::search_text(
+            &repo()?,
+            &arg::<String>(args, "query")?,
+            c,
+        )?),
+        "search_commits" => ok(log::search_commits(
+            &repo()?,
+            &arg::<String>(args, "query")?,
+            c,
+        )?),
         "get_file_text" => ok(show::file_at_head(
             &repo()?,
             &arg::<String>(args, "path")?,

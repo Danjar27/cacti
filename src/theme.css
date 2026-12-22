@@ -158,6 +158,9 @@
 	outline-offset: -1px;
 }
 
+.line-view .cm-jump {
+	background: var(--color-warn-tint);
+}
 .line-view .cm-content {
 	-webkit-user-select: text;
 	user-select: text;

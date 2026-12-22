@@ -74,6 +74,26 @@ function marks(words: string[]) {
 	];
 }
 
+/** Tints line `line` (from 1) of `text`. */
+function lineMark(text: string, line?: number) {
+	const from = line
+		? text
+				.split('\n')
+				.slice(0, line - 1)
+				.join('\n').length + (line > 1 ? 1 : 0)
+		: -1;
+	return from < 0 || from > text.length
+		? []
+		: EditorView.decorations.of(Decoration.set([Decoration.line({ class: 'cm-jump' }).range(from)]));
+}
+
+/** Scrolls line `line` (from 1) to the middle. */
+function scrollToLine(view: EditorView, line?: number) {
+	if (line && line <= view.state.doc.lines) {
+		view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(line).from, { y: 'center' }) });
+	}
+}
+
 export function Reader({
 	path,
 	text,
@@ -83,6 +103,7 @@ export function Reader({
 	find,
 	blame,
 	onBlame,
+	line,
 }: {
 	path: string;
 	text: string;
@@ -95,6 +116,8 @@ export function Reader({
 	blame?: BlameLine[];
 	/** Called with a commit's full hash when its blame label or bar is clicked. */
 	onBlame?: (hash: string) => void;
+	/** A line to scroll to and select, counted from 1. */
+	line?: number;
 }) {
 	// A ref, so a new callback each render does not rebuild the editor.
 	const open = useRef(onBlame);
@@ -128,6 +151,7 @@ export function Reader({
 						...ext,
 						highlight,
 						find?.length ? marks(find) : [],
+						lineMark(text, line),
 						lang ?? [],
 						EditorView.updateListener.of(() => lines?.redraw()),
 					],
@@ -136,13 +160,14 @@ export function Reader({
 			lines = editorLines(view);
 			model.current = lines;
 			lines.redraw();
+			scrollToLine(view, line);
 		});
 		return () => {
 			stale = true;
 			model.current = null;
 			view?.destroy();
 		};
-	}, [path, text, original, find, blame, host, model, clear]);
+	}, [path, text, original, find, blame, line, host, model, clear]);
 	return (
 		<>
 			{controls}
