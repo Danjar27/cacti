@@ -16,19 +16,7 @@ import FileIcon from '../ui/FileIcon';
 
 import SearchField, { searchBar } from '../ui/SearchField';
 import Splitter from '../ui/Splitter';
-import {
-	button,
-	card,
-	column,
-	columns,
-	empty,
-	keyHint,
-	list,
-	mono,
-	panelHead,
-	row,
-	small,
-} from '../ui/styles';
+import { button, card, column, columns, empty, keyHint, list, mono, panelHead, row, small } from '../ui/styles';
 import HistoryPanel from './HistoryPanel';
 import { useCommitDiff } from './useCommitDiff';
 import { useHidden } from './useHidden';
