@@ -27,7 +27,6 @@ import {
 	mono,
 	panelHead,
 	row,
-	sectionHeader,
 	small,
 } from '../ui/styles';
 import HistoryPanel from './HistoryPanel';
@@ -193,7 +192,6 @@ export default function FilesTab({
 		<div className="flex min-h-0 min-w-0 flex-1 flex-col">
 			<div className={columns}>
 				<div className={column} style={{ width: leftW }}>
-					<div className={cn(sectionHeader, 'px-4')}>Files</div>
 					<div className={searchBar}>
 						<SearchField placeholder="Search..." value={q} onChange={(e) => setQ(e.target.value)} />
 					</div>
