@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-// Every file in src/themes/ is a theme: it is loaded here and listed in Settings. Nothing else needs to change.
+// Every file in frontend/themes/ is a theme: it is loaded here and listed in Settings. Nothing else needs to change.
 import.meta.glob('./themes/*.css', { eager: true });
 const sources = import.meta.glob('./themes/*.css', { eager: true, query: '?raw', import: 'default' }) as Record<
 	string,

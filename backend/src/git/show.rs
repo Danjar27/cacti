@@ -4,7 +4,7 @@ use std::path::Path;
 use ts_rs::TS;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub enum FileStatus {
     Added,
     Modified,
@@ -17,7 +17,7 @@ pub enum FileStatus {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct FileChange {
     pub path: String,
     pub old_path: Option<String>,
@@ -25,7 +25,7 @@ pub struct FileChange {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct CommitDetails {
     pub hash: String,
     pub message: String,
@@ -39,7 +39,7 @@ pub struct CommitDetails {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct FileDiff {
     pub path: String,
     pub old_text: String,
@@ -48,7 +48,7 @@ pub struct FileDiff {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct FileText {
     pub text: String,
     pub binary: bool,
@@ -56,14 +56,14 @@ pub struct FileText {
 
 /// A file in the Files tab; `untracked` covers new and gitignored paths.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct TreeFile {
     pub path: String,
     pub untracked: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct BlameLine {
     pub hash: String,
     pub author: String,
@@ -230,7 +230,7 @@ pub fn tree_files(repo: &Path, console: &ConsoleLog) -> Result<Vec<TreeFile>, Gi
 
 /// One line of a file that contains the searched text.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct TextHit {
     pub path: String,
     pub line: u32,

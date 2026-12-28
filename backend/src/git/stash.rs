@@ -7,7 +7,7 @@ use std::path::Path;
 use ts_rs::TS;
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct Stash {
     pub index: u32,
     pub hash: String,

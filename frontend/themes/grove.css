@@ -1,4 +1,4 @@
-/* Grove: tokens only. Dropping this file in src/themes adds the theme; deleting it removes it. */
+/* Grove: tokens only. Dropping this file in frontend/themes adds the theme; deleting it removes it. */
 [data-theme="grove"] {
 	--theme-name: "Grove";
 }

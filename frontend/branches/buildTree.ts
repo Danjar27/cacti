@@ -6,17 +6,23 @@ export type TreeNode = { label: string; fullName?: string; children: TreeNode[] 
  */
 export function buildTree(names: string[], first?: string): TreeNode[] {
 	const root: TreeNode = { label: '', children: [] };
+	// Nodes by path, folders with a trailing slash, so a folder of thousands stays quick.
+	const seen = new Map<string, TreeNode>();
 	for (const name of names) {
 		// A trailing slash names a folder shown collapsed and empty (ignored folders).
 		const folder = name.endsWith('/');
 		const parts = name.split('/').filter(Boolean);
 		let node = root;
+		let path = '';
 		parts.forEach((part, i) => {
 			const leaf = i === parts.length - 1 && !folder;
-			let child = node.children.find((c) => c.label === part && (leaf ? c.fullName === name : !c.fullName));
+			path += `${part}/`;
+			const key = leaf ? name : path;
+			let child = seen.get(key);
 			if (!child) {
 				child = { label: part, children: [], ...(leaf ? { fullName: name } : {}) };
 				node.children.push(child);
+				seen.set(key, child);
 			}
 			node = child;
 		});

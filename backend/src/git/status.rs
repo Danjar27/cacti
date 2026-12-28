@@ -7,7 +7,7 @@ use std::path::Path;
 use ts_rs::TS;
 
 #[derive(Debug, Clone, Default, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct Status {
     pub staged: Vec<FileChange>,
     pub unstaged: Vec<FileChange>,
@@ -16,7 +16,7 @@ pub struct Status {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct Hunk {
     pub header: String,
     pub lines: Vec<String>,

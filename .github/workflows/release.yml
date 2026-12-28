@@ -19,14 +19,14 @@ jobs:
       # Updater bundles need the signing key, so only CI turns them on; local builds skip them.
       - name: Stamp version and enable updater bundles
         run: |
-          conf=src-tauri/tauri.conf.json
+          conf=backend/tauri.conf.json
           v=$(jq -r .version "$conf" | cut -d. -f1-2).${{ github.run_number }}
           jq --arg v "$v" '.version = $v | .bundle.createUpdaterArtifacts = true' "$conf" > conf.tmp && mv conf.tmp "$conf"
       - uses: oven-sh/setup-bun@v2
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: backend
       - run: bun install --frozen-lockfile
       - uses: tauri-apps/tauri-action@v0
         env:

@@ -4,20 +4,20 @@ A desktop Git client: a Tauri 2 shell with a Rust backend that runs the `git` CL
 
 ## Stack
 
-- **Backend:** Rust (edition 2024) in `src-tauri/`. `ts-rs` generates the TypeScript types.
-- **Frontend:** React 19, TypeScript and Vite in `src/`, managed with `bun`.
-- **Styling:** Tailwind v4, dark theme only. Color, type, radius and font tokens live in `src/theme.css`, shared class strings in `src/ui/styles.ts`; widgets are hand-built in `src/ui/`. Use the tokens: floating `card` panels, pill buttons and badges, sentence-case labels.
-- **Class names:** compose with `cn()` from `src/ui/cn.ts` (clsx + tailwind-merge). Conditional styles go in one object: `cn('base', { 'on': isOn, 'off': !isOn })`. `config/biome/class-conditions.grit` rejects ternaries, `&&` and a second object.
+- **Backend:** Rust (edition 2024) in `backend/`. `ts-rs` generates the TypeScript types.
+- **Frontend:** React 19, TypeScript and Vite in `frontend/`, managed with `bun`.
+- **Styling:** Tailwind v4, dark theme only. Color, type, radius and font tokens live in `frontend/theme.css`, shared class strings in `frontend/ui/styles.ts`; widgets are hand-built in `frontend/ui/`. Use the tokens: floating `card` panels, pill buttons and badges, sentence-case labels.
+- **Class names:** compose with `cn()` from `frontend/ui/cn.ts` (clsx + tailwind-merge). Conditional styles go in one object: `cn('base', { 'on': isOn, 'off': !isOn })`. `config/biome/class-conditions.grit` rejects ternaries, `&&` and a second object.
 - **UI libraries:** CodeMirror merge (diffs), TanStack Virtual (long lists), Phosphor (UI icons), `@react-symbols/icons` (file-type icons).
 - **Quality:** Biome and `bun test` for TypeScript; rustfmt, Clippy (pedantic) and `cargo test` for Rust.
 
 ## Architecture
 
-- Every backend call is one Tauri command, `call`, routed by `dispatch` in `src-tauri/src/commands.rs`. A new backend operation is a match arm there plus a typed wrapper in `src/api.ts`.
-- Git runs through `src-tauri/src/git/runner.rs`, which records each call in the in-app console.
-- `src/bindings/` is generated and committed. Change the Rust type, then run `bun run test:rust` to regenerate.
-- The UI also runs in a plain browser: `bun run dev` starts Vite and the dev bridge (`bun run bridge -- [repo-path]` runs the bridge alone). `src/devShim.ts` routes calls to it.
-- Ask for input or confirmation with `ask()` from `src/ui/Dialog.tsx`: `window.prompt` fails in Electron-based browsers.
+- Every backend call is one Tauri command, `call`, routed by `dispatch` in `backend/src/commands.rs`. A new backend operation is a match arm there plus a typed wrapper in `frontend/api.ts`.
+- Git runs through `backend/src/git/runner.rs`, which records each call in the in-app console.
+- `frontend/bindings/` is generated and committed. Change the Rust type, then run `bun run test:rust` to regenerate.
+- The UI also runs in a plain browser: `bun run dev` starts Vite and the dev bridge (`bun run bridge -- [repo-path]` runs the bridge alone). `frontend/devShim.ts` routes calls to it.
+- Ask for input or confirmation with `ask()` from `frontend/ui/Dialog.tsx`: `window.prompt` fails in Electron-based browsers.
 
 ## Commands
 

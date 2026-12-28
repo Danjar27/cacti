@@ -5,7 +5,7 @@ use std::path::Path;
 use ts_rs::TS;
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct Branch {
     pub name: String,
     pub kind: RefKind,
@@ -18,7 +18,7 @@ pub struct Branch {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct Worktree {
     pub path: String,
     pub branch: Option<String>,
@@ -27,7 +27,7 @@ pub struct Worktree {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct HeadInfo {
     pub branch: Option<String>,
     pub short_hash: Option<String>,
