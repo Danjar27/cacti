@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use ts_rs::TS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub enum ResetMode {
     Soft,
     Mixed,
@@ -14,7 +14,7 @@ pub enum ResetMode {
 /// Every repository-changing operation the UI can request.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(tag = "type")]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub enum Action {
     Checkout {
         name: String,
@@ -115,7 +115,7 @@ pub enum Action {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub enum RepoOp {
     Merge,
     Rebase,

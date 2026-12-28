@@ -6,7 +6,7 @@ use std::path::Path;
 use ts_rs::TS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub enum RebaseAction {
     Pick,
     Reword,
@@ -17,7 +17,7 @@ pub enum RebaseAction {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct RebaseStep {
     pub action: RebaseAction,
     pub hash: String,

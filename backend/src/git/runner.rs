@@ -40,7 +40,7 @@ impl From<GitError> for String {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct ConsoleEntry {
     pub args: Vec<String>,
     pub code: i32,

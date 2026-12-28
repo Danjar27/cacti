@@ -1,5 +1,5 @@
 // Dev-only: when the UI runs in a plain browser, route `invoke("call")` to the
-// dev bridge (src-tauri/examples/dev_bridge.rs). Never loaded inside Tauri.
+// dev bridge (backend/examples/dev_bridge.rs). Never loaded inside Tauri.
 import { ask } from './ui/Dialog';
 
 type Internals = { invoke: (cmd: string, args: Record<string, unknown>) => Promise<unknown> };

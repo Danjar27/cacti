@@ -49,7 +49,7 @@ impl AppState {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct RepoInfo {
     pub root: String,
     pub name: String,
@@ -57,7 +57,7 @@ pub struct RepoInfo {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct LogRow {
     pub commit: Commit,
     pub graph: GraphRow,

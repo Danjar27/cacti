@@ -4,7 +4,7 @@ use std::path::Path;
 use ts_rs::TS;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub enum RefKind {
     Head,
     LocalBranch,
@@ -13,14 +13,14 @@ pub enum RefKind {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct RefLabel {
     pub name: String,
     pub kind: RefKind,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct Commit {
     pub hash: String,
     pub parents: Vec<String>,

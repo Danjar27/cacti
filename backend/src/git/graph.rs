@@ -11,7 +11,7 @@ const TRUNK_COLOR: u16 = 0;
 
 /// A line from this row toward the next row (or, in `merges_in`, into this row's node).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct Edge {
     pub from_lane: u16,
     pub to_lane: u16,
@@ -19,7 +19,7 @@ pub struct Edge {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export, export_to = "../../src/bindings/")]
+#[ts(export, export_to = "../../frontend/bindings/")]
 pub struct GraphRow {
     pub lane: u16,
     pub color: u16,

@@ -1,4 +1,4 @@
-/* Cacti: tokens only. Dropping this file in src/themes adds the theme; deleting it removes it. */
+/* Cacti: tokens only. Dropping this file in frontend/themes adds the theme; deleting it removes it. */
 [data-theme="cacti"] {
 	--theme-name: "Cacti";
 }

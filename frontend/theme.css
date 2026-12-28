@@ -3,7 +3,7 @@
 @import "@fontsource-variable/geist-mono";
 
 @theme {
-	/* Semantic tokens. The values here are only the fallback: each file in src/themes/ sets them per theme and mode. */
+	/* Semantic tokens. The values here are only the fallback: each file in frontend/themes/ sets them per theme and mode. */
 	/* Surfaces, darkest first. */
 	--color-bg: #0f100d;
 	--color-editor: #141414;
