@@ -9,7 +9,7 @@ const meta = {
 	args: {
 		icon: <WarningIcon aria-hidden="true" />,
 		children: 'A rebase is in progress.',
-		actions: <Button size="sm">Abort</Button>,
+		actions: <Button>Abort</Button>,
 	},
 	parameters: { docs: { story: { height: '100px' } } },
 } satisfies Meta<typeof Banner>;

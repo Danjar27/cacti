@@ -10,7 +10,6 @@ export default function ForgetButton({ path, onForgotten }: { path: string; onFo
 	return (
 		<Button
 			variant="quiet"
-			size="sm"
 			icon
 			className="absolute top-1/2 right-1.5 -translate-y-1/2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
 			title={label}

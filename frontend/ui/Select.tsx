@@ -9,7 +9,7 @@ type Props = {
 	options: { value: string; label: string }[];
 	onChange: (value: string) => void;
 	label: string;
-	/** Shown in place of the empty option's label while nothing is chosen. */
+	/** Shown, muted, in place of the empty option's label while nothing is chosen. */
 	placeholder?: string;
 	/** Classes for the button; lets the caller color it. */
 	className?: string;
@@ -23,7 +23,11 @@ export default function Select({ value, options, onChange, label, placeholder, c
 	return (
 		<>
 			<Button
-				className={cn('min-w-0 max-w-48 justify-start', className)}
+				className={cn(
+					'min-w-0 max-w-48 justify-start',
+					{ 'text-on-neutral-variant': !value && placeholder },
+					className,
+				)}
 				aria-label={label}
 				popoverTarget={id}
 				onClick={(e) => {

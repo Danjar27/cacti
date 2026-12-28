@@ -26,9 +26,6 @@ import RebaseDialog from './RebaseDialog';
 import { type Sync, syncItems } from './SyncActions';
 import { shortNames } from './shortNames';
 
-// A column header that opens a filter: plain text with a caret, no field chrome.
-const headFilter = 'h-5 w-full max-w-none bg-transparent px-0 font-medium text-on-neutral-variant text-caption';
-
 type Props = {
 	version: number;
 	onOpenRepo: (path: string) => void;
@@ -125,6 +122,12 @@ export default function BranchesTab({
 	}, [logKey]);
 	const current = refs.find((r) => r.is_current);
 	const label = useMemo(() => shortNames(refs), [refs]);
+	// The log is limited to one ref, so picking a tag replaces the branch and the other way round.
+	const logTag = refs.some((r) => r.kind === 'Tag' && r.name === logBranch);
+	const refOptions = (all: string, wanted: (r: Branch) => boolean) => [
+		{ value: '', label: all },
+		...refs.filter(wanted).map((r) => ({ value: r.name, label: r.name })),
+	];
 	// Esc closes the commit details, unless something on top of them takes it first. Capture
 	// phase, so this runs before that overlay handles the key and disappears.
 	useEffect(() => {
@@ -200,7 +203,6 @@ export default function BranchesTab({
 					worktreeAction={
 						<Button
 							variant="quiet"
-							size="sm"
 							icon
 							title="New worktree"
 							aria-label="New worktree"
@@ -216,9 +218,25 @@ export default function BranchesTab({
 				<PaneBar>
 					<SearchField placeholder="Text, hash or author" value={filter} onChange={(e) => setFilter(e.target.value)} />
 					<Select
+						className={cn('max-w-40', { 'text-primary': logBranch && !logTag })}
+						label="Branch shown in the log"
+						placeholder="Branch"
+						value={logTag ? '' : (logBranch ?? '')}
+						onChange={(v) => setLogBranch(v || null)}
+						options={refOptions('Any branch', (r) => r.kind !== 'Tag')}
+					/>
+					<Select
+						className={cn('max-w-40', { 'text-primary': logTag })}
+						label="Tag shown in the log"
+						placeholder="Tag"
+						value={logTag ? (logBranch ?? '') : ''}
+						onChange={(v) => setLogBranch(v || null)}
+						options={refOptions('Any tag', (r) => r.kind === 'Tag')}
+					/>
+					<Select
 						className={cn('max-w-40', { 'text-primary': author })}
 						label="Author shown in the log"
-						placeholder="Any author"
+						placeholder="Author"
 						value={author}
 						onChange={setAuthor}
 						options={[{ value: '', label: 'Any author' }, ...authors.map((a) => ({ value: a, label: a }))]}
@@ -226,19 +244,6 @@ export default function BranchesTab({
 					<ColumnsMenu shown={shown} onToggle={toggleColumn} />
 				</PaneBar>
 				<LogTable
-					branchFilter={
-						<Select
-							className={cn(headFilter, { 'text-primary': logBranch })}
-							label="Branch shown in the log"
-							placeholder="Branches"
-							value={logBranch ?? ''}
-							onChange={(v) => setLogBranch(v || null)}
-							options={[
-								{ value: '', label: 'All branches' },
-								...refs.filter((r) => r.kind !== 'Tag').map((r) => ({ value: r.name, label: r.name })),
-							]}
-						/>
-					}
 					version={logKey}
 					branch={logBranch}
 					selected={selected}

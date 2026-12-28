@@ -16,7 +16,7 @@ type Props = { op: RepoOp; conflicts: number; tab: Tab; onShowConflicts: () => v
 /** Banner for an in-progress merge, rebase, cherry-pick or revert. */
 export default function OpBanner({ op, conflicts, tab, onShowConflicts }: Props) {
 	return (
-		<div className="mx-2 mb-2">
+		<div className="mx-(--pane-gap) mb-(--pane-gap)">
 			<Banner
 				actions={
 					<>

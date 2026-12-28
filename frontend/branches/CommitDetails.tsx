@@ -58,7 +58,7 @@ export default function CommitDetails({
 			<div className="flex min-h-0 flex-1 flex-col pt-2">
 				<SectionHeader
 					actions={
-						<Button variant="quiet" size="sm" icon title="Close" aria-label="Close" onClick={onClose}>
+						<Button variant="quiet" icon title="Close" aria-label="Close" onClick={onClose}>
 							<XIcon aria-hidden="true" />
 						</Button>
 					}
@@ -135,7 +135,6 @@ function Body({ text, onToggle }: { text: string; onToggle: (all: boolean) => vo
 			{clipped && (
 				<Button
 					variant="quiet"
-					size="sm"
 					className="text-body text-on-neutral"
 					onClick={() => {
 						setAll(!all);
@@ -192,7 +191,7 @@ function Branches({ names }: { names: string[] }) {
 				</span>
 			))}
 			{hidden > 0 && (
-				<Button variant="quiet" size="sm" className="text-primary whitespace-nowrap" onClick={() => setAll(!all)}>
+				<Button variant="quiet" className="text-primary whitespace-nowrap" onClick={() => setAll(!all)}>
 					{all ? 'Show less' : `+${hidden} ${hidden === 1 ? 'branch' : 'branches'}`}
 				</Button>
 			)}

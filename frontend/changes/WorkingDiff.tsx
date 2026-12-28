@@ -74,7 +74,7 @@ function HunkList({
 						<div key={h.header} className="mb-2 last:mb-0">
 							<div className="flex items-center justify-between gap-2 bg-hover py-2 pr-2 pl-4 text-caption text-on-neutral-variant">
 								<span className="truncate">{h.header}</span>
-								<Button size="sm" className="font-sans" onClick={() => attempt(() => api.stageHunk(path, i, staged))}>
+								<Button className="font-sans" onClick={() => attempt(() => api.stageHunk(path, i, staged))}>
 									{staged ? 'Unstage hunk' : 'Stage hunk'}
 								</Button>
 							</div>

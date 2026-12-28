@@ -19,7 +19,7 @@ const meta = {
 					open={open}
 					onToggle={() => setOpen(!open)}
 					actions={
-						<Button variant="quiet" size="sm" icon aria-label="Add">
+						<Button variant="quiet" icon aria-label="Add">
 							<PlusIcon aria-hidden="true" />
 						</Button>
 					}

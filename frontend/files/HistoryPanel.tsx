@@ -39,7 +39,7 @@ export default function HistoryPanel({
 		api.getPathLog(path, 500).then(setCommits, () => setCommits([]));
 	}, [path]);
 	return (
-		<Pane className="mx-2 mt-2 h-72 flex-none">
+		<Pane className="mx-(--pane-gap) mt-(--pane-gap) h-72 flex-none">
 			<PaneBar>
 				<span className="pl-2 text-on-neutral">History</span>
 				<span className={cn(mono, 'min-w-0 truncate text-on-neutral-variant')}>{path}</span>

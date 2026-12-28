@@ -83,7 +83,7 @@ export default function TerminalDrawer({
 	}, [visible]);
 
 	return (
-		<Pane className={cn('mx-2 mt-2 h-55 flex-none', { hidden: !visible })}>
+		<Pane className={cn('mx-(--pane-gap) mt-(--pane-gap) h-55 flex-none', { hidden: !visible })}>
 			<PaneBar>
 				<span className="pl-2 text-on-neutral">Terminal</span>
 				<div className="flex-1" />

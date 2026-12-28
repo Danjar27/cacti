@@ -40,8 +40,6 @@ type Props = {
 	author: string;
 	/** Which columns to show. */
 	columns: Shown;
-	/** The filter menu that replaces the Branches title. */
-	branchFilter: React.ReactNode;
 	/** The text of a branch or tag label. */
 	label: (r: RefLabel) => string;
 };
@@ -59,7 +57,6 @@ export default function LogTable({
 	filter,
 	author,
 	columns,
-	branchFilter,
 	label,
 }: Props) {
 	const [rows, setRows] = useState<LogRow[]>([]);
@@ -202,7 +199,7 @@ export default function LogTable({
 
 	return (
 		<>
-			<Header columns={columns} graphWidth={graphWidth} widths={widths} branchFilter={branchFilter} />
+			<Header columns={columns} graphWidth={graphWidth} widths={widths} />
 			{filtering && visible.length === 0 && (
 				<div className={empty}>{done ? 'No commits match' : 'Searching older commits…'}</div>
 			)}
@@ -298,24 +295,14 @@ function columnWidths(rows: LogRow[], label: (r: RefLabel) => string): Widths {
 }
 
 /** Titles for the columns; widths match the rows below. */
-function Header({
-	columns,
-	graphWidth,
-	widths,
-	branchFilter,
-}: {
-	columns: Shown;
-	graphWidth: number;
-	widths: Widths;
-	branchFilter: React.ReactNode;
-}) {
+function Header({ columns, graphWidth, widths }: { columns: Shown; graphWidth: number; widths: Widths }) {
 	return (
-		<div className="mx-2 flex flex-none items-center gap-2 whitespace-nowrap px-4 pb-1 font-medium text-on-neutral-variant text-caption">
+		<div className="mx-2 flex flex-none items-center gap-2 whitespace-nowrap px-4 pb-1 font-medium text-on-neutral-variant/60 text-caption">
 			{graphWidth > 0 && <span className="flex-none" style={{ width: graphWidth }} />}
 			<span className="min-w-32 flex-1">Commit</span>
 			{columns.branches && (
 				<span className="flex-none" style={{ width: widths.branches }}>
-					{branchFilter}
+					Branches
 				</span>
 			)}
 			{columns.tags && (

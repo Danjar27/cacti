@@ -170,6 +170,7 @@ const replies: Record<string, unknown> = {
 		})),
 	search_text: [{ path: 'frontend/greet.ts', line: 1, text: "export function greet(name = 'world') {" }],
 	get_console: console,
+	project_icon: null,
 	recent_repos: [repo.root, '/Users/sam/code/dotfiles', '/Users/sam/code/blog'],
 	forget_recent: [repo.root],
 	cli_missing: true,

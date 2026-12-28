@@ -22,8 +22,8 @@ const meta = {
 					{item('b')}
 				</Nav>
 				<Nav {...args} bare>
-					{item('a', { size: 'sm', onClose: () => {}, closeLabel: 'Close a' })}
-					{item('b', { size: 'sm' })}
+					{item('a', { onClose: () => {}, closeLabel: 'Close a' })}
+					{item('b')}
 				</Nav>
 				<Nav {...args} vertical className="w-48">
 					{item('a')}

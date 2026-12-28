@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
+import { control } from './Button';
 import { cn } from './cn';
 
 type FieldProps = ComponentProps<'input'> & {
@@ -12,7 +13,9 @@ export function Field({ icon, invalid, className, ...props }: FieldProps) {
 	return (
 		<label
 			className={cn(
-				'flex h-(--row-height) min-w-0 items-center gap-2 rounded-control bg-neutral-container-low px-4 text-on-neutral-variant focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary',
+				'flex min-w-0 items-center gap-2 rounded-control bg-neutral-container-low text-on-neutral-variant focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary',
+				control.height,
+				control.pad,
 				{ 'outline-2 outline-offset-2 outline-error focus-within:outline-error': invalid },
 				className,
 			)}

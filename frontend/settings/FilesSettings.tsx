@@ -80,7 +80,6 @@ export default function FilesSettings({ root, name }: { root: string | null; nam
 						<Tag tone="neutral">{s.id === 'global' ? 'everywhere' : 'project'}</Tag>
 						<Button
 							variant="quiet"
-							size="sm"
 							icon
 							aria-label={`Unhide ${path}`}
 							onClick={() =>

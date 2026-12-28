@@ -10,7 +10,6 @@ const meta = {
 	render: (args) => (
 		<div className="flex flex-wrap items-center gap-2">
 			<Button {...args} />
-			<Button {...args} size="sm" />
 			<Button {...args} disabled />
 			<Button {...args} icon aria-label="Add">
 				<PlusIcon aria-hidden="true" />

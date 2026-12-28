@@ -1,5 +1,6 @@
 import { XIcon } from '@phosphor-icons/react';
 import type { ComponentProps, ReactNode } from 'react';
+import { control } from './Button';
 import { cn } from './cn';
 
 /** A row or column of items where one is current: app tabs, segmented controls, settings sections, file tabs. */
@@ -26,9 +27,9 @@ export function Nav({
 			className={cn(
 				'flex flex-none',
 				{
-					'flex-col gap-1 [--item-height:var(--row-height)] [--item-pad:16px]': vertical,
-					'gap-[2px] [--item-height:28px] [--item-pad:12px]': !vertical,
-					'rounded-control p-[2px]': !vertical && !bare,
+					'flex-col gap-1': vertical,
+					'track gap-[2px]': !vertical,
+					'rounded-control p-(--track-pad)': !vertical && !bare,
 					'bg-neutral-container-low': !vertical && !bare && !onWindow,
 					'bg-neutral-container': !vertical && !bare && !!onWindow,
 				},
@@ -44,7 +45,6 @@ type ItemProps = ComponentProps<'button'> & {
 	current?: boolean;
 	icon?: ReactNode;
 	count?: number;
-	size?: 'md' | 'sm';
 	/** Adds a small close button beside the label. Set `closeLabel` with it. */
 	onClose?: () => void;
 	closeLabel?: string;
@@ -55,7 +55,6 @@ export function NavItem({
 	current,
 	icon,
 	count,
-	size = 'md',
 	onClose,
 	closeLabel,
 	className,
@@ -65,11 +64,11 @@ export function NavItem({
 }: ItemProps) {
 	return (
 		<div
+			data-capsule
 			className={cn(
 				'flex min-w-0 items-center rounded-control font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary',
+				control.height,
 				{
-					'h-(--item-height)': size === 'md',
-					'h-[calc(var(--item-height)-4px)] text-caption': size === 'sm',
 					'bg-current-item text-on-neutral': current,
 					'text-on-neutral-variant hover:bg-hover hover:text-on-neutral active:bg-press': !current,
 				},
@@ -80,11 +79,9 @@ export function NavItem({
 				type={type}
 				aria-current={current ? 'true' : undefined}
 				className={cn(
-					'flex h-full min-w-0 flex-1 items-center gap-2 whitespace-nowrap rounded-[inherit] pl-(--item-pad) outline-none',
-					{
-						'pr-(--item-pad)': !onClose,
-						'pr-[6px]': !!onClose,
-					},
+					'flex h-full min-w-0 flex-1 items-center gap-2 whitespace-nowrap rounded-[inherit] outline-none',
+					control.pad,
+					{ 'pr-[6px]': !!onClose },
 				)}
 				{...props}
 			>

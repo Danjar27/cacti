@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { cn } from './cn';
 
 /** A floating panel on a native popover: open it with `popoverTarget` or `showPopover()`. Rows inside sit 4px apart. */
-export function Popover({ className, ...props }: ComponentProps<'div'>) {
+export function Popover({ className, onToggle, ...props }: ComponentProps<'div'>) {
 	return (
 		// No display utility without `popover-open`: it would override the popover's hidden state.
 		<div
@@ -12,6 +12,14 @@ export function Popover({ className, ...props }: ComponentProps<'div'>) {
 				'inset-auto m-0 flex-col gap-1 rounded-popover bg-neutral-container-high p-[6px] text-on-neutral shadow-popover [&:popover-open]:flex',
 				className,
 			)}
+			// Marks the button that opened it, so it can look pressed while the menu is up.
+			onToggle={(e) => {
+				const openers = `[popovertarget="${e.currentTarget.id}"]:not([popovertargetaction="hide"])`;
+				for (const button of document.querySelectorAll(openers)) {
+					button.setAttribute('aria-expanded', String(e.newState === 'open'));
+				}
+				onToggle?.(e);
+			}}
 			{...props}
 		/>
 	);
