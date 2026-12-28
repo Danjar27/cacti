@@ -6,9 +6,12 @@ import type { Hunk } from '../bindings/Hunk';
 import type { Status } from '../bindings/Status';
 import { hunkRows } from '../selection/rows';
 import { useLines } from '../selection/Selection';
+import Button from '../ui/Button';
 import { cn } from '../ui/cn';
 import { DiffPane } from '../ui/DiffView';
-import { button, empty, mono, scroll, small, toolbar } from '../ui/styles';
+import { Nav, NavItem } from '../ui/Nav';
+import { PaneBar } from '../ui/Pane';
+import { empty, mono, scroll, small } from '../ui/styles';
 import type { Sel, Side } from './ChangesTab';
 
 const SIDE_LABEL: Record<Side, string> = {
@@ -22,7 +25,6 @@ const LINE_CLASS: Record<string, string> = {
 	'+': 'bg-added-container text-added',
 	'-': 'bg-error-container text-error',
 };
-const segment = 'h-6 rounded-sm px-2 text-body font-medium';
 
 function HunkList({
 	hunks,
@@ -69,16 +71,12 @@ function HunkList({
 				{hunks.map((h, i) => {
 					let index = sections[i].first;
 					return (
-						<div key={h.header} className="mx-4 mb-4 overflow-hidden rounded-md border border-outline-variant">
-							<div className="flex items-center justify-between bg-neutral-container py-2 pr-2 pl-4 text-on-neutral-variant">
+						<div key={h.header} className="mb-2 last:mb-0">
+							<div className="flex items-center justify-between gap-2 bg-hover py-2 pr-2 pl-4 text-caption text-on-neutral-variant">
 								<span className="truncate">{h.header}</span>
-								<button
-									type="button"
-									className={cn(button.small, 'font-sans')}
-									onClick={() => attempt(() => api.stageHunk(path, i, staged))}
-								>
+								<Button size="sm" className="font-sans" onClick={() => attempt(() => api.stageHunk(path, i, staged))}>
 									{staged ? 'Unstage hunk' : 'Stage hunk'}
-								</button>
+								</Button>
 							</div>
 							<div className="overflow-x-auto">
 								<div className="min-w-full w-max">
@@ -166,9 +164,9 @@ export default function WorkingDiff({ sel, version, status }: { sel: Sel; versio
 
 	return (
 		<>
-			<div className={toolbar}>
+			<PaneBar>
 				<span
-					className={cn(mono, 'min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-on-neutral')}
+					className={cn(mono, 'min-w-0 pl-2 overflow-hidden text-ellipsis whitespace-nowrap text-on-neutral')}
 					title={file.path}
 				>
 					{file.old_path ? `${file.old_path} → ${file.path}` : file.path}
@@ -176,30 +174,16 @@ export default function WorkingDiff({ sel, version, status }: { sel: Sel; versio
 				<span className={cn(small, 'text-on-neutral-variant')}>{SIDE_LABEL[side]}</span>
 				<div className="flex-1" />
 				{hunkable && (
-					<div className="flex flex-none gap-1 rounded-md bg-neutral-container-high p-1">
-						<button
-							type="button"
-							className={cn(segment, {
-								'bg-on-neutral/10 text-on-neutral': mode === 'hunks',
-								'text-on-neutral-variant': mode !== 'hunks',
-							})}
-							onClick={() => setMode('hunks')}
-						>
+					<Nav label="Diff view">
+						<NavItem current={mode === 'hunks'} onClick={() => setMode('hunks')}>
 							Hunks
-						</button>
-						<button
-							type="button"
-							className={cn(segment, {
-								'bg-on-neutral/10 text-on-neutral': mode === 'split',
-								'text-on-neutral-variant': mode !== 'split',
-							})}
-							onClick={() => setMode('split')}
-						>
+						</NavItem>
+						<NavItem current={mode === 'split'} onClick={() => setMode('split')}>
 							Side-by-side
-						</button>
-					</div>
+						</NavItem>
+					</Nav>
 				)}
-			</div>
+			</PaneBar>
 			{showHunks && !error ? (
 				hunks && (
 					<HunkList comparison={comparison} oldPath={file.old_path} hunks={hunks} path={file.path} staged={staged} />

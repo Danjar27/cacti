@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import * as api from '../api';
+import Button from '../ui/Button';
 import { cn } from '../ui/cn';
-import { button, card, errorText, sectionHeader, small } from '../ui/styles';
+import { Pane } from '../ui/Pane';
+import { quiet, Row } from '../ui/Row';
 import { toast } from '../ui/Toast';
 import ForgetButton from './ForgetButton';
 
@@ -31,29 +33,25 @@ export default function OpenRepo({ onOpen, onPick, error }: Props) {
 			.catch((e) => toast(String(e), 'error'));
 	return (
 		<div data-tauri-drag-region className="flex h-full overflow-auto p-6">
-			<div className={cn(card, 'm-auto flex h-fit w-110 flex-none flex-col items-start gap-2 p-6')}>
-				<img className="rounded-lg" src="/logo.svg" alt="" width={56} height={56} />
-				<h1 className="mb-2 font-head text-display font-semibold text-on-neutral">Cacti</h1>
-				<button type="button" className={button.primary} onClick={onPick}>
+			<Pane className="m-auto h-fit w-110 flex-none items-start gap-2 p-6">
+				{/* biome-ignore lint/plugin: the logo is a square image; its corner belongs to it, not to a shared component. */}
+				<img className="rounded-card" src="/logo.svg" alt="" width={56} height={56} />
+				<h1 className="mb-2 text-display text-on-neutral">Cacti</h1>
+				<Button variant="primary" onClick={onPick}>
 					Open repository…
-				</button>
-				<span className={cn(small, 'text-on-neutral-variant')}>⌘O</span>
-				{error && <p className={errorText}>{error}</p>}
+				</Button>
+				<span className="text-caption text-on-neutral-variant">⌘O</span>
+				{error && <p className="mt-2 text-error">{error}</p>}
 				{recent.length > 0 && (
 					<>
-						<div className={cn(sectionHeader, 'px-0')}>Recent</div>
-						<ul className="w-full">
+						<h2 className="mt-2 font-semibold text-on-neutral-variant">Recent</h2>
+						<ul className="-mx-4 flex self-stretch flex-col gap-(--row-gap)">
 							{recent.map((r) => (
 								<li key={r} className="group relative">
-									<button
-										type="button"
-										className="flex w-full flex-col items-start rounded-md py-2 pr-12 pl-2 text-left hover:bg-on-neutral/5"
-										onClick={() => onOpen(r)}
-										title={r}
-									>
+									<Row tall className="pr-12" onClick={() => onOpen(r)} title={r}>
 										<span className="text-on-neutral">{r.split('/').pop()}</span>
-										<span className={cn(small, 'text-on-neutral-variant')}>{r}</span>
-									</button>
+										<span className={cn('text-caption', quiet)}>{r}</span>
+									</Row>
 									<ForgetButton path={r} onForgotten={setRecent} />
 								</li>
 							))}
@@ -62,13 +60,11 @@ export default function OpenRepo({ onOpen, onPick, error }: Props) {
 				)}
 				{cliMissing && (
 					<>
-						<div className={cn(sectionHeader, 'px-0')}>Terminal</div>
-						<button type="button" className={button.base} onClick={installCli}>
-							Add “cacti” command to PATH
-						</button>
+						<h2 className="mt-2 font-semibold text-on-neutral-variant">Terminal</h2>
+						<Button onClick={installCli}>Add “cacti” command to PATH</Button>
 					</>
 				)}
-			</div>
+			</Pane>
 		</div>
 	);
 }

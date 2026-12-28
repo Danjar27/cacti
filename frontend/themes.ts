@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 // Every file in frontend/themes/ is a theme: it is loaded here and listed in Settings. Nothing else needs to change.
 import.meta.glob('./themes/*.css', { eager: true });
@@ -62,6 +62,11 @@ export function onThemeChange(fn: () => void) {
 	const observer = new MutationObserver(fn);
 	observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-mode'] });
 	return () => observer.disconnect();
+}
+
+/** The mode in effect: the saved choice with `system` resolved to the OS, live. */
+export function useResolvedMode() {
+	return useSyncExternalStore(onThemeChange, () => document.documentElement.dataset.mode);
 }
 
 /** xterm colors from the current tokens. */

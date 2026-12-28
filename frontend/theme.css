@@ -39,7 +39,6 @@
 	--color-scrim: #000000a0;
 
 	--font-sans: "Figtree Variable", -apple-system, system-ui, sans-serif;
-	--font-head: var(--font-sans);
 	--font-mono: "Geist Mono Variable", ui-monospace, Menlo, monospace;
 
 	/* Type roles. One interface typeface; title, heading and display differ by size and weight. */
@@ -65,9 +64,6 @@
 	/* Spacing is an 8px grid with one half step: 1, 2, 4, 6, 8 and 12 (4px to 48px). */
 	/* Radii by role: controls, rows and tags are capsules; panels, popovers and cards are rounded. sm, md and lg remain for views not yet moved to ui/. */
 	--radius-*: initial;
-	--radius-sm: 4px;
-	--radius-md: 8px;
-	--radius-lg: 16px;
 	--radius-control: 9999px;
 	--radius-row: 9999px;
 	--radius-tag: 9999px;
@@ -130,7 +126,7 @@
 	}
 	::-webkit-scrollbar-thumb {
 		background: var(--color-outline);
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-tag);
 	}
 	:not(:hover)::-webkit-scrollbar-thumb {
 		background: transparent;

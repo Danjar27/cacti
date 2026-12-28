@@ -66,7 +66,7 @@ function showTip(anchor: HTMLElement, b: BlameLine) {
 	if (!card) {
 		card = document.createElement('div');
 		card.className =
-			'pointer-events-none fixed z-50 flex max-w-80 flex-col rounded-md border border-outline bg-neutral-container-high px-4 py-2 text-body text-on-neutral shadow-popover';
+			'pointer-events-none fixed z-50 flex max-w-80 flex-col rounded-card bg-neutral-container-high px-4 py-2 text-body text-on-neutral shadow-popover';
 	}
 	const lines = b.committed
 		? [b.author, `${new Date(b.time * 1000).toLocaleDateString('en-GB')} · ${b.hash.slice(0, 7)}`, b.summary]
@@ -256,7 +256,7 @@ export function blameGutter(blame: BlameLine[], onOpen: (hash: string) => void):
 			'.cm-blame-av': {
 				width: '16px',
 				height: '16px',
-				borderRadius: 'var(--radius-sm)',
+				borderRadius: 'var(--radius-tag)',
 				font: '600 var(--text-caption)/16px var(--font-sans)',
 				textAlign: 'center',
 				color: 'var(--color-neutral-container)',

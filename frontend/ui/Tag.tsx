@@ -23,12 +23,12 @@ export default function Tag({
 	return (
 		<span
 			className={cn(
-				'inline-flex h-[19px] flex-none items-center gap-1 whitespace-nowrap rounded-tag px-[6px] text-caption font-semibold',
+				'inline-flex h-[19px] min-w-0 max-w-full items-center gap-1 whitespace-nowrap rounded-tag px-[6px] text-caption font-semibold',
 				tones[tone],
 			)}
 		>
-			{icon}
-			{children}
+			{icon && <span className="flex-none">{icon}</span>}
+			<span className="truncate">{children}</span>
 		</span>
 	);
 }

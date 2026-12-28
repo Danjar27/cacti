@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { act, attempt } from '../actions';
 import * as api from '../api';
+import Button from '../ui/Button';
 import Checkbox from '../ui/Checkbox';
 import { cn } from '../ui/cn';
 import { confirmDanger } from '../ui/Dialog';
-import { button, field, mono, small } from '../ui/styles';
+import { TextArea } from '../ui/Field';
+import { small } from '../ui/styles';
 import { toast } from '../ui/Toast';
 
 type Props = {
@@ -68,16 +70,12 @@ export default function CommitPanel({ selected, prepare, branch }: Props) {
 	};
 
 	return (
-		<div className="flex max-h-[60%] flex-none flex-col border-t border-outline-variant">
-			<label className="flex items-center gap-2 px-4 pt-4 pb-2 font-medium">
+		<div className="flex max-h-[60%] flex-none flex-col gap-2 p-2">
+			<label className="flex items-center gap-2 px-4 font-medium">
 				<Checkbox checked={amend} onChange={(e) => onAmend(e.target.checked)} /> Amend last commit
 			</label>
-			<textarea
-				className={cn(
-					field,
-					mono,
-					'mx-4 h-24 flex-none resize-none select-text border-outline-variant bg-neutral-container py-2',
-				)}
+			<TextArea
+				className="h-24 flex-none select-text"
 				placeholder={nothingSelected && !amend ? 'Select changes to commit' : 'Commit message'}
 				value={message}
 				onChange={(e) => setMessage(e.target.value)}
@@ -87,25 +85,18 @@ export default function CommitPanel({ selected, prepare, branch }: Props) {
 					}
 				}}
 			/>
-			<div className="flex flex-wrap items-center gap-2 px-4 py-2">
-				<button
-					type="button"
-					className={button.primary}
+			<div className="flex flex-wrap items-center gap-2">
+				<Button
+					variant="primary"
 					disabled={busy || (nothingSelected && !amend)}
 					onClick={() => doCommit(false)}
 					title="⌘⏎"
 				>
 					{amend ? 'Amend' : 'Commit'}
-				</button>
-				<button
-					type="button"
-					className={button.base}
-					disabled={busy || (nothingSelected && !amend) || !branch}
-					onClick={() => doCommit(true)}
-					title="⇧⌘⏎"
-				>
+				</Button>
+				<Button disabled={busy || (nothingSelected && !amend) || !branch} onClick={() => doCommit(true)} title="⇧⌘⏎">
 					{amend ? 'Amend and Push' : 'Commit and Push'}
-				</button>
+				</Button>
 				<span className={cn(small, 'text-on-neutral-variant')}>{selected} selected</span>
 			</div>
 		</div>

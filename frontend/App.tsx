@@ -1,11 +1,12 @@
-import { PlusIcon, XIcon } from '@phosphor-icons/react';
+import { PlusIcon } from '@phosphor-icons/react';
 import { useCallback, useEffect, useState } from 'react';
 import * as api from './api';
 import ProjectMenu, { Avatar } from './repo/ProjectMenu';
 import { savedProjects, saveProjects } from './settings/startup';
+import Button from './ui/Button';
 import { cn } from './ui/cn';
 import { DialogHost } from './ui/Dialog';
-import { button } from './ui/styles';
+import { Nav, NavItem } from './ui/Nav';
 import { ToastHost } from './ui/Toast';
 import Workspace from './Workspace';
 
@@ -82,43 +83,30 @@ export default function App() {
 					onPick={() => window.dispatchEvent(new Event('cacti:pick'))}
 					onSettings={() => window.dispatchEvent(new Event('cacti:settings'))}
 				/>
-				{tabs.map((t) => (
-					<div
-						key={t.id}
-						className={cn('group relative flex h-8 max-w-52 items-center rounded-md text-body font-medium', {
-							'bg-neutral-container-high text-on-neutral': t.id === active,
-							'text-on-neutral-variant hover:bg-on-neutral/5 hover:text-on-neutral': t.id !== active,
-						})}
-					>
-						<button
-							type="button"
-							className="flex min-w-0 flex-1 items-center gap-2 py-1 pr-4 pl-2"
+				<Nav label="Projects" onWindow>
+					{tabs.map((t) => (
+						<NavItem
+							key={t.id}
+							current={t.id === active}
+							className="max-w-52"
+							icon={
+								t.root ? (
+									<Avatar path={t.root} className="size-5 flex-none text-caption" />
+								) : (
+									<span className="size-5 flex-none" />
+								)
+							}
+							onClose={() => close(t.id)}
+							closeLabel={`Close ${t.title ?? 'tab'}`}
 							onClick={() => select(t.id)}
 						>
-							{t.root ? (
-								<Avatar
-									path={t.root}
-									className="size-5 flex-none text-caption group-focus-within:invisible group-hover:invisible"
-								/>
-							) : (
-								<span className="size-5 flex-none" />
-							)}
-							<span className="truncate">{t.title ?? 'New tab'}</span>
-						</button>
-						{/* Over the project icon: hovering the tab swaps the icon for this. */}
-						<button
-							type="button"
-							className="absolute left-2 hidden size-5 items-center justify-center rounded-md text-on-neutral-variant hover:bg-on-neutral/10 hover:text-on-neutral focus-visible:flex group-hover:flex"
-							aria-label={`Close ${t.title ?? 'tab'}`}
-							onClick={() => close(t.id)}
-						>
-							<XIcon size={12} aria-hidden="true" />
-						</button>
-					</div>
-				))}
-				<button type="button" className={button.icon} aria-label="New tab" title="New tab" onClick={add}>
+							{t.title ?? 'New tab'}
+						</NavItem>
+					))}
+				</Nav>
+				<Button variant="quiet" icon aria-label="New tab" title="New tab" onClick={add}>
 					<PlusIcon size={16} aria-hidden="true" />
-				</button>
+				</Button>
 			</div>
 			{tabs.map((t) => (
 				<div key={t.id} className={cn('min-h-0 flex-1', { hidden: t.id !== active })}>

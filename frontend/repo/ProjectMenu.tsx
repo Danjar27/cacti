@@ -5,10 +5,12 @@ import { useEffect, useId, useState } from 'react';
 import { cleanError } from '../actions';
 import * as api from '../api';
 import { LANE_COLORS } from '../branches/graphPaths';
+import Button from '../ui/Button';
 import { cn } from '../ui/cn';
 import { ask } from '../ui/Dialog';
 import Logo from '../ui/Logo';
-import { sectionHeader } from '../ui/styles';
+import { MenuItem, MenuSeparator, Popover } from '../ui/Popover';
+import { SectionHeader } from '../ui/Section';
 import { toast } from '../ui/Toast';
 import ForgetButton from './ForgetButton';
 
@@ -20,7 +22,6 @@ type Props = {
 	onSettings: () => void;
 };
 
-const item = 'flex w-full items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-on-neutral/10';
 /** Clicking an item closes the menu natively. */
 const closes = (id: string) => ({ popoverTarget: id, popoverTargetAction: 'hide' }) as const;
 
@@ -49,58 +50,51 @@ export default function ProjectMenu({ root, onOpen, onPick, onSettings }: Props)
 	};
 
 	const project = (path: string) => (
-		<button
-			type="button"
-			key={path}
-			className={cn(item, 'pr-12')}
+		<MenuItem
+			className="h-auto py-2 pr-12"
+			icon={<Avatar path={path} />}
 			onClick={() => onOpen(path)}
 			title={path}
 			{...closes(ID)}
 		>
-			<Avatar path={path} />
-			<span className="min-w-0">
-				<span className="block truncate text-on-neutral">{path.split('/').pop()}</span>
-				<span className="block truncate text-body text-on-neutral-variant">{path.replace(/^\/Users\/[^/]+/, '~')}</span>
-			</span>
-		</button>
+			<span className="block truncate">{path.split('/').pop()}</span>
+			<span className="block truncate text-body text-on-neutral-variant">{path.replace(/^\/Users\/[^/]+/, '~')}</span>
+		</MenuItem>
 	);
 
 	const others = recent.filter((r) => r !== root);
 	return (
 		<>
-			<button
-				type="button"
-				className="mr-2 flex size-8 flex-none items-center justify-center rounded-md text-on-neutral hover:bg-on-neutral/5"
-				popoverTarget={ID}
-				title="Cacti"
-				aria-label="Cacti menu"
-			>
+			<Button variant="quiet" icon className="mr-2" popoverTarget={ID} title="Cacti" aria-label="Cacti menu">
 				<Logo size={18} />
-			</button>
-			{/* No display utility here: it would override the popover's hidden state. */}
-			<div
+			</Button>
+			<Popover
 				id={ID}
-				popover="auto"
-				className="inset-auto top-11 left-22 in-[.browser]:left-3 m-0 max-h-[70vh] w-80 overflow-auto rounded-lg border border-outline bg-neutral-container-high p-2 text-on-neutral shadow-popover"
+				className="top-11 left-22 in-[.browser]:left-3 max-h-[70vh] w-80 overflow-auto"
 				onToggle={(e) => {
 					if (e.newState === 'open') {
 						api.recentRepos().then(setRecent, () => setRecent([]));
 					}
 				}}
 			>
-				<button type="button" className={item} onClick={onPick} {...closes(ID)}>
-					<FolderOpenIcon aria-hidden="true" /> Open…
-					<span className="ml-auto text-body text-on-neutral-variant">⌘O</span>
-				</button>
-				<button type="button" className={item} onClick={clone} {...closes(ID)}>
-					<GitForkIcon aria-hidden="true" /> Clone repository…
-				</button>
-				<button type="button" className={item} onClick={onSettings} {...closes(ID)}>
-					<GearIcon aria-hidden="true" /> Settings…
-				</button>
+				<MenuItem
+					icon={<FolderOpenIcon aria-hidden="true" />}
+					trailing={<span className="text-body text-on-neutral-variant">⌘O</span>}
+					onClick={onPick}
+					{...closes(ID)}
+				>
+					Open…
+				</MenuItem>
+				<MenuItem icon={<GitForkIcon aria-hidden="true" />} onClick={clone} {...closes(ID)}>
+					Clone repository…
+				</MenuItem>
+				<MenuItem icon={<GearIcon aria-hidden="true" />} onClick={onSettings} {...closes(ID)}>
+					Settings…
+				</MenuItem>
 				{others.length > 0 && (
 					<>
-						<div className={cn(sectionHeader, 'mt-1 border-t border-outline px-2 pt-2')}>Recent projects</div>
+						<MenuSeparator />
+						<SectionHeader>Recent projects</SectionHeader>
 						{others.map((path) => (
 							<div key={path} className="group relative">
 								{project(path)}
@@ -109,8 +103,8 @@ export default function ProjectMenu({ root, onOpen, onPick, onSettings }: Props)
 						))}
 					</>
 				)}
-				<div className="mt-1 px-2 pt-2 pb-1 text-body text-on-neutral-variant">Cacti {version}</div>
-			</div>
+				<div className="px-4 pt-2 pb-1 text-body text-on-neutral-variant">Cacti {version}</div>
+			</Popover>
 		</>
 	);
 }
@@ -126,7 +120,7 @@ export function Avatar({ path, className = 'size-8 text-body' }: { path: string;
 	const hash = [...path].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
 	return (
 		<span
-			className={cn('flex flex-none items-center justify-center rounded-md font-semibold text-neutral', className)}
+			className={cn('flex flex-none items-center justify-center rounded-full font-semibold text-neutral', className)}
 			style={{ background: LANE_COLORS[hash % LANE_COLORS.length] }}
 			aria-hidden="true"
 		>

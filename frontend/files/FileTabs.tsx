@@ -1,7 +1,7 @@
-import { XIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { cn } from '../ui/cn';
 import FileIcon from '../ui/FileIcon';
+import { Nav, NavItem } from '../ui/Nav';
 
 export type FileTab = { path: string; pinned: boolean };
 
@@ -42,38 +42,24 @@ export default function FileTabs({
 	onClose: (path: string) => void;
 }) {
 	return (
-		<div className="flex shrink-0 gap-1 overflow-x-auto border-outline-variant border-b px-2 py-2">
-			{tabs.map((t) => (
-				<div
-					key={t.path}
-					className={cn('group flex max-w-48 shrink-0 items-center gap-2 rounded-md py-1 pr-1 pl-2 text-body', {
-						'bg-on-neutral/10 text-on-neutral': active === t.path,
-						'text-on-neutral-variant hover:bg-on-neutral/5': active !== t.path,
-					})}
-				>
-					<button
-						type="button"
-						className={cn('flex min-w-0 items-center gap-2', { italic: !t.pinned })}
+		<div className="flex shrink-0 overflow-x-auto p-2">
+			<Nav label="Open files" bare>
+				{tabs.map((t) => (
+					<NavItem
+						key={t.path}
+						current={active === t.path}
+						icon={<FileIcon path={t.path} />}
+						className={cn('max-w-48', { italic: !t.pinned })}
 						onClick={() => onSelect(t.path)}
 						onDoubleClick={() => onPin(t.path)}
+						onClose={() => onClose(t.path)}
+						closeLabel={`Close ${t.path}`}
 						title={t.path}
 					>
-						<FileIcon path={t.path} />
-						<span className="truncate">{t.path.slice(t.path.lastIndexOf('/') + 1)}</span>
-					</button>
-					<button
-						type="button"
-						className={cn('grid size-4 place-items-center rounded-full hover:bg-on-neutral/5 group-hover:opacity-100', {
-							'opacity-100': active === t.path,
-							'opacity-0': active !== t.path,
-						})}
-						onClick={() => onClose(t.path)}
-						aria-label={`Close ${t.path}`}
-					>
-						<XIcon size={10} aria-hidden="true" />
-					</button>
-				</div>
-			))}
+						{t.path.slice(t.path.lastIndexOf('/') + 1)}
+					</NavItem>
+				))}
+			</Nav>
 		</div>
 	);
 }

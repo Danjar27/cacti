@@ -4,13 +4,15 @@ import * as api from '../api';
 import type { Branch } from '../bindings/Branch';
 import type { FileChange } from '../bindings/FileChange';
 import type { Worktree } from '../bindings/Worktree';
+import Button from '../ui/Button';
 import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
 import DiffOverlay from '../ui/DiffOverlay';
-import SearchField, { searchBar } from '../ui/SearchField';
+import { Pane, PaneBar } from '../ui/Pane';
+import SearchField from '../ui/SearchField';
 import Select from '../ui/Select';
 import Splitter from '../ui/Splitter';
-import { column, columns, sectionIcon } from '../ui/styles';
+import { columns } from '../ui/styles';
 import BranchTree from './BranchTree';
 import { bulkMenu } from './bulk';
 import ColumnsMenu from './ColumnsMenu';
@@ -25,8 +27,7 @@ import { type Sync, syncItems } from './SyncActions';
 import { shortNames } from './shortNames';
 
 // A column header that opens a filter: plain text with a caret, no field chrome.
-const headFilter =
-	'h-5 w-full max-w-none rounded-sm bg-transparent px-0 font-medium text-on-neutral-variant text-caption';
+const headFilter = 'h-5 w-full max-w-none bg-transparent px-0 font-medium text-on-neutral-variant text-caption';
 
 type Props = {
 	version: number;
@@ -148,7 +149,7 @@ export default function BranchesTab({
 
 	return (
 		<div className={columns}>
-			<div className={column} style={{ width: leftW }}>
+			<Pane style={{ width: leftW }}>
 				<BranchTree
 					refs={refs}
 					root={root}
@@ -190,24 +191,25 @@ export default function BranchesTab({
 					}}
 					onWorktreeContext={(w, e) => setMenu({ ...at(e), items: worktreeMenu(w, onOpenRepo) })}
 					worktreeAction={
-						<button
-							type="button"
-							className={sectionIcon}
+						<Button
+							variant="quiet"
+							size="sm"
+							icon
 							title="New worktree"
 							aria-label="New worktree"
 							onClick={() => newWorktree(root, null, 'HEAD')}
 						>
 							<PlusIcon aria-hidden="true" />
-						</button>
+						</Button>
 					}
 				/>
-			</div>
+			</Pane>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(160, Math.min(600, w + dx)))} />
-			<div className={cn(column, '@container min-w-90 flex-1 bg-neutral-container')}>
-				<div className={searchBar}>
+			<Pane className="@container min-w-90 flex-1">
+				<PaneBar>
 					<SearchField placeholder="Text, hash or author" value={filter} onChange={(e) => setFilter(e.target.value)} />
 					<ColumnsMenu shown={shown} onToggle={toggleColumn} />
-				</div>
+				</PaneBar>
 				<LogTable
 					filters={{
 						branches: (
@@ -251,13 +253,13 @@ export default function BranchesTab({
 					}}
 					context={context}
 				/>
-			</div>
+			</Pane>
 			{selected && (
 				<>
 					<Splitter onResize={(dx) => setRightW((w) => Math.max(240, Math.min(800, w - dx)))} />
-					<div className={column} style={{ width: rightW }}>
+					<Pane style={{ width: rightW }}>
 						<CommitDetails hash={selected} onOpenFile={setDiffFile} onClose={() => setSelected(null)} />
-					</div>
+					</Pane>
 				</>
 			)}
 			{diffFile && selected && (

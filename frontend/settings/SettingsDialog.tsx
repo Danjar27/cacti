@@ -1,19 +1,27 @@
 import {
 	ArrowCounterClockwiseIcon,
+	CheckIcon,
 	FilesIcon,
 	GearIcon,
 	InfoIcon,
 	KeyboardIcon,
+	MonitorIcon,
+	MoonIcon,
 	PaletteIcon,
+	SunIcon,
 	XIcon,
 } from '@phosphor-icons/react';
 import { getVersion } from '@tauri-apps/api/app';
 import { useEffect, useState } from 'react';
 import { type Bindings, capture, comboOf, HOTKEYS, type HotkeyAction, prettyCombo } from '../hotkeys';
-import { MODES, type Mode, THEMES, useTheme } from '../themes';
-import Checkbox from '../ui/Checkbox';
+import { MODES, type Mode, THEMES, useResolvedMode, useTheme } from '../themes';
+import Button from '../ui/Button';
 import { cn } from '../ui/cn';
-import { button, card, overlay } from '../ui/styles';
+import Modal from '../ui/Modal';
+import { Nav, NavItem } from '../ui/Nav';
+import { Card, PaneBar } from '../ui/Pane';
+import Switch from '../ui/Switch';
+import { Tile, TileGroup } from '../ui/Tile';
 import { toast } from '../ui/Toast';
 import { blameEnabled, setBlameEnabled } from './blame';
 import FilesSettings from './FilesSettings';
@@ -37,7 +45,7 @@ const SECTIONS = [
 ] as const;
 export type Section = (typeof SECTIONS)[number]['id'];
 
-const heading = 'px-1 pb-2 font-head text-heading text-on-neutral';
+const heading = 'px-1 pb-2 text-heading text-on-neutral';
 const row = 'flex items-center gap-4 px-4 py-4';
 
 /** Settings modal: sections on the left, the selected one on the right. */
@@ -46,47 +54,28 @@ export default function SettingsDialog({ bindings, onChange, onClose, project, i
 	const current = SECTIONS.find((s) => s.id === section);
 
 	return (
-		<div className={overlay} data-overlay>
-			<button
-				type="button"
-				tabIndex={-1}
-				aria-label="Close settings"
-				className="absolute inset-0 cursor-default"
-				onClick={onClose}
-			/>
-			<form
-				className="relative flex h-140 max-h-[92vh] w-220 max-w-[94vw] overflow-hidden rounded-lg border border-outline bg-neutral-container shadow-popover"
-				aria-label="Settings"
-				onSubmit={(e) => e.preventDefault()}
-				onKeyDown={(e) => e.key === 'Escape' && onClose()}
-			>
-				<nav className="flex w-56 flex-none flex-col gap-1 border-r border-outline-variant p-2">
+		<Modal onClose={onClose} label="Settings" className="h-140 max-h-[92vh] w-220 max-w-[94vw]">
+			<div className="flex min-h-0 flex-1">
+				<Nav label="Settings sections" vertical className="w-56 flex-none p-2">
 					{SECTIONS.map(({ id, label, Icon }) => (
-						<button
+						<NavItem
 							key={id}
-							type="button"
-							className={cn('flex h-8 items-center gap-2 rounded-md px-4 text-left', {
-								'bg-neutral-container-high text-on-neutral': section === id,
-								'text-on-neutral-variant hover:bg-on-neutral/5 hover:text-on-neutral': section !== id,
-							})}
+							current={section === id}
+							icon={<Icon size={16} aria-hidden="true" />}
 							onClick={() => setSection(id)}
 						>
-							<Icon size={16} aria-hidden="true" />
 							{label}
-						</button>
+						</NavItem>
 					))}
-				</nav>
+				</Nav>
 				<div className="flex min-w-0 flex-1 flex-col">
-					<div className="flex h-12 flex-none items-center gap-2 border-b border-outline-variant px-6">
-						<span className="text-on-neutral-variant">Settings</span>
-						<span className="text-on-neutral-variant">/</span>
-						<span className="font-medium text-on-neutral">{current?.label}</span>
-						<div className="flex-1" />
-						<button type="button" className={button.icon} onClick={onClose} aria-label="Close settings" autoFocus>
+					<PaneBar>
+						<h2 className="min-w-0 flex-1 truncate px-2 text-title text-on-neutral">{current?.label}</h2>
+						<Button variant="quiet" icon onClick={onClose} aria-label="Close settings" autoFocus>
 							<XIcon size={16} aria-hidden="true" />
-						</button>
-					</div>
-					<div className="min-h-0 flex-1 overflow-auto p-6">
+						</Button>
+					</PaneBar>
+					<div className="min-h-0 flex-1 overflow-auto p-4">
 						{section === 'general' && <General />}
 						{section === 'files' && <FilesSettings root={project?.root ?? null} name={project?.name ?? null} />}
 						{section === 'appearance' && <Appearance />}
@@ -94,8 +83,8 @@ export default function SettingsDialog({ bindings, onChange, onClose, project, i
 						{section === 'about' && <About />}
 					</div>
 				</div>
-			</form>
-		</div>
+			</div>
+		</Modal>
 	);
 }
 
@@ -140,30 +129,32 @@ function Shortcuts({ bindings, onChange }: Pick<Props, 'bindings' | 'onChange'>)
 			{groups.map((group) => (
 				<section key={group}>
 					<h2 className={heading}>{group}</h2>
-					<div className={cn(card, 'divide-y divide-outline-variant')}>
+					<Card>
 						{HOTKEYS.filter((h) => h.group === group).map((h) => (
 							<div key={h.id} className={row}>
 								<span className="flex-1">{h.label}</span>
-								<button
-									type="button"
-									className={cn(button.small, 'min-w-24', { 'border-primary text-primary': recording === h.id })}
+								<Button
+									size="sm"
+									variant={recording === h.id ? 'primary' : 'secondary'}
+									className="min-w-24"
 									onClick={() => setRecording(recording === h.id ? null : h.id)}
 								>
 									{recording === h.id ? 'Press keys…' : prettyCombo(bindings[h.id])}
-								</button>
-								<button
-									type="button"
-									className={button.icon}
+								</Button>
+								<Button
+									variant="quiet"
+									size="sm"
+									icon
 									aria-label={`Reset ${h.label}`}
 									title="Reset to default"
 									disabled={bindings[h.id] === h.fallback}
 									onClick={() => onChange({ ...bindings, [h.id]: h.fallback })}
 								>
 									<ArrowCounterClockwiseIcon size={15} aria-hidden="true" />
-								</button>
+								</Button>
 							</div>
 						))}
-					</div>
+					</Card>
 				</section>
 			))}
 		</div>
@@ -174,31 +165,30 @@ function General() {
 	const [on, setOn] = useState(restoreEnabled);
 	const [blame, setBlame] = useState(blameEnabled);
 	return (
-		<section>
-			<h2 className={heading}>General</h2>
-			<div className={cn(card, 'divide-y divide-outline-variant')}>
-				<label className={cn(row, 'cursor-pointer')}>
-					<span className="flex-1">Reopen projects on launch</span>
-					<Checkbox
-						checked={on}
-						onChange={(e) => {
-							setOn(e.target.checked);
-							setRestoreEnabled(e.target.checked);
-						}}
-					/>
-				</label>
-				<label className={cn(row, 'cursor-pointer')}>
-					<span className="flex-1">Show blame in files</span>
-					<Checkbox
-						checked={blame}
-						onChange={(e) => {
-							setBlame(e.target.checked);
-							setBlameEnabled(e.target.checked);
-						}}
-					/>
-				</label>
-			</div>
-		</section>
+		<Card>
+			<label htmlFor="setting-restore" className={cn(row, 'cursor-pointer')}>
+				<span className="flex-1">Reopen projects on launch</span>
+				<Switch
+					id="setting-restore"
+					checked={on}
+					onChange={(e) => {
+						setOn(e.target.checked);
+						setRestoreEnabled(e.target.checked);
+					}}
+				/>
+			</label>
+			<label htmlFor="setting-blame" className={cn(row, 'cursor-pointer')}>
+				<span className="flex-1">Show blame in files</span>
+				<Switch
+					id="setting-blame"
+					checked={blame}
+					onChange={(e) => {
+						setBlame(e.target.checked);
+						setBlameEnabled(e.target.checked);
+					}}
+				/>
+			</label>
+		</Card>
 	);
 }
 
@@ -210,78 +200,64 @@ function About() {
 	return (
 		<section>
 			<h2 className={heading}>Cacti</h2>
-			<div className={cn(card, 'divide-y divide-outline-variant')}>
+			<Card>
 				<div className={row}>
 					<span className="flex-1">Version</span>
 					<span className="text-on-neutral-variant">{version}</span>
 				</div>
-			</div>
+			</Card>
 		</section>
 	);
 }
 
 const MODE_LABEL: Record<Mode, string> = { system: 'System', light: 'Light', dark: 'Dark' };
-const choice = 'flex flex-col items-center gap-2 rounded-lg border p-4';
+const MODE_ICON = { system: MonitorIcon, light: SunIcon, dark: MoonIcon };
 
 function Appearance() {
 	const [{ theme, mode }, set] = useTheme();
+	const resolved = useResolvedMode();
 	return (
 		<div className="flex flex-col gap-6">
 			<section>
 				<h2 className={heading}>Color scheme</h2>
-				<div className="grid grid-cols-3 gap-4">
-					{MODES.map((m) => (
-						<button
-							key={m}
-							type="button"
-							className={cn(choice, {
-								'border-primary bg-neutral-container-high text-on-neutral': mode === m,
-								'border-outline-variant text-on-neutral-variant hover:bg-on-neutral/5': mode !== m,
-							})}
-							onClick={() => set({ theme, mode: m })}
-						>
-							{MODE_LABEL[m]}
-						</button>
-					))}
-				</div>
+				<TileGroup label="Color scheme" columns={3}>
+					{MODES.map((m) => {
+						const Icon = MODE_ICON[m];
+						return (
+							<Tile key={m} name="color-scheme" value={m} checked={mode === m} onChange={() => set({ theme, mode: m })}>
+								<Icon size={16} aria-hidden="true" />
+								{MODE_LABEL[m]}
+							</Tile>
+						);
+					})}
+				</TileGroup>
 			</section>
 			<section>
 				<h2 className={heading}>Theme</h2>
-				<div className="grid grid-cols-3 gap-4">
+				<TileGroup label="Theme" columns={4}>
 					{THEMES.map((t) => (
-						<button
+						<Tile
 							key={t.id}
-							type="button"
-							className={cn(choice, {
-								'border-primary bg-neutral-container-high text-on-neutral': theme === t.id,
-								'border-outline-variant text-on-neutral-variant hover:bg-on-neutral/5': theme !== t.id,
-							})}
-							onClick={() => set({ theme: t.id, mode })}
+							name="theme"
+							value={t.id}
+							checked={theme === t.id}
+							onChange={() => set({ theme: t.id, mode })}
 						>
-							<span className="flex gap-2">
-								{(['light', 'dark'] as const).map((m) => (
-									<Swatch key={m} theme={t.id} mode={m} />
-								))}
+							<span className="flex w-full flex-col gap-2">
+								<span className="flex items-center justify-between gap-2">
+									<span className="min-w-0 truncate">{t.name}</span>
+									<span className="flex size-4 flex-none items-center justify-center">
+										{theme === t.id && <CheckIcon size={16} aria-hidden="true" />}
+									</span>
+								</span>
+								<span data-theme={t.id} data-mode={resolved} className="block h-1.5 w-full rounded-full bg-outline">
+									<span className="block h-full w-[55%] rounded-full bg-primary" />
+								</span>
 							</span>
-							{t.name}
-						</button>
+						</Tile>
 					))}
-				</div>
+				</TileGroup>
 			</section>
 		</div>
-	);
-}
-
-/** A theme's own tokens, previewed by scoping its attributes to the swatch. */
-function Swatch({ theme, mode }: { theme: string; mode: 'light' | 'dark' }) {
-	return (
-		<span
-			data-theme={theme}
-			data-mode={mode}
-			className="flex size-10 items-center justify-center rounded-full border border-outline bg-neutral-container"
-			aria-hidden="true"
-		>
-			<span className="size-4 rounded-full bg-primary" />
-		</span>
 	);
 }

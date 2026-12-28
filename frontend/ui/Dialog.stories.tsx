@@ -1,28 +1,23 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import Button from './Button';
 import { ask, confirmDanger, DialogHost } from './Dialog';
-import { button } from './styles';
 
 const meta = {
 	title: 'UI/Dialog',
 	component: DialogHost,
 	render: () => (
 		<div className="flex gap-2">
-			<button
-				type="button"
-				className={button.primary}
+			<Button
+				variant="primary"
 				onClick={() =>
 					ask({ title: 'New branch', input: { label: 'Name' }, checkbox: { label: 'Check out', value: true } })
 				}
 			>
 				Prompt
-			</button>
-			<button
-				type="button"
-				className={button.danger}
-				onClick={() => confirmDanger('Delete branch', 'Delete fix/old-bug?')}
-			>
+			</Button>
+			<Button variant="danger" onClick={() => confirmDanger('Delete branch', 'Delete fix/old-bug?')}>
 				Confirm
-			</button>
+			</Button>
 		</div>
 	),
 } satisfies Meta<typeof DialogHost>;

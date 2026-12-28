@@ -4,26 +4,17 @@ import * as api from '../api';
 import type { FileChange } from '../bindings/FileChange';
 import type { FileDiff } from '../bindings/FileDiff';
 import type { Stash } from '../bindings/Stash';
+import Button from '../ui/Button';
 import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
 import { ask, confirmDanger } from '../ui/Dialog';
 import DiffView from '../ui/DiffView';
 import FileTree from '../ui/FileTree';
+import { Pane, PaneBar } from '../ui/Pane';
+import { quiet, Row, RowList } from '../ui/Row';
+import { SectionHeader } from '../ui/Section';
 import Splitter from '../ui/Splitter';
-import {
-	button,
-	card,
-	column,
-	columns,
-	count,
-	empty,
-	list,
-	mono,
-	row,
-	sectionHeader,
-	small,
-	toolbar,
-} from '../ui/styles';
+import { columns, empty, mono, small } from '../ui/styles';
 
 const ago = (ts: number) => {
 	const s = Date.now() / 1000 - ts;
@@ -121,26 +112,22 @@ export default function StashesTab({ version }: { version: number }) {
 
 	if (stashes.length === 0) {
 		return (
-			<div className={cn(card, empty, 'mx-2 flex flex-1 items-center justify-center bg-neutral-container')}>
+			<Pane className={cn(empty, 'mx-2 flex-1 items-center justify-center')}>
 				No stashes. Use “Stash…” in Changes to shelve work in progress.
-			</div>
+			</Pane>
 		);
 	}
 
 	return (
 		<div className={columns}>
-			<div className={column} style={{ width: leftW }}>
-				<div className={cn(sectionHeader, 'px-4')}>
-					Stashes <span className={count}>{stashes.length}</span>
-				</div>
-				<div className={list}>
+			<Pane className="pt-2" style={{ width: leftW }}>
+				<SectionHeader count={stashes.length}>Stashes</SectionHeader>
+				<RowList>
 					{stashes.map((s) => (
-						<div
+						<Row
+							tall
 							key={s.hash}
-							className={cn(row, 'flex-col items-start gap-1 rounded-md py-2', {
-								'bg-primary-container': sel?.hash === s.hash,
-								'hover:bg-on-neutral/5': sel?.hash !== s.hash,
-							})}
+							selected={sel?.hash === s.hash}
 							onClick={() => setSel(s)}
 							onContextMenu={(e) => {
 								e.preventDefault();
@@ -158,55 +145,33 @@ export default function StashesTab({ version }: { version: number }) {
 								});
 							}}
 						>
-							<span
-								className={cn('max-w-full overflow-hidden text-ellipsis', {
-									'text-on-neutral': true,
-								})}
-							>
-								{s.message}
-							</span>
-							<span
-								className={cn(small, {
-									'text-on-neutral': sel?.hash === s.hash,
-									'text-on-neutral-variant': sel?.hash !== s.hash,
-								})}
-							>
+							<span className="max-w-full overflow-hidden text-ellipsis">{s.message}</span>
+							<span className={cn(small, quiet)}>
 								stash@{`{${s.index}}`} · on {s.branch} · {ago(s.timestamp)}
 							</span>
-						</div>
+						</Row>
 					))}
-				</div>
+				</RowList>
 				{sel && (
-					<div className="flex flex-wrap gap-2 p-4">
-						<button
-							type="button"
-							className={button.primary}
-							onClick={() => act({ type: 'StashPop', index: sel.index }, 'Stash popped')}
-						>
-							Pop
-						</button>
-						<button
-							type="button"
-							className={button.base}
-							onClick={() => act({ type: 'StashApply', index: sel.index }, 'Stash applied')}
-						>
+					<PaneBar>
+						<Button variant="primary" onClick={() => act({ type: 'StashApply', index: sel.index }, 'Stash applied')}>
 							Apply
-						</button>
-						<button type="button" className={button.base} onClick={() => branch(sel)}>
-							Branch…
-						</button>
-						<button type="button" className={button.danger} onClick={() => drop(sel)}>
+						</Button>
+						<Button onClick={() => act({ type: 'StashPop', index: sel.index }, 'Stash popped')}>Pop</Button>
+						<Button onClick={() => branch(sel)}>Branch…</Button>
+						<div className="flex-1" />
+						<Button variant="danger" onClick={() => drop(sel)}>
 							Drop
-						</button>
-					</div>
+						</Button>
+					</PaneBar>
 				)}
-			</div>
+			</Pane>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(200, Math.min(600, w + dx)))} />
-			<div className={column} style={{ width: midW }}>
-				<div className={cn(sectionHeader, 'px-4')}>
+			<Pane className="pt-2" style={{ width: midW }}>
+				<SectionHeader>
 					{files.length} {files.length === 1 ? 'file' : 'files'}
-				</div>
-				<div className={list}>
+				</SectionHeader>
+				<RowList>
 					<FileTree
 						files={files}
 						selected={file?.path}
@@ -229,14 +194,14 @@ export default function StashesTab({ version }: { version: number }) {
 							})
 						}
 					/>
-				</div>
-			</div>
+				</RowList>
+			</Pane>
 			<Splitter onResize={(dx) => setMidW((w) => Math.max(180, Math.min(600, w + dx)))} />
-			<div className={cn(column, 'flex-1 bg-neutral-container')}>
+			<Pane className="flex-1">
 				{file && (
-					<div className={cn(toolbar, 'px-4 py-4')}>
-						<span className={cn(mono, 'min-w-0 truncate text-on-neutral')}>{file.path}</span>
-					</div>
+					<PaneBar>
+						<span className={cn(mono, 'min-w-0 truncate px-2 text-on-neutral')}>{file.path}</span>
+					</PaneBar>
 				)}
 				{diff && sel && file && file.path === diff.path ? (
 					<DiffView
@@ -249,7 +214,7 @@ export default function StashesTab({ version }: { version: number }) {
 				) : (
 					<div className={empty}>{file ? 'Loading…' : 'Select a file'}</div>
 				)}
-			</div>
+			</Pane>
 			<ContextMenu menu={menu} onClose={() => setMenu(null)} />
 		</div>
 	);

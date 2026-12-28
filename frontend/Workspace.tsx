@@ -21,9 +21,10 @@ import SettingsDialog, { type Section } from './settings/SettingsDialog';
 import { restoreEnabled } from './settings/startup';
 import StashesTab from './stashes/StashesTab';
 import TerminalDrawer from './terminal/TerminalDrawer';
-import { cn } from './ui/cn';
+import Button from './ui/Button';
 import { ask } from './ui/Dialog';
-import { button, count, keyHint } from './ui/styles';
+import { Nav, NavItem } from './ui/Nav';
+import { keyHint } from './ui/styles';
 import { toast } from './ui/Toast';
 import { useReveal } from './useReveal';
 
@@ -241,43 +242,37 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 	}
 
 	const branchLabel = repo.head.branch ?? repo.head.short_hash ?? 'HEAD';
-	const tabBtn = (id: Tab, label: string, Icon: typeof GitBranchIcon, n?: number) => (
-		<button
-			type="button"
-			className={cn('relative flex h-8 items-center gap-2 rounded-md px-4 font-medium', {
-				'bg-neutral-container-high text-on-neutral': tab === id,
-				'text-on-neutral-variant hover:bg-on-neutral/5 hover:text-on-neutral': tab !== id,
-			})}
-			onClick={() => setTab(id)}
-			title={`${label} (⌘${TABS.indexOf(id) + 1})`}
-		>
-			<Icon size={15} aria-hidden="true" />
-			{label}
+	const tabItem = (id: Tab, label: string, Icon: typeof GitBranchIcon, n?: number) => (
+		<div className="relative flex">
+			<NavItem
+				current={tab === id}
+				icon={<Icon size={15} aria-hidden="true" />}
+				count={n || undefined}
+				title={`${label} (⌘${TABS.indexOf(id) + 1})`}
+				onClick={() => setTab(id)}
+			>
+				{label}
+			</NavItem>
 			{hints && <span className={keyHint}>⌘{TABS.indexOf(id) + 1}</span>}
-			{n ? <span className={cn(count, { 'text-primary': tab === id })}>{n}</span> : null}
-		</button>
+		</div>
 	);
 	return (
 		<div className="flex h-full flex-col gap-0">
-			<header data-tauri-drag-region className="flex h-12 flex-none items-center gap-2 px-4">
-				<nav className="ml-2 flex gap-1">
-					{tabBtn('branches', 'Branches', GitBranchIcon)}
-					{tabBtn('files', 'Files', FilesIcon)}
-					{tabBtn('changes', 'Changes', GitDiffIcon, counts.changes)}
-					{tabBtn('stashes', 'Stashes', StackIcon, counts.stashes)}
-				</nav>
+			<header data-tauri-drag-region className="flex h-12 flex-none items-center gap-2 px-2">
+				<Nav label="Views" onWindow>
+					{tabItem('branches', 'Branches', GitBranchIcon)}
+					{tabItem('files', 'Files', FilesIcon)}
+					{tabItem('changes', 'Changes', GitDiffIcon, counts.changes)}
+					{tabItem('stashes', 'Stashes', StackIcon, counts.stashes)}
+				</Nav>
 				<div data-tauri-drag-region className="h-full flex-1" />
 				{busy && <span className="mr-1 text-body text-on-neutral-variant">{busy}…</span>}
-				<button
-					type="button"
-					className={cn(button.icon, 'relative')}
-					title="Refresh"
-					aria-label="Refresh"
-					onClick={refresh}
-				>
-					<ArrowClockwiseIcon size={16} aria-hidden="true" />
+				<div className="relative flex">
+					<Button variant="quiet" icon title="Refresh" aria-label="Refresh" onClick={refresh}>
+						<ArrowClockwiseIcon size={16} aria-hidden="true" />
+					</Button>
 					{hints && <span className={keyHint}>{prettyCombo(bindings.refresh)}</span>}
-				</button>
+				</div>
 				<OpenIn />
 			</header>
 			{op && <OpBanner op={op} conflicts={counts.conflicts} tab={tab} onShowConflicts={() => setTab('changes')} />}

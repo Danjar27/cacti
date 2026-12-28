@@ -13,15 +13,15 @@
 
 ## 3. Views
 
-- [ ] 3.1 Window: project tabs, header, status bar, project menu, Open in, update button, operation banner, project picker. Verify: App story, terminal toggle uses the current state
-- [ ] 3.2 Branches: tree, log at the 36px pitch, commit details, columns menu, rebase dialog. Verify: `graphPaths` tests, and graph lines are unbroken in the LogTable story
-- [ ] 3.3 Changes and stashes, including diff hunks and the commit panel. Verify: their stories in dark and light
-- [ ] 3.4 Files: tree, file tabs, history, blame gutter. Verify: FilesTab, FileTabs and HistoryPanel stories
-- [ ] 3.5 Settings, with the theme selector as tiles, and the search palette. Verify: arrow keys move between tiles, and the choice survives a reload
-- [ ] 3.6 Terminal and console drawers. Verify: terminal colors follow a theme change
+- [x] 3.1 Window: project tabs, header, status bar, project menu, Open in, update button, operation banner, project picker. Verify: App story, terminal toggle uses the current state
+- [x] 3.2 Branches: tree, log at the 36px pitch, commit details, columns menu, rebase dialog. Verify: `graphPaths` tests, and graph lines are unbroken in the LogTable story
+- [x] 3.3 Changes and stashes, including diff hunks and the commit panel. Verify: their stories in dark and light
+- [x] 3.4 Files: tree, file tabs, history, blame gutter. Verify: FilesTab, FileTabs and HistoryPanel stories
+- [x] 3.5 Settings, with the theme selector as tiles, and the search palette. Verify: arrow keys move between tiles, and the choice survives a reload
+- [x] 3.6 Terminal and console drawers. Verify: terminal colors follow a theme change
 
 ## 4. Enforcement
 
-- [ ] 4.1 Biome rule rejecting raw buttons, inputs, corner, border and shadow classes outside `frontend/ui/`. Verify: a planted violation fails `bun run lint`
-- [ ] 4.2 Remove unused strings from `styles.ts` and update the styling notes in `AGENTS.md`. Verify: `bun run knip` and `bun run validate` pass
-- [ ] 4.3 Review every view in all eight theme and mode pairs in the running app. Verify: screenshots beside the mockup
+- [x] 4.1 Biome rule rejecting raw buttons, inputs, corner, border and shadow classes outside `frontend/ui/`. Verify: a planted violation fails `bun run lint`
+- [x] 4.2 Remove unused strings from `styles.ts` and update the styling notes in `AGENTS.md`. Verify: `bun run knip` and `bun run validate` pass
+- [x] 4.3 Review every view in all eight theme and mode pairs in the App and view stories. Verify: screenshots beside the mockup

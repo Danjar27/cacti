@@ -7,8 +7,9 @@ import { useEffect, useRef } from 'react';
 import { cleanError } from '../actions';
 import * as api from '../api';
 import { onThemeChange, termTheme } from '../themes';
+import Button from '../ui/Button';
 import { cn } from '../ui/cn';
-import { button, card, panelHead } from '../ui/styles';
+import { Pane, PaneBar } from '../ui/Pane';
 
 /** A shell in the repository folder. Hiding the drawer keeps the session; unmounting ends it. */
 export default function TerminalDrawer({
@@ -82,15 +83,15 @@ export default function TerminalDrawer({
 	}, [visible]);
 
 	return (
-		<section className={cn(card, 'mx-2 mt-2 flex h-55 flex-none flex-col bg-neutral-container', { hidden: !visible })}>
-			<div className={panelHead}>
-				<span className="text-on-neutral">Terminal</span>
+		<Pane className={cn('mx-2 mt-2 h-55 flex-none', { hidden: !visible })}>
+			<PaneBar>
+				<span className="pl-2 text-on-neutral">Terminal</span>
 				<div className="flex-1" />
-				<button type="button" className={button.icon} onClick={onClose} aria-label="Close terminal">
+				<Button variant="quiet" icon onClick={onClose} aria-label="Close terminal">
 					<XIcon size={16} aria-hidden="true" />
-				</button>
-			</div>
+				</Button>
+			</PaneBar>
 			<div ref={host} className="min-h-0 flex-1 px-4 pb-2" />
-		</section>
+		</Pane>
 	);
 }

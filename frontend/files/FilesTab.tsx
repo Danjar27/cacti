@@ -7,15 +7,17 @@ import type { TreeFile } from '../bindings/TreeFile';
 import { buildTree, compactTree, type TreeNode } from '../branches/buildTree';
 import { Checkout } from '../selection/Selection';
 import { blameEnabled } from '../settings/blame';
+import Button from '../ui/Button';
 import Caret from '../ui/Caret';
 import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
 import { DiffPane, Reader } from '../ui/DiffView';
 import FileIcon from '../ui/FileIcon';
-
-import SearchField, { searchBar } from '../ui/SearchField';
+import { Pane, PaneBar } from '../ui/Pane';
+import { quiet, Row, RowList } from '../ui/Row';
+import SearchField from '../ui/SearchField';
 import Splitter from '../ui/Splitter';
-import { button, card, column, columns, empty, list, mono, panelHead, row, small } from '../ui/styles';
+import { columns, empty, mono, small } from '../ui/styles';
 import FileTabs, { useFileTabs } from './FileTabs';
 import HistoryPanel from './HistoryPanel';
 import { useCommitDiff } from './useCommitDiff';
@@ -205,8 +207,8 @@ export default function FilesTab({
 	return (
 		<div className="flex min-h-0 min-w-0 flex-1 flex-col">
 			<div className={columns}>
-				<div className={column} style={{ width: leftW }}>
-					<div className={searchBar}>
+				<Pane style={{ width: leftW }}>
+					<PaneBar>
 						<SearchField
 							placeholder="Search..."
 							value={q}
@@ -215,17 +217,13 @@ export default function FilesTab({
 								clear();
 							}}
 						/>
-					</div>
-					<div className={list}>
+					</PaneBar>
+					<RowList>
 						{matches?.map((path) => (
-							<button
-								type="button"
+							<Row
 								key={path}
-								className={cn(row, {
-									'bg-on-neutral/10 text-on-neutral': isPicked(path),
-									'hover:bg-on-neutral/5': !isPicked(path),
-									'text-caution': untracked.has(path) && !isPicked(path),
-								})}
+								selected={isPicked(path)}
+								className={cn({ 'text-caution': untracked.has(path) && !isPicked(path) })}
 								data-path={path}
 								onClick={(e) => mark(path, e) || select(path)}
 								onDoubleClick={() => pin(path)}
@@ -234,10 +232,8 @@ export default function FilesTab({
 							>
 								<FileIcon path={path} />
 								<span className="shrink-0">{path.slice(path.lastIndexOf('/') + 1)}</span>
-								<span className={cn(small, 'min-w-0 truncate text-on-neutral-variant')}>
-									{path.slice(0, path.lastIndexOf('/') + 1)}
-								</span>
-							</button>
+								<span className={cn(small, 'min-w-0 truncate', quiet)}>{path.slice(0, path.lastIndexOf('/') + 1)}</span>
+							</Row>
 						))}
 						{matches?.length === 0 && <div className={empty}>No files match.</div>}
 						{!matches &&
@@ -255,20 +251,20 @@ export default function FilesTab({
 									onContext={onContext}
 								/>
 							))}
-					</div>
-				</div>
+					</RowList>
+				</Pane>
 				<Splitter onResize={(dx) => setLeftW((w) => Math.max(200, Math.min(600, w + dx)))} />
-				<div className={cn(card, 'flex min-h-0 min-w-0 flex-1 flex-col bg-neutral-container')}>
+				<Pane className="flex-1">
 					<FileTabs tabs={tabs} active={sel} onSelect={select} onPin={pin} onClose={close} />
 					{diff.view && (
-						<div className={cn(panelHead, 'border-outline-variant border-b')}>
-							<span className={cn(mono, 'min-w-0 truncate text-on-neutral')}>{sel}</span>
+						<PaneBar>
+							<span className={cn(mono, 'min-w-0 truncate pl-2 text-on-neutral')}>{sel}</span>
 							<span className={cn(mono, 'text-on-neutral-variant')}>@ {diff.view.hash.slice(0, 7)}</span>
 							<div className="flex-1" />
-							<button type="button" className={button.icon} onClick={diff.clear} aria-label="Show file">
+							<Button variant="quiet" icon onClick={diff.clear} aria-label="Show file">
 								<XIcon size={16} aria-hidden="true" />
-							</button>
-						</div>
+							</Button>
+						</PaneBar>
 					)}
 					{diff.view && (
 						<DiffPane
@@ -292,7 +288,7 @@ export default function FilesTab({
 							line={line}
 						/>
 					)}
-				</div>
+				</Pane>
 			</div>
 			{history && (
 				<HistoryPanel
@@ -336,20 +332,15 @@ function Node(p: {
 	const [open, setOpen] = useState(false);
 	const { node, depth } = p;
 	const folder = p.dir + node.label;
-	const pad = { paddingLeft: 8 + depth * 16 };
 	// Ignored folders arrive opened into files, so look for any untracked file inside, and no tracked one.
 	const dim = !node.fullName && isUntracked(node, folder, p.untracked);
 	if (node.fullName) {
 		const path = node.fullName;
 		return (
-			<button
-				type="button"
-				className={cn(row, {
-					'bg-on-neutral/10 text-on-neutral': p.isPicked(path),
-					'hover:bg-on-neutral/5': !p.isPicked(path),
-					'text-caution': p.untracked.has(path) && !p.isPicked(path),
-				})}
-				style={pad}
+			<Row
+				selected={p.isPicked(path)}
+				className={cn({ 'text-caution': p.untracked.has(path) && !p.isPicked(path) })}
+				depth={depth}
 				data-path={path}
 				onClick={(e) => p.mark(path, e) || p.onSelect(path)}
 				onDoubleClick={() => p.onPin(path)}
@@ -358,25 +349,22 @@ function Node(p: {
 			>
 				<FileIcon path={path} />
 				<span className="min-w-0 truncate">{node.label}</span>
-			</button>
+			</Row>
 		);
 	}
 	return (
 		<>
-			<button
-				type="button"
-				className={cn(row, {
-					'bg-on-neutral/10 text-on-neutral': p.isPicked(folder),
-					'hover:bg-on-neutral/5': !p.isPicked(folder),
-					'text-caution': dim && !p.isPicked(folder),
-				})}
-				style={pad}
+			<Row
+				selected={p.isPicked(folder)}
+				className={cn({ 'text-caution': dim && !p.isPicked(folder) })}
+				depth={depth}
 				data-path={folder}
 				onClick={(e) => p.mark(folder, e) || setOpen(!open)}
 				onContextMenu={(e) => p.onContext(folder, e)}
 			>
-				<Caret open={open} /> <span className={cn(small, 'min-w-0 truncate text-body')}>{node.label}</span>
-			</button>
+				<Caret open={open} />
+				<span className={cn(small, 'min-w-0 truncate text-body')}>{node.label}</span>
+			</Row>
 			{open &&
 				node.children.map((c) => (
 					<Node key={c.label + (c.fullName ?? '/')} {...p} node={c} depth={depth + 1} dir={`${folder}/`} />

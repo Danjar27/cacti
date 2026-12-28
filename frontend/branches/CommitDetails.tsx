@@ -3,9 +3,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as api from '../api';
 import type { CommitDetails as Details } from '../bindings/CommitDetails';
 import type { FileChange } from '../bindings/FileChange';
+import Button from '../ui/Button';
 import { cn } from '../ui/cn';
 import FileTree from '../ui/FileTree';
-import { empty, errorText, list, mono, scroll, sectionHeader, sectionIcon } from '../ui/styles';
+import { MenuSeparator } from '../ui/Popover';
+import { RowList } from '../ui/Row';
+import { SectionHeader } from '../ui/Section';
+import { empty, errorText, mono, scroll } from '../ui/styles';
+import Tag from '../ui/Tag';
 import { formatDate } from './LogTable';
 
 /** One commit: its message, author, containing branches and changed files. */
@@ -50,30 +55,35 @@ export default function CommitDetails({
 	const body = rest.join('\n').trim();
 	return (
 		<>
-			<div className={cn(list, 'border-b border-outline-variant')}>
-				<div className={sectionHeader}>
-					{d.files.length} {d.files.length === 1 ? 'file' : 'files'}
-					<span className="flex-1" />
-					<button type="button" className={sectionIcon} title="Close" aria-label="Close" onClick={onClose}>
-						<XIcon aria-hidden="true" />
-					</button>
-				</div>
-				<FileTree
-					files={d.files}
-					selected={opened}
-					onSelect={(f) => {
-						setOpened(f.path);
-						onOpenFile(f);
-					}}
-				/>
+			<div className="flex min-h-0 flex-1 flex-col pt-2">
+				<SectionHeader
+					actions={
+						<Button variant="quiet" size="sm" icon title="Close" aria-label="Close" onClick={onClose}>
+							<XIcon aria-hidden="true" />
+						</Button>
+					}
+				>
+					{`${d.files.length} ${d.files.length === 1 ? 'file' : 'files'}`}
+				</SectionHeader>
+				<RowList>
+					<FileTree
+						files={d.files}
+						selected={opened}
+						onSelect={(f) => {
+							setOpened(f.path);
+							onOpenFile(f);
+						}}
+					/>
+				</RowList>
 			</div>
+			<MenuSeparator />
 			{/* Fits its content (title, three lines of message, author, details); only a longer one scrolls. */}
 			<div
 				ref={details}
 				style={{ height: frozen ?? undefined }}
 				className={cn(scroll, 'max-h-[min(20rem,60%)] flex-none select-text p-4')}
 			>
-				<h2 className="break-words font-head text-title font-semibold text-on-neutral">{subject}</h2>
+				<h2 className="break-words text-title font-semibold text-on-neutral">{subject}</h2>
 				{body && (
 					<Body
 						key={d.hash}
@@ -87,7 +97,9 @@ export default function CommitDetails({
 					<div className="font-medium text-on-neutral">{d.author_name}</div>
 					<div className="break-all text-body text-on-neutral-variant">{d.author_email}</div>
 					<div className="mt-2 flex flex-wrap items-center gap-2 text-body text-on-neutral-variant">
-						<span className={cn(mono, 'rounded-full bg-neutral-container-high px-2')}>{d.hash.slice(0, 8)}</span>
+						<Tag tone="neutral">
+							<span className={mono}>{d.hash.slice(0, 8)}</span>
+						</Tag>
 						{formatDate(d.timestamp)}
 					</div>
 					{d.committer_name !== d.author_name && (
@@ -99,8 +111,6 @@ export default function CommitDetails({
 		</>
 	);
 }
-
-const toggle = 'flex-none font-medium text-primary hover:underline';
 
 /** The commit message, three lines until expanded. */
 function Body({ text, onToggle }: { text: string; onToggle: (all: boolean) => void }) {
@@ -123,16 +133,17 @@ function Body({ text, onToggle }: { text: string; onToggle: (all: boolean) => vo
 				{text}
 			</p>
 			{clipped && (
-				<button
-					type="button"
-					className={cn(toggle, 'text-body text-on-neutral')}
+				<Button
+					variant="quiet"
+					size="sm"
+					className="text-body text-on-neutral"
 					onClick={() => {
 						setAll(!all);
 						onToggle(!all);
 					}}
 				>
 					{all ? 'Show less' : '… show more'}
-				</button>
+				</Button>
 			)}
 		</div>
 	);
@@ -174,21 +185,16 @@ function Branches({ names }: { names: string[] }) {
 	return (
 		<div ref={ref} className={cn('mt-4 flex items-center gap-2 text-body', { 'flex-wrap': all })}>
 			{shown.map((n) => (
-				<span
-					key={n}
-					className={cn('flex items-center gap-1 rounded-full bg-neutral-container-high px-2 text-on-neutral-variant', {
-						'min-w-0 break-all': wraps,
-						'flex-none whitespace-nowrap': !wraps,
-					})}
-				>
-					<GitBranchIcon className="flex-none text-on-neutral-variant" aria-label="Branch" />
-					{n}
+				<span key={n} title={n} className={cn('flex', { 'min-w-0': wraps, 'flex-none': !wraps })}>
+					<Tag tone="branch" icon={<GitBranchIcon aria-label="Branch" />}>
+						{n}
+					</Tag>
 				</span>
 			))}
 			{hidden > 0 && (
-				<button type="button" className={cn(toggle, 'whitespace-nowrap')} onClick={() => setAll(!all)}>
+				<Button variant="quiet" size="sm" className="text-primary whitespace-nowrap" onClick={() => setAll(!all)}>
 					{all ? 'Show less' : `+${hidden} ${hidden === 1 ? 'branch' : 'branches'}`}
-				</button>
+				</Button>
 			)}
 		</div>
 	);

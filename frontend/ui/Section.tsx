@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
 import Caret from './Caret';
 
 /** The heading of a list section, with an optional count and actions. Give it `open` and `onToggle` to make it collapsible. */
@@ -12,7 +12,7 @@ export function SectionHeader({
 	count?: number;
 	actions?: ReactNode;
 	open?: boolean;
-	onToggle?: () => void;
+	onToggle?: MouseEventHandler<HTMLButtonElement>;
 	children: ReactNode;
 }) {
 	return (

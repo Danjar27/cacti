@@ -40,7 +40,7 @@ export const Colors: Story = {
 			{tokens('--color-').map((t) => (
 				<Token key={t.name} name={t.name} value={current(t.name, t.value)}>
 					<span
-						className="h-8 w-24 rounded-md border border-outline"
+						className="h-8 w-24 rounded-card border border-outline"
 						style={{
 							background: t.value.startsWith('var(') || t.value.startsWith('color-mix') ? t.value : `var(${t.name})`,
 						}}
@@ -114,7 +114,7 @@ export const Shadows: Story = {
 			{tokens('--shadow-').map((t) => (
 				<Token key={t.name} name={t.name} value={current(t.name, t.value)}>
 					<span
-						className="m-6 h-16 w-40 rounded-lg bg-neutral-container-high"
+						className="m-6 h-16 w-40 rounded-card bg-neutral-container-high"
 						style={{ boxShadow: `var(${t.name}, ${t.value})` }}
 					/>
 				</Token>

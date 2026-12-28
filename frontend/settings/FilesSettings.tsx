@@ -1,11 +1,15 @@
 import { XIcon } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
-import Checkbox from '../ui/Checkbox';
+import Button from '../ui/Button';
 import { cn } from '../ui/cn';
-import { button, card, field } from '../ui/styles';
+import { Field } from '../ui/Field';
+import { Nav, NavItem } from '../ui/Nav';
+import { Card } from '../ui/Pane';
+import Switch from '../ui/Switch';
+import { mono } from '../ui/styles';
+import Tag from '../ui/Tag';
 import { HIDDEN_CHANGED, loadHidden, type Scope, saveHidden, setUntrackedShown, untrackedShown } from './hidden';
 
-const heading = 'px-1 pb-2 font-head text-heading text-on-neutral';
 const row = 'flex items-center gap-4 px-4 py-4';
 const SCOPES: { id: Scope; label: string }[] = [
 	{ id: 'project', label: 'This project' },
@@ -35,30 +39,26 @@ export default function FilesSettings({ root, name }: { root: string | null; nam
 		setDraft('');
 	};
 	return (
-		<section>
-			<h2 className={heading}>Files</h2>
-			<div className="mb-4 flex items-center gap-4 px-1">
-				<div className="inline-flex rounded-full border border-outline-variant bg-neutral-container p-1">
+		<div className="flex flex-col gap-4">
+			<div className="flex items-center gap-4">
+				<Nav label="Hidden paths scope">
 					{SCOPES.map((s) => (
-						<button
+						<NavItem
 							key={s.id}
-							type="button"
+							current={scope === s.id}
 							disabled={!root && s.id === 'project'}
-							className={cn('rounded-full px-4 py-1 text-body text-on-neutral-variant disabled:opacity-40', {
-								'bg-neutral-container-high text-on-neutral': scope === s.id,
-							})}
 							onClick={() => setScope(s.id)}
 						>
 							{s.label}
-						</button>
+						</NavItem>
 					))}
-				</div>
+				</Nav>
 				<span className="flex-1" />
 				<span className="text-body text-on-neutral-variant">{name}</span>
 			</div>
-			<div className="mb-4 flex gap-2">
-				<input
-					className={cn(field, 'flex-1')}
+			<div className="flex gap-2">
+				<Field
+					className="flex-1"
 					placeholder="Add a path or name, e.g. dist"
 					value={draft}
 					onChange={(e) => setDraft(e.target.value)}
@@ -69,20 +69,19 @@ export default function FilesSettings({ root, name }: { root: string | null; nam
 						}
 					}}
 				/>
-				<button type="button" className={button.base} onClick={add} disabled={!draft.trim()}>
+				<Button onClick={add} disabled={!draft.trim()}>
 					Hide
-				</button>
+				</Button>
 			</div>
-			<div className={cn(card, 'divide-y divide-outline-variant')}>
+			<Card>
 				{items.map(({ path, scope: s }) => (
 					<div key={`${s.id}:${path}`} className={cn(row, 'py-2')}>
-						<span className="min-w-0 flex-1 truncate font-mono text-code">{path}</span>
-						<span className="rounded-full bg-neutral-container-high px-2 text-caption text-on-neutral-variant">
-							{s.id === 'global' ? 'everywhere' : 'project'}
-						</span>
-						<button
-							type="button"
-							className="text-on-neutral-variant hover:text-on-neutral"
+						<span className={cn('min-w-0 flex-1 truncate', mono)}>{path}</span>
+						<Tag tone="neutral">{s.id === 'global' ? 'everywhere' : 'project'}</Tag>
+						<Button
+							variant="quiet"
+							size="sm"
+							icon
 							aria-label={`Unhide ${path}`}
 							onClick={() =>
 								saveHidden(
@@ -93,7 +92,7 @@ export default function FilesSettings({ root, name }: { root: string | null; nam
 							}
 						>
 							<XIcon size={14} aria-hidden="true" />
-						</button>
+						</Button>
 					</div>
 				))}
 				{items.length === 0 && (
@@ -101,11 +100,12 @@ export default function FilesSettings({ root, name }: { root: string | null; nam
 						Nothing hidden. Right-click a file in the tree to hide it.
 					</div>
 				)}
-			</div>
-			<div className={cn(card, 'mt-4')}>
-				<label className={cn(row, 'cursor-pointer')}>
+			</Card>
+			<Card>
+				<label htmlFor="setting-untracked" className={cn(row, 'cursor-pointer')}>
 					<span className="flex-1">Show untracked and ignored files</span>
-					<Checkbox
+					<Switch
+						id="setting-untracked"
 						checked={shown}
 						onChange={(e) => {
 							setShown(e.target.checked);
@@ -113,7 +113,7 @@ export default function FilesSettings({ root, name }: { root: string | null; nam
 						}}
 					/>
 				</label>
-			</div>
-		</section>
+			</Card>
+		</div>
 	);
 }
