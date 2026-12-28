@@ -128,6 +128,63 @@ fn parse_blame(raw: &str) -> Vec<BlameLine> {
         .collect()
 }
 
+/// Folders that tools generate: listed, but never opened.
+// ponytail: a fixed list of names, make it a setting if projects need their own.
+const GENERATED: &[&str] = &[
+    "node_modules",
+    "dist",
+    "build",
+    "out",
+    "target",
+    "coverage",
+    "vendor",
+    "gen",
+    "__pycache__",
+    "venv",
+    ".venv",
+    ".next",
+    ".nuxt",
+    ".svelte-kit",
+    ".turbo",
+    ".cache",
+    ".gradle",
+    "Pods",
+    "DerivedData",
+];
+
+/// An ignored folder, which git reports collapsed (`docs/`), becomes the files inside it.
+/// Generated folders and nested repositories stay closed.
+fn expand_ignored(repo: &Path, path: String) -> Vec<String> {
+    let Some(dir) = path.strip_suffix('/') else {
+        return vec![path];
+    };
+    let name = dir.rsplit('/').next().unwrap_or(dir);
+    let full = repo.join(dir);
+    if GENERATED.contains(&name) || full.join(".git").exists() {
+        return vec![path];
+    }
+    let children: Vec<String> = std::fs::read_dir(full)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .flat_map(|e| {
+            let child = format!("{path}{}", e.file_name().to_string_lossy());
+            // A symlink counts as a file, so the walk cannot loop.
+            if e.file_type().is_ok_and(|t| t.is_dir()) {
+                expand_ignored(repo, format!("{child}/"))
+            } else {
+                vec![child]
+            }
+        })
+        .collect();
+    // An empty folder keeps its own entry, so it still shows.
+    if children.is_empty() {
+        vec![path]
+    } else {
+        children
+    }
+}
+
 /// Every file in the working tree: tracked, untracked, then ignored (`.env`, `node_modules`), so
 /// search lists the project's own files before the ignored ones.
 pub fn tree_files(repo: &Path, console: &ConsoleLog) -> Result<Vec<TreeFile>, GitError> {
@@ -159,6 +216,13 @@ pub fn tree_files(repo: &Path, console: &ConsoleLog) -> Result<Vec<TreeFile>, Gi
     files.sort_by(|a, b| a.path.cmp(&b.path));
     files.dedup_by(|a, b| a.path == b.path);
     let mut ignored = list(&["--others", "--ignored", "--exclude-standard", "--directory"])?;
+    ignored.sort();
+    // Git can report a folder and one inside it (`gen/`, `gen/schemas/`): the outer one decides.
+    ignored.dedup_by(|next, kept| kept.ends_with('/') && next.starts_with(kept.as_str()));
+    ignored = ignored
+        .into_iter()
+        .flat_map(|path| expand_ignored(repo, path))
+        .collect();
     ignored.sort();
     files.extend(entries(ignored, true));
     Ok(files)
@@ -424,6 +488,28 @@ mod tests {
         assert_eq!((a.text.as_str(), a.binary), ("uncommitted", false));
         let b = file_at_head(repo.path(), "dir/b.txt", &c).unwrap();
         assert_eq!(b.text, "two");
+    }
+
+    #[test]
+    fn opens_ignored_folders_unless_generated() {
+        let repo = TempRepo::new();
+        repo.write(".gitignore", b"docs/\nnode_modules/\n/gen/schemas\n");
+        repo.write("gen/schemas/s.json", b"s");
+        repo.write("docs/a/note.md", b"n");
+        repo.write("docs/node_modules/x.js", b"x");
+        repo.write("node_modules/y.js", b"y");
+        let files = tree_files(repo.path(), &ConsoleLog::default()).unwrap();
+        let seen: Vec<_> = files.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(
+            seen,
+            [
+                ".gitignore",
+                "docs/a/note.md",
+                "docs/node_modules/",
+                "gen/",
+                "node_modules/"
+            ]
+        );
     }
 
     #[test]
