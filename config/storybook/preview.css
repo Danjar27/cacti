@@ -2,3 +2,8 @@
 
 /* Tailwind scans from Storybook's root, which does not reach the components. */
 @source "../../frontend";
+
+/* The app fills its window and never scrolls the page; a Docs page has to. */
+body:has(#storybook-docs:not([hidden])) {
+	overflow: auto;
+}
