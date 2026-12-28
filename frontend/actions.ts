@@ -12,7 +12,9 @@ export const cleanError = (e: unknown) =>
 		.filter((l) => l.trim() && !l.startsWith('hint:'))
 		.join('\n');
 
-/** The toast for a failed action: a conflict hint only if this action left an operation in progress. */
+/** The toast for a failed action: a conflict hint only if this action left an operation in progress.
+ * @internal exported for tests
+ */
 export function failureMessage(e: unknown, opBefore: string | null, opAfter: string | null): string {
 	return !opBefore && opAfter
 		? 'Stopped on conflicts. Resolve them, stage the files in Changes, then press Continue.'

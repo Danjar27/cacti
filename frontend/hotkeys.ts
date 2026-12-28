@@ -32,7 +32,7 @@ const MODIFIER_CODES = /^(Meta|Control|Alt|Shift)(Left|Right)$/;
 
 const defaults = (): Bindings => Object.fromEntries(HOTKEYS.map((h) => [h.id, h.fallback])) as Bindings;
 
-export const loadBindings = (): Bindings => {
+const loadBindings = (): Bindings => {
 	try {
 		const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
 		return { ...defaults(), ...saved };

@@ -2,7 +2,10 @@
 const DEFAULT_PINS = ['LocalBranchmain', 'LocalBranchmaster'];
 const storageKey = (root: string) => `cacti:pins:${root}`;
 
-/** The default applies only until the user first pins or unpins, so an unpinned main stays unpinned. */
+/**
+ * The default applies only until the user first pins or unpins, so an unpinned main stays unpinned.
+ * @internal exported for tests
+ */
 export const parsePins = (stored: string | null): string[] => (stored === null ? DEFAULT_PINS : JSON.parse(stored));
 
 export const togglePin = (pins: string[], key: string): string[] =>

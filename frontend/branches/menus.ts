@@ -11,7 +11,7 @@ import { rewordCommit } from './reword';
 const askName = (title: string, value = '', label = 'Name') =>
 	ask({ title, input: { label, value }, ok: 'Create' }).then((r) => r?.value ?? null);
 
-export async function newBranch(start: string, startLabel: string) {
+async function newBranch(start: string, startLabel: string) {
 	const r = await ask({
 		title: `New branch from ${startLabel}`,
 		input: { label: 'Branch name', placeholder: 'feature/…' },
