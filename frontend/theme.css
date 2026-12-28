@@ -36,7 +36,7 @@
 	--color-lane-6: #5fc7bc;
 	--color-lane-7: #f09a6e;
 	--color-lane-8: #c3d16f;
-	--color-scrim: #000000a0;
+	--color-scrim: color-mix(in srgb, var(--color-neutral) 60%, transparent);
 
 	--font-sans: "Figtree Variable", -apple-system, system-ui, sans-serif;
 	--font-mono: "Geist Mono Variable", ui-monospace, Menlo, monospace;
@@ -71,7 +71,8 @@
 	--radius-popover: 20px;
 	--radius-card: 16px;
 
-	--shadow-popover: 0 12px 32px #000000a6;
+	/* Tailwind copies this value into the class, so only the variables inside it can follow the mode. */
+	--shadow-popover: 0 1px 3px var(--shade-near), 0 8px 20px -6px var(--shade-far);
 }
 
 /* State colors derive from the roles. Inline, so they resolve where used and follow a theme or mode set on any ancestor. */
@@ -90,11 +91,15 @@
 @layer base {
 	[data-mode="dark"] {
 		color-scheme: dark;
+		/* Shadow tints, from the theme, so a floating surface settles into the window. */
+		--shade-near: color-mix(in srgb, var(--color-neutral) 40%, transparent);
+		--shade-far: color-mix(in srgb, var(--color-neutral) 60%, transparent);
 	}
 	[data-mode="light"] {
 		color-scheme: light;
-		--color-scrim: #1a1d2460;
-		--shadow-popover: 0 12px 32px #1a1d2433;
+		--color-scrim: color-mix(in srgb, var(--color-on-neutral) 20%, transparent);
+		--shade-near: color-mix(in srgb, var(--color-on-neutral) 8%, transparent);
+		--shade-far: color-mix(in srgb, var(--color-on-neutral) 16%, transparent);
 	}
 	html,
 	body,

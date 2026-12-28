@@ -26,9 +26,9 @@ export function Nav({
 			className={cn(
 				'flex flex-none',
 				{
-					'flex-col gap-1 [--item-height:var(--row-height)]': vertical,
-					'gap-[2px] [--item-height:1.5rem]': !vertical,
-					'rounded-control p-1': !vertical && !bare,
+					'flex-col gap-1 [--item-height:var(--row-height)] [--item-pad:16px]': vertical,
+					'gap-[2px] [--item-height:28px] [--item-pad:12px]': !vertical,
+					'rounded-control p-[2px]': !vertical && !bare,
 					'bg-neutral-container-low': !vertical && !bare && !onWindow,
 					'bg-neutral-container': !vertical && !bare && !!onWindow,
 				},
@@ -43,6 +43,8 @@ export function Nav({
 type ItemProps = ComponentProps<'button'> & {
 	current?: boolean;
 	icon?: ReactNode;
+	/** A round 20px picture in place of `icon`, set evenly into the capsule's end. */
+	avatar?: ReactNode;
 	count?: number;
 	size?: 'md' | 'sm';
 	/** Adds a small close button beside the label. Set `closeLabel` with it. */
@@ -54,6 +56,7 @@ type ItemProps = ComponentProps<'button'> & {
 export function NavItem({
 	current,
 	icon,
+	avatar,
 	count,
 	size = 'md',
 	onClose,
@@ -80,15 +83,17 @@ export function NavItem({
 				type={type}
 				aria-current={current ? 'true' : undefined}
 				className={cn(
-					'flex h-full min-w-0 flex-1 items-center gap-2 whitespace-nowrap rounded-[inherit] pl-4 outline-none',
+					'flex h-full min-w-0 flex-1 items-center gap-2 whitespace-nowrap rounded-[inherit] outline-none',
 					{
-						'pr-4': !onClose,
-						'pr-2': !!onClose,
+						'pl-(--item-pad)': !avatar,
+						'pl-1': !!avatar,
+						'pr-(--item-pad)': !onClose,
+						'pr-[6px]': !!onClose,
 					},
 				)}
 				{...props}
 			>
-				{icon}
+				{avatar ?? icon}
 				<span className="min-w-0 truncate">{children}</span>
 				{count !== undefined && <span className="text-caption font-medium">{count}</span>}
 			</button>
@@ -97,7 +102,7 @@ export function NavItem({
 					type="button"
 					aria-label={closeLabel}
 					onClick={onClose}
-					className="mr-2 flex size-4 flex-none items-center justify-center rounded-full outline-none hover:bg-hover active:bg-press"
+					className="mr-[6px] flex size-4 flex-none items-center justify-center rounded-full outline-none hover:bg-hover active:bg-press"
 				>
 					<XIcon size={10} weight="bold" aria-hidden="true" />
 				</button>

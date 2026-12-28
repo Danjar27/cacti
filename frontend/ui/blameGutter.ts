@@ -27,13 +27,8 @@ const strength = (time: number) => {
 	return [90, 60, 35][cut] ?? 15;
 };
 
-const initials = (name: string) =>
-	name
-		.split(/\s+/)
-		.filter(Boolean)
-		.slice(0, 2)
-		.map((w) => w[0].toUpperCase())
-		.join('');
+// One letter: two do not fit the circle at a readable size, and the card names the author.
+const initial = (name: string) => name.trim().charAt(0).toUpperCase();
 
 const lane = (name: string) => [...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 0) % LANES;
 
@@ -50,7 +45,7 @@ function label(run: Run) {
 	const av = el.appendChild(document.createElement('span'));
 	av.className = 'cm-blame-av';
 	if (run.avatar) {
-		av.textContent = b.committed ? initials(b.author) : '+';
+		av.textContent = b.committed ? initial(b.author) : '+';
 		av.style.background = b.committed ? `var(--color-lane-${lane(b.author) + 1})` : 'var(--color-caution)';
 	}
 	const age = el.appendChild(document.createElement('span'));
@@ -257,7 +252,7 @@ export function blameGutter(blame: BlameLine[], onOpen: (hash: string) => void):
 				width: '16px',
 				height: '16px',
 				borderRadius: 'var(--radius-tag)',
-				font: '600 var(--text-caption)/16px var(--font-sans)',
+				font: '700 10px/16px var(--font-sans)',
 				textAlign: 'center',
 				color: 'var(--color-neutral-container)',
 				flex: 'none',

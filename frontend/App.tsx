@@ -89,7 +89,7 @@ export default function App() {
 							key={t.id}
 							current={t.id === active}
 							className="max-w-52"
-							icon={
+							avatar={
 								t.root ? (
 									<Avatar path={t.root} className="size-5 flex-none text-caption" />
 								) : (

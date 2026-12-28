@@ -3,7 +3,9 @@ import { useId, useState } from 'react';
 import { cleanError } from '../actions';
 import * as api from '../api';
 import Button from '../ui/Button';
+import { cn } from '../ui/cn';
 import { MenuItem, Popover } from '../ui/Popover';
+import SplitButton from '../ui/SplitButton';
 import { toast } from '../ui/Toast';
 
 const APPS = [
@@ -30,31 +32,41 @@ export default function OpenIn() {
 	const open = (app: string) => api.openIn(app).catch((e) => toast(cleanError(e), 'error'));
 
 	return (
-		<div className="flex gap-1">
-			<Button
-				variant="quiet"
-				title={`Open in ${current.label}`}
-				aria-label={`Open in ${current.label}`}
-				onClick={() => open(current.id)}
-			>
-				<AppIcon id={current.id} />
-			</Button>
-			<Button
-				variant="quiet"
-				icon
-				aria-label="Choose app"
-				popoverTarget={ID}
-				onClick={(e) => {
-					const m = document.getElementById(ID);
-					const r = e.currentTarget.getBoundingClientRect();
-					if (m) {
-						m.style.top = `${r.bottom + 4}px`;
-						m.style.right = `${window.innerWidth - r.right}px`;
-					}
-				}}
-			>
-				<CaretDownIcon size={12} aria-hidden="true" />
-			</Button>
+		<>
+			<SplitButton
+				action={
+					<Button
+						variant="quiet"
+						className="px-[12px]"
+						title={`Open in ${current.label}`}
+						aria-label={`Open in ${current.label}`}
+						onClick={() => open(current.id)}
+					>
+						<AppIcon id={current.id} />
+						Open
+					</Button>
+				}
+				menu={
+					<Button
+						variant="quiet"
+						icon
+						className="w-[28px]"
+						title="Choose app"
+						aria-label="Choose app"
+						popoverTarget={ID}
+						onClick={(e) => {
+							const m = document.getElementById(ID);
+							const r = (e.currentTarget.parentElement ?? e.currentTarget).getBoundingClientRect();
+							if (m) {
+								m.style.top = `${r.bottom + 4}px`;
+								m.style.right = `${window.innerWidth - r.right}px`;
+							}
+						}}
+					>
+						<CaretDownIcon size={12} aria-hidden="true" />
+					</Button>
+				}
+			/>
 			<Popover id={ID} className="w-44">
 				{APPS.map((a) => (
 					<MenuItem
@@ -69,8 +81,15 @@ export default function OpenIn() {
 					</MenuItem>
 				))}
 			</Popover>
-		</div>
+		</>
 	);
 }
 
-const AppIcon = ({ id }: { id: string }) => <img src={`/apps/${id}.svg`} alt="" className="size-4 flex-none" />;
+// Cursor's mark is a single light tone, made for dark backgrounds.
+const AppIcon = ({ id }: { id: string }) => (
+	<img
+		src={`/apps/${id}.svg`}
+		alt=""
+		className={cn('size-4 flex-none', { 'in-data-[mode=light]:invert': id === 'cursor' })}
+	/>
+);
