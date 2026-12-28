@@ -1,6 +1,7 @@
 import { ArrowLeftIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import type { FileChange } from '../bindings/FileChange';
+import type { LineChange } from '../bindings/LineChange';
 import { buildTree, compactTree, type TreeNode } from '../branches/buildTree';
 import Caret from './Caret';
 import { cn } from './cn';
@@ -14,10 +15,25 @@ type Props = {
 	onSelect: (f: FileChange) => void;
 	onContext?: (f: FileChange, e: React.MouseEvent) => void;
 	prefix?: (f: FileChange) => React.ReactNode;
+	/** Lines gained and lost, by path, shown at the end of each file's row. */
+	lines?: Map<string, LineChange>;
 };
 
+/** The lines a changed file gained and lost, at the end of its row. */
+export function LineCounts({ change }: { change?: LineChange }) {
+	if (!change) {
+		return null;
+	}
+	return (
+		<span className={cn(small, 'ml-auto flex flex-none gap-1')}>
+			{change.added > 0 && <span className="text-added">+{change.added}</span>}
+			{change.removed > 0 && <span className="text-error">−{change.removed}</span>}
+		</span>
+	);
+}
+
 /** Changed files grouped into folders, with status colors. */
-export default function FileTree({ files, selected, onSelect, onContext, prefix }: Props) {
+export default function FileTree({ files, selected, onSelect, onContext, prefix, lines }: Props) {
 	const byPath = new Map(files.map((f) => [f.path, f]));
 	const tree = compactTree(buildTree(files.map((f) => f.path)));
 	return (
@@ -27,7 +43,7 @@ export default function FileTree({ files, selected, onSelect, onContext, prefix 
 					key={n.label + (n.fullName ?? '/')}
 					node={n}
 					depth={0}
-					{...{ byPath, selected, onSelect, onContext, prefix }}
+					{...{ byPath, selected, onSelect, onContext, prefix, lines }}
 				/>
 			))}
 		</>
@@ -42,6 +58,7 @@ function Node(p: {
 	onSelect: Props['onSelect'];
 	onContext?: Props['onContext'];
 	prefix?: Props['prefix'];
+	lines?: Props['lines'];
 }) {
 	const [open, setOpen] = useState(true);
 	const { node, depth } = p;
@@ -66,6 +83,7 @@ function Node(p: {
 						<ArrowLeftIcon aria-hidden="true" /> {f.old_path.split('/').pop()}
 					</span>
 				)}
+				<LineCounts change={p.lines?.get(f.path)} />
 			</Row>
 		);
 	}

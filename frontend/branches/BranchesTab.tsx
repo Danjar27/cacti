@@ -13,6 +13,7 @@ import SearchField from '../ui/SearchField';
 import Select from '../ui/Select';
 import Splitter from '../ui/Splitter';
 import { columns } from '../ui/styles';
+import Track from '../ui/Track';
 import BranchTree from './BranchTree';
 import { bulkMenu } from './bulk';
 import ColumnsMenu from './ColumnsMenu';
@@ -215,32 +216,39 @@ export default function BranchesTab({
 			</Pane>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(160, Math.min(600, w + dx)))} />
 			<Pane className="@container min-w-90 flex-1">
-				<PaneBar>
-					<SearchField placeholder="Text, hash or author" value={filter} onChange={(e) => setFilter(e.target.value)} />
-					<Select
-						className={cn('max-w-40', { 'text-primary': logBranch && !logTag })}
-						label="Branch shown in the log"
-						placeholder="Branch"
-						value={logTag ? '' : (logBranch ?? '')}
-						onChange={(v) => setLogBranch(v || null)}
-						options={refOptions('Any branch', (r) => r.kind !== 'Tag')}
+				<PaneBar className="flex-wrap">
+					<SearchField
+						className="min-w-48"
+						placeholder="Text or hash"
+						value={filter}
+						onChange={(e) => setFilter(e.target.value)}
 					/>
-					<Select
-						className={cn('max-w-40', { 'text-primary': logTag })}
-						label="Tag shown in the log"
-						placeholder="Tag"
-						value={logTag ? (logBranch ?? '') : ''}
-						onChange={(v) => setLogBranch(v || null)}
-						options={refOptions('Any tag', (r) => r.kind === 'Tag')}
-					/>
-					<Select
-						className={cn('max-w-40', { 'text-primary': author })}
-						label="Author shown in the log"
-						placeholder="Author"
-						value={author}
-						onChange={setAuthor}
-						options={[{ value: '', label: 'Any author' }, ...authors.map((a) => ({ value: a, label: a }))]}
-					/>
+					<Track>
+						<Select
+							className={cn('max-w-40', { 'text-primary': logBranch && !logTag })}
+							label="Branch shown in the log"
+							placeholder="Branch"
+							value={logTag ? '' : (logBranch ?? '')}
+							onChange={(v) => setLogBranch(v || null)}
+							options={refOptions('Any branch', (r) => r.kind !== 'Tag')}
+						/>
+						<Select
+							className={cn('max-w-40', { 'text-primary': logTag })}
+							label="Tag shown in the log"
+							placeholder="Tag"
+							value={logTag ? (logBranch ?? '') : ''}
+							onChange={(v) => setLogBranch(v || null)}
+							options={refOptions('Any tag', (r) => r.kind === 'Tag')}
+						/>
+						<Select
+							className={cn('max-w-40', { 'text-primary': author })}
+							label="Author shown in the log"
+							placeholder="Author"
+							value={author}
+							onChange={setAuthor}
+							options={[{ value: '', label: 'Any author' }, ...authors.map((a) => ({ value: a, label: a }))]}
+						/>
+					</Track>
 					<ColumnsMenu shown={shown} onToggle={toggleColumn} />
 				</PaneBar>
 				<LogTable

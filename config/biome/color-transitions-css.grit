@@ -1,0 +1,7 @@
+language css
+
+`$property: $value` as $found where {
+	$property <: r"transition(?:-property)?",
+	$value <: r"(?s).*(?:color|background|shadow|\ball\b).*",
+	register_diagnostic(span=$found, message="Colors never animate. Transition only transform or opacity.")
+}

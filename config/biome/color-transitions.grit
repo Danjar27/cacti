@@ -1,0 +1,10 @@
+language js
+
+or {
+	JsStringLiteralExpression() as $found,
+	JsTemplateExpression() as $found,
+	JsxString() as $found
+} where {
+	$found <: r"(?s)(?:.*[\s:\"'`])?transition(?:-colors|-all|-shadow|-\[[^\]]*(?:color|background|shadow|all)[^\]]*\])?(?:[\s\"'`].*)?",
+	register_diagnostic(span=$found, message="Colors never animate. Transition only movement or opacity: transition-transform, transition-opacity.")
+}

@@ -51,7 +51,7 @@ export default function StatusBar({ root, branch, detached, changes, panel, onTo
 			</span>
 			<div className="flex-1" />
 			<UpdateButton />
-			<Nav label="Panels" onWindow>
+			<Nav label="Panels" bare>
 				{PANELS.map(({ id, label, Icon }) => (
 					<div key={id} className="relative flex">
 						<NavItem current={panel === id} icon={<Icon size={14} aria-hidden="true" />} onClick={() => onToggle(id)}>

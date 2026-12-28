@@ -36,6 +36,7 @@ pub struct CommitDetails {
     pub timestamp: i64,
     pub files: Vec<FileChange>,
     pub contained_in: Vec<String>,
+    pub lines: Vec<LineChange>,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
@@ -329,6 +330,44 @@ pub fn parse_name_status_z(raw: &str) -> Vec<FileChange> {
     out
 }
 
+/// Lines a file has gained and lost.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export, export_to = "../../frontend/bindings/")]
+pub struct LineChange {
+    pub path: String,
+    pub added: u32,
+    pub removed: u32,
+}
+
+/// Parses `--numstat -z`. A rename leaves the path empty and follows with the old and new names.
+pub fn parse_numstat(raw: &str) -> Vec<LineChange> {
+    let mut tokens = raw.split('\0');
+    let mut changes = Vec::new();
+    while let Some(token) = tokens.next() {
+        let mut fields = token.splitn(3, '\t');
+        let (Some(added), Some(removed), Some(path)) =
+            (fields.next(), fields.next(), fields.next())
+        else {
+            continue;
+        };
+        let path = if path.is_empty() {
+            tokens.next();
+            tokens.next().unwrap_or("")
+        } else {
+            path
+        };
+        // Binary files report `-` for both counts.
+        if let (Ok(added), Ok(removed)) = (added.parse(), removed.parse()) {
+            changes.push(LineChange {
+                path: path.into(),
+                added,
+                removed,
+            });
+        }
+    }
+    changes
+}
+
 pub fn commit_details(
     repo: &Path,
     hash: &str,
@@ -361,6 +400,21 @@ pub fn commit_details(
         ],
         console,
     )?;
+    let numstat = run_git(
+        repo,
+        &[
+            "diff-tree",
+            "-r",
+            "-z",
+            "-M",
+            "--root",
+            "--no-commit-id",
+            "--numstat",
+            "--diff-merges=first-parent",
+            hash,
+        ],
+        console,
+    )?;
     let contained = run_git(
         repo,
         &[
@@ -374,6 +428,7 @@ pub fn commit_details(
     )?;
     Ok(CommitDetails {
         hash: hash.into(),
+        lines: parse_numstat(&numstat.stdout),
         message: get(4).trim_end().to_string(),
         author_name: get(0),
         author_email: get(1),
@@ -442,6 +497,16 @@ pub fn file_diff(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn numstat_reads_renames_and_skips_binaries() {
+        let raw = "2\t1\ta.txt\0-\t-\tbin\x000\t3\t\0old.txt\0new.txt\0";
+        let found: Vec<_> = super::parse_numstat(raw)
+            .into_iter()
+            .map(|f| (f.path, f.added, f.removed))
+            .collect();
+        assert_eq!(found, [("a.txt".into(), 2, 1), ("new.txt".into(), 0, 3)]);
+    }
+
     use super::*;
     use crate::git::ConsoleLog;
     use crate::git::test_support::TempRepo;

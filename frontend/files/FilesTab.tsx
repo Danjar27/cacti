@@ -3,6 +3,7 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } fro
 import * as api from '../api';
 import type { BlameLine } from '../bindings/BlameLine';
 import type { FileText } from '../bindings/FileText';
+import type { LineChange } from '../bindings/LineChange';
 import type { TreeFile } from '../bindings/TreeFile';
 import { buildTree, compactTree, type TreeNode } from '../branches/buildTree';
 import { Checkout } from '../selection/Selection';
@@ -13,6 +14,7 @@ import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
 import { DiffPane, Reader } from '../ui/DiffView';
 import FileIcon from '../ui/FileIcon';
+import { LineCounts } from '../ui/FileTree';
 import { Pane, PaneBar } from '../ui/Pane';
 import { quiet, Row, RowList } from '../ui/Row';
 import SearchField from '../ui/SearchField';
@@ -22,6 +24,7 @@ import FileTabs, { useFileTabs } from './FileTabs';
 import HistoryPanel from './HistoryPanel';
 import { useCommitDiff } from './useCommitDiff';
 import { useHidden } from './useHidden';
+import { useLineChanges } from './useLineChanges';
 import { useMarks } from './useMarks';
 
 const MAX_MATCHES = 500;
@@ -144,6 +147,7 @@ export default function FilesTab({
 	}, []);
 
 	const revision = repo?.head.short_hash;
+	const lines = useLineChanges(revision, stamp);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: HEAD determines which snapshot the backend reads.
 	useLayoutEffect(() => {
 		let live = true;
@@ -233,6 +237,7 @@ export default function FilesTab({
 								<FileIcon path={path} />
 								<span className="shrink-0">{path.slice(path.lastIndexOf('/') + 1)}</span>
 								<span className={cn(small, 'min-w-0 truncate', quiet)}>{path.slice(0, path.lastIndexOf('/') + 1)}</span>
+								<LineCounts change={lines.get(path)} />
 							</Row>
 						))}
 						{matches?.length === 0 && <div className={empty}>No files match.</div>}
@@ -246,6 +251,7 @@ export default function FilesTab({
 									isPicked={isPicked}
 									mark={mark}
 									untracked={untracked}
+									lines={lines}
 									onSelect={select}
 									onPin={pin}
 									onContext={onContext}
@@ -325,6 +331,7 @@ function Node(p: {
 	isPicked: (path: string) => boolean;
 	mark: (path: string, e: React.MouseEvent) => boolean;
 	untracked: Set<string>;
+	lines: Map<string, LineChange>;
 	onSelect: (path: string) => void;
 	onPin: (path: string) => void;
 	onContext: (path: string, e: React.MouseEvent) => void;
@@ -349,6 +356,7 @@ function Node(p: {
 			>
 				<FileIcon path={path} />
 				<span className="min-w-0 truncate">{node.label}</span>
+				<LineCounts change={p.lines.get(path)} />
 			</Row>
 		);
 	}

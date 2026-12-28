@@ -68,6 +68,7 @@ export default function CommitDetails({
 				<RowList>
 					<FileTree
 						files={d.files}
+						lines={new Map(d.lines.map((l) => [l.path, l]))}
 						selected={opened}
 						onSelect={(f) => {
 							setOpened(f.path);

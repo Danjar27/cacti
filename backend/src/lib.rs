@@ -1,7 +1,6 @@
 pub mod cli;
 pub mod commands;
 pub mod git;
-pub mod icon;
 pub mod state;
 pub mod term;
 

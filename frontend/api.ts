@@ -10,6 +10,7 @@ import type { FileDiff } from './bindings/FileDiff';
 import type { FileText } from './bindings/FileText';
 import type { HeadInfo } from './bindings/HeadInfo';
 import type { Hunk } from './bindings/Hunk';
+import type { LineChange } from './bindings/LineChange';
 import type { LogRow } from './bindings/LogRow';
 import type { RebaseStep } from './bindings/RebaseStep';
 import type { RepoInfo } from './bindings/RepoInfo';
@@ -44,8 +45,6 @@ export const closeTab = (tab: string) => invoke<null>('close_tab', { tab });
 export const openRepo = (path: string) => invoke<RepoInfo>('open_repo', { path });
 export const recentRepos = () => invoke<string[]>('recent_repos');
 export const forgetRecent = (path: string) => invoke<string[]>('forget_recent', { path });
-/** The project's own icon as a data URL, or null if it has none. */
-export const projectIcon = (path: string) => invoke<string | null>('project_icon', { path });
 export const initRepo = (path: string) => invoke<null>('init_repo', { path });
 /** Resolves to the folder the repository was cloned into. */
 export const cloneRepo = (url: string, parent: string) => invoke<string>('clone_repo', { url, parent });
@@ -62,6 +61,7 @@ export const getWorktrees = () => invoke<Worktree[]>('get_worktrees');
 export const getHead = () => invoke<HeadInfo>('get_head');
 export const getCommitDetails = (hash: string) => invoke<CommitDetails>('get_commit_details', { hash });
 export const getFileDiff = (hash: string, change: FileChange) => invoke<FileDiff>('get_file_diff', { hash, change });
+export const getLineChanges = () => invoke<LineChange[]>('get_line_changes');
 export const getTreeFiles = () => invoke<TreeFile[]>('get_tree_files');
 export const searchText = (query: string) => invoke<TextHit[]>('search_text', { query });
 export const searchCommits = (query: string) => invoke<Commit[]>('search_commits', { query });

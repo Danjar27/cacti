@@ -15,7 +15,7 @@ export default function ColumnsMenu({ shown, onToggle }: Props) {
 	return (
 		<>
 			<Button
-				variant="secondary"
+				variant="quiet"
 				icon
 				title="Columns"
 				aria-label="Columns"
