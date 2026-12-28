@@ -1,5 +1,6 @@
 import type { Preview } from '@storybook/react-vite';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
+import { themes } from 'storybook/theming';
 import { Checkout } from '../../frontend/selection/Selection';
 import './preview.css';
 import { THEMES } from '../../frontend/themes';
@@ -8,7 +9,13 @@ import { ToastHost } from '../../frontend/ui/Toast';
 import { handle, repo } from './backend';
 
 export default {
-	parameters: { layout: 'fullscreen' },
+	tags: ['autodocs'],
+	parameters: {
+		layout: 'fullscreen',
+		options: { storySort: { order: ['Documentation'] } },
+		// Each story gets its own frame on a docs page, so overlays and fixed menus stay inside their preview.
+		docs: { theme: themes.dark, story: { inline: false, height: '420px' } },
+	},
 	globalTypes: {
 		theme: {
 			toolbar: {

@@ -4,6 +4,7 @@ import GraphCell from './GraphCell';
 
 const meta = {
 	title: 'Branches/GraphCell',
+	parameters: { docs: { story: { height: '160px' } } },
 	component: GraphCell,
 	args: { row: rows[0].graph, width: 40, head: true },
 } satisfies Meta<typeof GraphCell>;

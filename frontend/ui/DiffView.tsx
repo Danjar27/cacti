@@ -42,6 +42,7 @@ const editorTheme = EditorView.theme(
 const ext = [EditorView.editable.of(false), EditorState.readOnly.of(true), editorTheme];
 
 type Comparison = { comparison: string; oldPath?: string | null };
+/** A file's diff, read-only and highlighted. `Reader` also shows a single file, with blame. */
 export default function DiffView({ diff, ...props }: { diff: FileDiff } & Comparison) {
 	if (diff.binary) {
 		return <div className={empty}>Binary file</div>;

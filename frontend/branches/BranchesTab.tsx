@@ -40,6 +40,7 @@ type Props = {
 	onRevealed: () => void;
 };
 
+/** The Branches view: the branch tree, the commit log with its filters, and the details of the selected commit. */
 export default function BranchesTab({
 	version,
 	onOpenRepo,

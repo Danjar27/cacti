@@ -1,9 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import Checkbox from './Checkbox';
 
-const meta = { title: 'UI/Checkbox', component: Checkbox, args: { 'aria-label': 'Option' } } satisfies Meta<
-	typeof Checkbox
->;
+const meta = {
+	title: 'UI/Checkbox',
+	parameters: { docs: { story: { height: '160px' } } },
+	component: Checkbox,
+	args: { 'aria-label': 'Option' },
+} satisfies Meta<typeof Checkbox>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 

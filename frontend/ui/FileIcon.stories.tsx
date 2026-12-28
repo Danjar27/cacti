@@ -3,6 +3,7 @@ import FileIcon from './FileIcon';
 
 const meta = {
 	title: 'UI/FileIcon',
+	parameters: { docs: { story: { height: '160px' } } },
 	component: FileIcon,
 	args: { path: 'main.ts' },
 	render: () => (

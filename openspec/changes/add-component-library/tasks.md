@@ -1,7 +1,7 @@
 ## 1. Setup
 
 - [x] 1.1 Finish the draft config (`config/storybook/`, scripts, `tsconfig.json`, `config/knip.ts`, `.gitignore`); `bun run build-storybook` and `bun run knip` pass
-- [ ] 1.2 Add `@storybook/addon-docs` with autodocs and iframe stories; an overlay component's docs page stays usable
+- [x] 1.2 Add `@storybook/addon-docs` with autodocs and iframe stories; an overlay component's docs page stays usable
 - [ ] 1.3 Let a story override backend replies, including a failure
 
 ## 2. Stories and variants
@@ -10,7 +10,7 @@
 - [ ] 2.2 `branches/`: empty, error, filtered, marked and isolated states
 - [ ] 2.3 `changes/`, `stashes/`, `files/`: empty, error, loading and binary states
 - [ ] 2.4 `repo/`, `search/`, `settings/`, `console/`, `terminal/` and `App`: all variants
-- [ ] 2.5 Give each component a JSDoc description where it lacks one
+- [x] 2.5 Give each component a JSDoc description where it lacks one
 
 ## 3. Enforcement
 

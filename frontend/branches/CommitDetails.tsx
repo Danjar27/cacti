@@ -8,6 +8,7 @@ import FileTree from '../ui/FileTree';
 import { empty, errorText, list, mono, scroll, sectionHeader, sectionIcon } from '../ui/styles';
 import { formatDate } from './LogTable';
 
+/** One commit: its message, author, containing branches and changed files. */
 export default function CommitDetails({
 	hash,
 	onOpenFile,

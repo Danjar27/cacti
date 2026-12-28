@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 export type MenuItem = { label: string; onClick: () => void; disabled?: boolean; icon?: ReactNode } | 'sep';
 export type MenuState = { x: number; y: number; items: MenuItem[] } | null;
 
+/** A menu at the pointer. It closes on a click, on Escape or when the window loses focus. */
 export default function ContextMenu({
 	menu,
 	onClose,

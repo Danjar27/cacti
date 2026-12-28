@@ -52,6 +52,7 @@ type Props = {
 	worktreeAction?: React.ReactNode;
 };
 
+/** The branches, tags and worktrees of a repository as collapsible, searchable folders. Pinned branches come first. */
 export default function BranchTree({
 	refs,
 	root,

@@ -1,7 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { button, card, count, field, keyHint, row, sectionHeader, sectionIcon } from './styles';
 
-const meta = { title: 'Foundations/Styles' } satisfies Meta;
+const meta = {
+	title: 'Foundations/Styles',
+	parameters: {
+		docs: {
+			description: { component: 'Class strings shared by several views, from `ui/styles.ts`.' },
+			story: { height: '200px' },
+		},
+	},
+} satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
 

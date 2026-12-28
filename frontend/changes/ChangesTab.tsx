@@ -36,6 +36,7 @@ export type Sel = { file: FileChange; side: Side };
 const EMPTY: Status = { staged: [], unstaged: [], untracked: [], conflicted: [] };
 const POLL_MS = 3000;
 
+/** The Changes view: changed files grouped into changelists, their diff, and the commit panel. */
 export default function ChangesTab({ version }: { version: number }) {
 	const [status, setStatus] = useState<Status>(EMPTY);
 	const [lists, setLists] = useState<ChangelistData>({ lists: [] });

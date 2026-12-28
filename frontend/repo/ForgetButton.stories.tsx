@@ -4,6 +4,7 @@ import ForgetButton from './ForgetButton';
 
 const meta = {
 	title: 'Repository/ForgetButton',
+	parameters: { docs: { story: { height: '160px' } } },
 	component: ForgetButton,
 	args: { path: '/Users/sam/code/blog', onForgotten: fn() },
 	render: (args) => (

@@ -5,6 +5,7 @@ import type { ConsoleEntry } from '../bindings/ConsoleEntry';
 import { cn } from '../ui/cn';
 import { button, card, mono, panelHead, small } from '../ui/styles';
 
+/** Bottom panel listing the git commands the app ran; a failed one opens to show its error. */
 export default function ConsoleDrawer({ version, onClose }: { version: number; onClose: () => void }) {
 	const [entries, setEntries] = useState<ConsoleEntry[]>([]);
 	const [open, setOpen] = useState<number | null>(null);

@@ -3,6 +3,7 @@ import { LANE_COLORS, LANE_WIDTH, laneX, ROW_HEIGHT, rowPaths } from './graphPat
 
 const color = (c: number) => LANE_COLORS[c % LANE_COLORS.length];
 
+/** The commit graph of one log row: its node and the lines passing through. */
 export default function GraphCell({
 	row,
 	prev,
