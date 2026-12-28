@@ -16,9 +16,21 @@ const meta = {
 			<button
 				type="button"
 				className={button.base}
-				onClick={() => toast('Hid docs', 'ok', [{ label: 'Undo', onClick: () => {} }])}
+				onClick={() =>
+					toast('Hid docs', 'ok', [
+						{ label: 'Undo', onClick: () => {} },
+						{ label: 'Manage in Settings', onClick: () => {} },
+					])
+				}
 			>
-				With action
+				With actions
+			</button>
+			<button
+				type="button"
+				className={button.base}
+				onClick={() => toast("error: failed to push some refs to 'origin'\nhint: pull before pushing again.", 'error')}
+			>
+				Long error
 			</button>
 		</div>
 	),
