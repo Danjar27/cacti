@@ -25,7 +25,8 @@ import { type Sync, syncItems } from './SyncActions';
 import { shortNames } from './shortNames';
 
 // A column header that opens a filter: plain text with a caret, no field chrome.
-const headFilter = 'h-5 w-full max-w-none rounded-sm bg-transparent px-0 font-medium text-muted text-xs';
+const headFilter =
+	'h-5 w-full max-w-none rounded-sm bg-transparent px-0 font-medium text-on-neutral-variant text-caption';
 
 type Props = {
 	version: number;
@@ -202,7 +203,7 @@ export default function BranchesTab({
 				/>
 			</div>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(160, Math.min(600, w + dx)))} />
-			<div className={cn(column, '@container min-w-90 flex-1 bg-editor')}>
+			<div className={cn(column, '@container min-w-90 flex-1 bg-neutral-container')}>
 				<div className={searchBar}>
 					<SearchField placeholder="Text, hash or author" value={filter} onChange={(e) => setFilter(e.target.value)} />
 					<ColumnsMenu shown={shown} onToggle={toggleColumn} />
@@ -211,7 +212,7 @@ export default function BranchesTab({
 					filters={{
 						branches: (
 							<Select
-								className={cn(headFilter, { 'text-accent': logBranch })}
+								className={cn(headFilter, { 'text-primary': logBranch })}
 								label="Branch shown in the log"
 								placeholder="Branches"
 								value={logBranch ?? ''}
@@ -224,7 +225,7 @@ export default function BranchesTab({
 						),
 						author: (
 							<Select
-								className={cn(headFilter, { 'text-accent': author })}
+								className={cn(headFilter, { 'text-primary': author })}
 								label="Author shown in the log"
 								placeholder="Author"
 								value={author}

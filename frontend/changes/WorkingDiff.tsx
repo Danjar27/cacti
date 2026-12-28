@@ -19,10 +19,10 @@ const SIDE_LABEL: Record<Side, string> = {
 };
 
 const LINE_CLASS: Record<string, string> = {
-	'+': 'bg-added-tint text-added',
-	'-': 'bg-danger-tint text-danger',
+	'+': 'bg-added-container text-added',
+	'-': 'bg-error-container text-error',
 };
-const segment = 'h-6.5 rounded-sm px-2.5 text-sm font-medium';
+const segment = 'h-6 rounded-sm px-2 text-body font-medium';
 
 function HunkList({
 	hunks,
@@ -69,8 +69,8 @@ function HunkList({
 				{hunks.map((h, i) => {
 					let index = sections[i].first;
 					return (
-						<div key={h.header} className="mx-3 mb-3 overflow-hidden rounded-lg border border-border">
-							<div className="flex items-center justify-between bg-panel py-1.5 pr-1.5 pl-3 text-muted">
+						<div key={h.header} className="mx-4 mb-4 overflow-hidden rounded-md border border-outline-variant">
+							<div className="flex items-center justify-between bg-neutral-container py-2 pr-2 pl-4 text-on-neutral-variant">
 								<span className="truncate">{h.header}</span>
 								<button
 									type="button"
@@ -85,7 +85,7 @@ function HunkList({
 									{h.lines.map((l) => {
 										if (!/^[+ -]/.test(l)) {
 											return (
-												<div key={`marker-${index}`} className="px-3 text-muted">
+												<div key={`marker-${index}`} className="px-4 text-on-neutral-variant">
 													{l}
 												</div>
 											);
@@ -96,14 +96,16 @@ function HunkList({
 										return (
 											<div
 												key={n}
-												className={cn('flex min-h-5 whitespace-pre pr-3 leading-5', LINE_CLASS[l[0]], {
+												className={cn('flex min-h-5 whitespace-pre pr-4 leading-5', LINE_CLASS[l[0]], {
 													'line-picked': picked,
 												})}
 											>
 												<span
 													data-row={n}
 													title="Select line · Shift-click to extend · Right-click to copy"
-													className={cn('mr-2 min-w-12 select-none px-2 text-right text-muted', { picked })}
+													className={cn('mr-2 min-w-12 select-none px-2 text-right text-on-neutral-variant', {
+														picked,
+													})}
 												>
 													{row.current ?? row.old}
 												</span>
@@ -166,25 +168,31 @@ export default function WorkingDiff({ sel, version, status }: { sel: Sel; versio
 		<>
 			<div className={toolbar}>
 				<span
-					className={cn(mono, 'min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-fg-strong')}
+					className={cn(mono, 'min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-on-neutral')}
 					title={file.path}
 				>
 					{file.old_path ? `${file.old_path} → ${file.path}` : file.path}
 				</span>
-				<span className={cn(small, 'text-muted')}>{SIDE_LABEL[side]}</span>
+				<span className={cn(small, 'text-on-neutral-variant')}>{SIDE_LABEL[side]}</span>
 				<div className="flex-1" />
 				{hunkable && (
-					<div className="flex flex-none gap-0.5 rounded-md bg-control p-0.5">
+					<div className="flex flex-none gap-1 rounded-md bg-neutral-container-high p-1">
 						<button
 							type="button"
-							className={cn(segment, { 'bg-active text-fg-strong': mode === 'hunks', 'text-subtle': mode !== 'hunks' })}
+							className={cn(segment, {
+								'bg-on-neutral/10 text-on-neutral': mode === 'hunks',
+								'text-on-neutral-variant': mode !== 'hunks',
+							})}
 							onClick={() => setMode('hunks')}
 						>
 							Hunks
 						</button>
 						<button
 							type="button"
-							className={cn(segment, { 'bg-active text-fg-strong': mode === 'split', 'text-subtle': mode !== 'split' })}
+							className={cn(segment, {
+								'bg-on-neutral/10 text-on-neutral': mode === 'split',
+								'text-on-neutral-variant': mode !== 'split',
+							})}
 							onClick={() => setMode('split')}
 						>
 							Side-by-side

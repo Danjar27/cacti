@@ -5,8 +5,8 @@ import { cn } from '../ui/cn';
 import { button, card, field } from '../ui/styles';
 import { HIDDEN_CHANGED, loadHidden, type Scope, saveHidden, setUntrackedShown, untrackedShown } from './hidden';
 
-const heading = 'px-1 pb-2 text-lg font-semibold text-fg-strong';
-const row = 'flex items-center gap-3 px-4 py-3';
+const heading = 'px-1 pb-2 font-head text-heading text-on-neutral';
+const row = 'flex items-center gap-4 px-4 py-4';
 const SCOPES: { id: Scope; label: string }[] = [
 	{ id: 'project', label: 'This project' },
 	{ id: 'global', label: 'Everywhere' },
@@ -37,15 +37,15 @@ export default function FilesSettings({ root, name }: { root: string | null; nam
 	return (
 		<section>
 			<h2 className={heading}>Files</h2>
-			<div className="mb-3 flex items-center gap-3 px-1">
-				<div className="inline-flex rounded-full border border-border bg-editor p-0.5">
+			<div className="mb-4 flex items-center gap-4 px-1">
+				<div className="inline-flex rounded-full border border-outline-variant bg-neutral-container p-1">
 					{SCOPES.map((s) => (
 						<button
 							key={s.id}
 							type="button"
 							disabled={!root && s.id === 'project'}
-							className={cn('rounded-full px-3 py-0.5 text-sm text-muted disabled:opacity-40', {
-								'bg-control text-fg-strong': scope === s.id,
+							className={cn('rounded-full px-4 py-1 text-body text-on-neutral-variant disabled:opacity-40', {
+								'bg-neutral-container-high text-on-neutral': scope === s.id,
 							})}
 							onClick={() => setScope(s.id)}
 						>
@@ -54,9 +54,9 @@ export default function FilesSettings({ root, name }: { root: string | null; nam
 					))}
 				</div>
 				<span className="flex-1" />
-				<span className="text-sm text-muted">{name}</span>
+				<span className="text-body text-on-neutral-variant">{name}</span>
 			</div>
-			<div className="mb-3 flex gap-2">
+			<div className="mb-4 flex gap-2">
 				<input
 					className={cn(field, 'flex-1')}
 					placeholder="Add a path or name, e.g. dist"
@@ -73,16 +73,16 @@ export default function FilesSettings({ root, name }: { root: string | null; nam
 					Hide
 				</button>
 			</div>
-			<div className={cn(card, 'divide-y divide-border')}>
+			<div className={cn(card, 'divide-y divide-outline-variant')}>
 				{items.map(({ path, scope: s }) => (
 					<div key={`${s.id}:${path}`} className={cn(row, 'py-2')}>
-						<span className="min-w-0 flex-1 truncate font-mono text-sm">{path}</span>
-						<span className="rounded-full bg-control px-2 text-xs text-muted">
+						<span className="min-w-0 flex-1 truncate font-mono text-code">{path}</span>
+						<span className="rounded-full bg-neutral-container-high px-2 text-caption text-on-neutral-variant">
 							{s.id === 'global' ? 'everywhere' : 'project'}
 						</span>
 						<button
 							type="button"
-							className="text-dim hover:text-fg-strong"
+							className="text-on-neutral-variant hover:text-on-neutral"
 							aria-label={`Unhide ${path}`}
 							onClick={() =>
 								saveHidden(
@@ -97,10 +97,12 @@ export default function FilesSettings({ root, name }: { root: string | null; nam
 					</div>
 				))}
 				{items.length === 0 && (
-					<div className={cn(row, 'text-muted')}>Nothing hidden. Right-click a file in the tree to hide it.</div>
+					<div className={cn(row, 'text-on-neutral-variant')}>
+						Nothing hidden. Right-click a file in the tree to hide it.
+					</div>
 				)}
 			</div>
-			<div className={cn(card, 'mt-3')}>
+			<div className={cn(card, 'mt-4')}>
 				<label className={cn(row, 'cursor-pointer')}>
 					<span className="flex-1">Show untracked and ignored files</span>
 					<Checkbox

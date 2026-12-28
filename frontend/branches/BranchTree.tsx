@@ -130,7 +130,7 @@ export default function BranchTree({
 						<button
 							type="button"
 							key={w.path}
-							className={cn(row, 'hover:bg-row-hover')}
+							className={cn(row, 'hover:bg-on-neutral/5')}
 							style={{ paddingLeft: 24 }}
 							title={w.path}
 							onContextMenu={(e) => {
@@ -139,7 +139,7 @@ export default function BranchTree({
 							}}
 						>
 							<span>{w.path.split('/').pop()}</span>
-							{w.is_main && <span className={cn(small, 'text-muted')}>main</span>}
+							{w.is_main && <span className={cn(small, 'text-on-neutral-variant')}>main</span>}
 							<span className={rowBadge}>{w.branch ?? w.head.slice(0, 8)}</span>
 						</button>
 					))}
@@ -215,7 +215,7 @@ function Node(p: {
 			<>
 				<button
 					type="button"
-					className={cn(row, 'mb-0.5 opacity-60 hover:bg-row-hover')}
+					className={cn(row, 'mb-1 opacity-60 hover:bg-on-neutral/5')}
 					style={pad}
 					onClick={(e) => {
 						setOpen(!open);
@@ -235,10 +235,10 @@ function Node(p: {
 	return (
 		<button
 			type="button"
-			className={cn(row, 'mb-0.5', {
-				'bg-selected text-fg-strong': picked,
-				'hover:bg-row-hover': !picked,
-				'bg-selection': p.isolated === b.name,
+			className={cn(row, 'mb-1', {
+				'bg-on-neutral/10 text-on-neutral': picked,
+				'hover:bg-on-neutral/5': !picked,
+				'bg-primary-container': p.isolated === b.name,
 			})}
 			style={pad}
 			onClick={(e) => p.onSelect(b, e, p.order)}
@@ -251,13 +251,13 @@ function Node(p: {
 		>
 			{b.is_current || p.pins.includes(key) ? (
 				<StarIcon
-					className={cn('flex-none text-warn', { 'text-accent': p.isolated === b.name })}
+					className={cn('flex-none text-caution', { 'text-primary': p.isolated === b.name })}
 					weight={p.pins.includes(key) ? 'fill' : 'regular'}
 					aria-label={p.pins.includes(key) ? 'Pinned' : 'Current branch'}
 				/>
 			) : null}
 			<span
-				className={cn('truncate', { 'text-fg-strong': b.is_current, 'text-accent': p.isolated === b.name })}
+				className={cn('truncate', { 'text-on-neutral': b.is_current, 'text-primary': p.isolated === b.name })}
 				title={p.isolated === b.name ? 'Only this branch is shown in the log' : undefined}
 			>
 				{p.node.label}
@@ -271,7 +271,7 @@ function Node(p: {
 					</span>
 				)}
 				{b.behind > 0 && (
-					<span className="flex items-center text-warn">
+					<span className="flex items-center text-caution">
 						<ArrowDownIcon aria-label="behind" />
 						{b.behind}
 					</span>
@@ -283,8 +283,8 @@ function Node(p: {
 
 function UpstreamHint({ upstream, gone }: { upstream: string | null; gone: boolean }) {
 	if (upstream && !gone) {
-		return <LinkSimpleIcon className="text-dim" aria-label="Has upstream" />;
+		return <LinkSimpleIcon className="text-on-neutral-variant" aria-label="Has upstream" />;
 	}
 	// A branch that never had an upstream shows nothing; only a deleted one is worth a mark.
-	return gone && <LinkBreakIcon className="text-dim" aria-label="Upstream was deleted on the remote" />;
+	return gone && <LinkBreakIcon className="text-on-neutral-variant" aria-label="Upstream was deleted on the remote" />;
 }

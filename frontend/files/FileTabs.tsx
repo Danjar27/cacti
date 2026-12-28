@@ -42,18 +42,18 @@ export default function FileTabs({
 	onClose: (path: string) => void;
 }) {
 	return (
-		<div className="flex shrink-0 gap-0.5 overflow-x-auto border-border border-b px-2 py-1.5">
+		<div className="flex shrink-0 gap-1 overflow-x-auto border-outline-variant border-b px-2 py-2">
 			{tabs.map((t) => (
 				<div
 					key={t.path}
-					className={cn('group flex max-w-48 shrink-0 items-center gap-1.5 rounded-lg py-1 pr-1 pl-2.5 text-sm', {
-						'bg-selected text-fg-strong': active === t.path,
-						'text-muted hover:bg-row-hover': active !== t.path,
+					className={cn('group flex max-w-48 shrink-0 items-center gap-2 rounded-md py-1 pr-1 pl-2 text-body', {
+						'bg-on-neutral/10 text-on-neutral': active === t.path,
+						'text-on-neutral-variant hover:bg-on-neutral/5': active !== t.path,
 					})}
 				>
 					<button
 						type="button"
-						className={cn('flex min-w-0 items-center gap-1.5', { italic: !t.pinned })}
+						className={cn('flex min-w-0 items-center gap-2', { italic: !t.pinned })}
 						onClick={() => onSelect(t.path)}
 						onDoubleClick={() => onPin(t.path)}
 						title={t.path}
@@ -63,7 +63,7 @@ export default function FileTabs({
 					</button>
 					<button
 						type="button"
-						className={cn('grid size-4 place-items-center rounded-full hover:bg-row-hover group-hover:opacity-100', {
+						className={cn('grid size-4 place-items-center rounded-full hover:bg-on-neutral/5 group-hover:opacity-100', {
 							'opacity-100': active === t.path,
 							'opacity-0': active !== t.path,
 						})}

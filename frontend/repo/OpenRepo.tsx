@@ -32,12 +32,12 @@ export default function OpenRepo({ onOpen, onPick, error }: Props) {
 	return (
 		<div data-tauri-drag-region className="flex h-full overflow-auto p-6">
 			<div className={cn(card, 'm-auto flex h-fit w-110 flex-none flex-col items-start gap-2 p-6')}>
-				<img className="rounded-xl" src="/logo.svg" alt="" width={56} height={56} />
-				<h1 className="mb-2 text-2xl font-semibold text-fg-strong">Cacti</h1>
+				<img className="rounded-lg" src="/logo.svg" alt="" width={56} height={56} />
+				<h1 className="mb-2 font-head text-display font-semibold text-on-neutral">Cacti</h1>
 				<button type="button" className={button.primary} onClick={onPick}>
 					Open repository…
 				</button>
-				<span className={cn(small, 'text-muted')}>⌘O</span>
+				<span className={cn(small, 'text-on-neutral-variant')}>⌘O</span>
 				{error && <p className={errorText}>{error}</p>}
 				{recent.length > 0 && (
 					<>
@@ -47,12 +47,12 @@ export default function OpenRepo({ onOpen, onPick, error }: Props) {
 								<li key={r} className="group relative">
 									<button
 										type="button"
-										className="flex w-full flex-col items-start rounded-lg py-1.5 pr-10 pl-2 text-left hover:bg-row-hover"
+										className="flex w-full flex-col items-start rounded-md py-2 pr-12 pl-2 text-left hover:bg-on-neutral/5"
 										onClick={() => onOpen(r)}
 										title={r}
 									>
-										<span className="text-fg-strong">{r.split('/').pop()}</span>
-										<span className={cn(small, 'text-muted')}>{r}</span>
+										<span className="text-on-neutral">{r.split('/').pop()}</span>
+										<span className={cn(small, 'text-on-neutral-variant')}>{r}</span>
 									</button>
 									<ForgetButton path={r} onForgotten={setRecent} />
 								</li>

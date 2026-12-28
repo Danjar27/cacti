@@ -3,7 +3,7 @@ import type { GraphRow } from '../bindings/GraphRow';
 export type GraphPath = { d: string; color: number };
 
 export const LANE_COLORS = Array.from({ length: 8 }, (_, i) => `var(--color-lane-${i + 1})`);
-export const ROW_HEIGHT = 28;
+export const ROW_HEIGHT = 32;
 export const LANE_WIDTH = 14;
 
 export const laneX = (lane: number, w: number) => lane * w + w / 2;

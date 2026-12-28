@@ -7,10 +7,10 @@ const meta = {
 	component: FileIcon,
 	args: { path: 'main.ts' },
 	render: () => (
-		<div className="flex gap-3">
+		<div className="flex gap-4">
 			{['main.ts', 'App.tsx', 'lib.rs', 'theme.css', 'package.json', 'README.md', 'logo.svg', '.gitignore'].map(
 				(path) => (
-					<span key={path} className="flex items-center gap-1.5">
+					<span key={path} className="flex items-center gap-2">
 						<FileIcon path={path} /> {path}
 					</span>
 				),

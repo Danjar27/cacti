@@ -51,7 +51,7 @@ function label(run: Run) {
 	av.className = 'cm-blame-av';
 	if (run.avatar) {
 		av.textContent = b.committed ? initials(b.author) : '+';
-		av.style.background = b.committed ? `var(--color-lane-${lane(b.author) + 1})` : 'var(--color-warn)';
+		av.style.background = b.committed ? `var(--color-lane-${lane(b.author) + 1})` : 'var(--color-caution)';
 	}
 	const age = el.appendChild(document.createElement('span'));
 	age.className = 'cm-blame-age';
@@ -66,7 +66,7 @@ function showTip(anchor: HTMLElement, b: BlameLine) {
 	if (!card) {
 		card = document.createElement('div');
 		card.className =
-			'pointer-events-none fixed z-50 flex max-w-80 flex-col rounded-lg border border-border-strong bg-control px-3 py-2 text-sm text-fg shadow-popover';
+			'pointer-events-none fixed z-50 flex max-w-80 flex-col rounded-md border border-outline bg-neutral-container-high px-4 py-2 text-body text-on-neutral shadow-popover';
 	}
 	const lines = b.committed
 		? [b.author, `${new Date(b.time * 1000).toLocaleDateString('en-GB')} · ${b.hash.slice(0, 7)}`, b.summary]
@@ -75,7 +75,7 @@ function showTip(anchor: HTMLElement, b: BlameLine) {
 		...lines.map((t, i) => {
 			const el = document.createElement('span');
 			el.textContent = t;
-			el.className = ['font-medium text-fg-strong', 'text-xs text-muted', 'mt-1'][i];
+			el.className = ['font-medium text-on-neutral', 'text-caption text-on-neutral-variant', 'mt-1'][i];
 			return el;
 		}),
 	);
@@ -90,7 +90,7 @@ function hideTip() {
 }
 
 const barColor = (b: BlameLine) =>
-	b.committed ? `color-mix(in srgb, var(--color-accent) ${strength(b.time)}%, transparent)` : 'var(--color-warn)';
+	b.committed ? `color-mix(in srgb, var(--color-primary) ${strength(b.time)}%, transparent)` : 'var(--color-caution)';
 
 class Cell extends GutterMarker {
 	constructor(
@@ -250,8 +250,8 @@ export function blameGutter(blame: BlameLine[], onOpen: (hash: string) => void):
 				alignItems: 'center',
 				gap: '6px',
 				height: '100%',
-				fontSize: 'var(--text-xs)',
-				color: 'var(--color-dim)',
+				fontSize: 'var(--text-caption)',
+				color: 'var(--color-on-neutral-variant)',
 			},
 			'.cm-blame-av': {
 				width: '14px',
@@ -259,7 +259,7 @@ export function blameGutter(blame: BlameLine[], onOpen: (hash: string) => void):
 				borderRadius: '3px',
 				font: '600 7px/14px var(--font-sans)',
 				textAlign: 'center',
-				color: 'var(--color-editor)',
+				color: 'var(--color-neutral-container)',
 				flex: 'none',
 			},
 			'.cm-blame-age': { marginLeft: 'auto' },
@@ -274,7 +274,7 @@ export function blameGutter(blame: BlameLine[], onOpen: (hash: string) => void):
 			},
 			// Only the label is opaque, so the slot it slides out of shows the next author's label.
 			'.cm-blame-pin > .cm-blame-label': {
-				backgroundColor: 'var(--color-editor)',
+				backgroundColor: 'var(--color-neutral-container)',
 				transform: 'translateY(var(--y))',
 				padding: '0 11px 0 8px',
 				boxShadow: 'inset -3px 0 0 var(--bar)',

@@ -75,7 +75,7 @@ export default function App() {
 	return (
 		<div className="flex h-full flex-col">
 			{/* Left padding clears the macOS traffic lights of the overlay title bar; a browser has none. */}
-			<div data-tauri-drag-region className="flex h-11 flex-none items-end gap-1 pr-3 pb-1 pl-22 in-[.browser]:pl-3">
+			<div data-tauri-drag-region className="flex h-11 flex-none items-end gap-1 pr-4 pb-1 pl-22 in-[.browser]:pl-4">
 				<ProjectMenu
 					root={tabs.find((t) => t.id === active)?.root ?? null}
 					onOpen={(path) => window.dispatchEvent(new CustomEvent('cacti:open', { detail: path }))}
@@ -85,20 +85,20 @@ export default function App() {
 				{tabs.map((t) => (
 					<div
 						key={t.id}
-						className={cn('group relative flex h-8 max-w-52 items-center rounded-lg text-sm font-medium', {
-							'bg-control text-fg-strong': t.id === active,
-							'text-subtle hover:bg-row-hover hover:text-fg-strong': t.id !== active,
+						className={cn('group relative flex h-8 max-w-52 items-center rounded-md text-body font-medium', {
+							'bg-neutral-container-high text-on-neutral': t.id === active,
+							'text-on-neutral-variant hover:bg-on-neutral/5 hover:text-on-neutral': t.id !== active,
 						})}
 					>
 						<button
 							type="button"
-							className="flex min-w-0 flex-1 items-center gap-2 py-1 pr-3 pl-2"
+							className="flex min-w-0 flex-1 items-center gap-2 py-1 pr-4 pl-2"
 							onClick={() => select(t.id)}
 						>
 							{t.root ? (
 								<Avatar
 									path={t.root}
-									className="size-5 flex-none text-xs group-focus-within:invisible group-hover:invisible"
+									className="size-5 flex-none text-caption group-focus-within:invisible group-hover:invisible"
 								/>
 							) : (
 								<span className="size-5 flex-none" />
@@ -108,7 +108,7 @@ export default function App() {
 						{/* Over the project icon: hovering the tab swaps the icon for this. */}
 						<button
 							type="button"
-							className="absolute left-2 hidden size-5 items-center justify-center rounded-md text-muted hover:bg-active hover:text-fg-strong focus-visible:flex group-hover:flex"
+							className="absolute left-2 hidden size-5 items-center justify-center rounded-md text-on-neutral-variant hover:bg-on-neutral/10 hover:text-on-neutral focus-visible:flex group-hover:flex"
 							aria-label={`Close ${t.title ?? 'tab'}`}
 							onClick={() => close(t.id)}
 						>

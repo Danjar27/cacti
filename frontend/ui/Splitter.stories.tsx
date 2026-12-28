@@ -10,7 +10,7 @@ const meta = {
 		const [width, setWidth] = useState(240);
 		return (
 			<div className="flex h-60">
-				<div className="rounded-xl border border-border bg-panel p-3" style={{ width }}>
+				<div className="rounded-lg border border-outline-variant bg-neutral-container p-4" style={{ width }}>
 					Drag the handle
 				</div>
 				<Splitter onResize={(dx) => setWidth((w) => w + dx)} />

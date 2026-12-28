@@ -15,21 +15,28 @@ import { empty, errorText } from './styles';
 const editorTheme = EditorView.theme(
 	{
 		'&': {
-			backgroundColor: 'var(--color-editor)',
-			color: 'var(--color-fg)',
-			fontSize: 'var(--text-sm)',
+			backgroundColor: 'var(--color-neutral-container)',
+			color: 'var(--color-on-neutral)',
+			fontSize: 'var(--text-code)',
 			height: '100%',
 		},
 		'.cm-content': { fontFamily: 'var(--font-mono)' },
-		'.cm-gutters': { backgroundColor: 'var(--color-editor)', color: 'var(--color-dim)', border: 'none' },
-		'.cm-changedLine': { backgroundColor: 'var(--color-added-tint) !important' },
-		'.cm-deletedChunk': { backgroundColor: 'var(--color-danger-tint)' },
-		'.cm-changedText': { backgroundImage: 'none !important', backgroundColor: 'var(--color-added-strong)' },
-		'.cm-deletedText': { backgroundColor: 'var(--color-danger-strong) !important' },
+		'.cm-gutters': {
+			backgroundColor: 'var(--color-neutral-container)',
+			color: 'var(--color-on-neutral-variant)',
+			border: 'none',
+		},
+		'.cm-changedLine': { backgroundColor: 'var(--color-added-container) !important' },
+		'.cm-deletedChunk': { backgroundColor: 'var(--color-error-container)' },
+		'.cm-changedText': {
+			backgroundImage: 'none !important',
+			backgroundColor: 'color-mix(in srgb, var(--color-added) 14%, transparent)',
+		},
+		'.cm-deletedText': { backgroundColor: 'color-mix(in srgb, var(--color-error) 14%, transparent) !important' },
 		'.cm-collapsedLines': {
 			backgroundImage: 'none !important',
-			backgroundColor: 'var(--color-row-hover)',
-			color: 'var(--color-muted)',
+			backgroundColor: 'color-mix(in srgb, var(--color-on-neutral) 5%, transparent)',
+			color: 'var(--color-on-neutral-variant)',
 			padding: '4px 12px',
 			cursor: 'pointer',
 		},
@@ -70,7 +77,7 @@ function marks(words: string[]) {
 			{ decorations: (v) => v.decorations },
 		),
 		EditorView.baseTheme({
-			'.cm-find': { backgroundColor: 'color-mix(in srgb, var(--color-accent) 40%, transparent)' },
+			'.cm-find': { backgroundColor: 'color-mix(in srgb, var(--color-primary) 40%, transparent)' },
 		}),
 	];
 }

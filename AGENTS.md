@@ -6,7 +6,7 @@ A desktop Git client: a Tauri 2 shell with a Rust backend that runs the `git` CL
 
 - **Backend:** Rust (edition 2024) in `backend/`. `ts-rs` generates the TypeScript types.
 - **Frontend:** React 19, TypeScript and Vite in `frontend/`, managed with `bun`.
-- **Styling:** Tailwind v4, dark theme only. Color, type, radius and font tokens live in `frontend/theme.css`, shared class strings in `frontend/ui/styles.ts`; widgets are hand-built in `frontend/ui/`. Use the tokens: floating `card` panels, pill buttons and badges, sentence-case labels.
+- **Styling:** Tailwind v4, dark theme only. Color, type, radius and font tokens live in `frontend/theme.css` (each fill pairs with an `on-` text color; type is used by role, `font-head` for titles; spacing steps are 1, 2, 4, 6, 8, 12 only; `config/biome/design-tokens*.grit` rejects raw colors and fonts), shared class strings in `frontend/ui/styles.ts`; widgets are hand-built in `frontend/ui/`. Use the tokens: floating `card` panels, pill buttons and badges, sentence-case labels.
 - **Class names:** compose with `cn()` from `frontend/ui/cn.ts` (clsx + tailwind-merge). Conditional styles go in one object: `cn('base', { 'on': isOn, 'off': !isOn })`. `config/biome/class-conditions.grit` rejects ternaries, `&&` and a second object.
 - **UI libraries:** CodeMirror merge (diffs), TanStack Virtual (long lists), Phosphor (UI icons), `@react-symbols/icons` (file-type icons).
 - **Quality:** Biome and `bun test` for TypeScript; rustfmt, Clippy (pedantic) and `cargo test` for Rust.

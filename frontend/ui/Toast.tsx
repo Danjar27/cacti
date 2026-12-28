@@ -3,7 +3,7 @@ import { cn } from './cn';
 
 type Action = { label: string; onClick: () => void };
 type T = { id: number; text: string; kind: 'ok' | 'error'; actions?: Action[] };
-const KIND: Record<T['kind'], string> = { ok: 'text-fg-strong', error: 'bg-danger-tint text-danger' };
+const KIND: Record<T['kind'], string> = { ok: 'text-on-neutral', error: 'bg-error-container text-error' };
 let push: ((t: T) => void) | null = null;
 let seq = 0;
 
@@ -29,14 +29,14 @@ export function ToastHost() {
 				<div
 					key={t.id}
 					className={cn(
-						'select-text whitespace-pre-wrap rounded-xl border border-border-strong bg-control px-4 py-2.5 shadow-popover',
+						'select-text whitespace-pre-wrap rounded-lg border border-outline bg-neutral-container-high px-4 py-2 shadow-popover',
 						KIND[t.kind],
 					)}
 					onClick={() => setItems((xs) => xs.filter((x) => x.id !== t.id))}
 				>
 					{t.text}
 					{t.actions?.map((a) => (
-						<button key={a.label} type="button" className="ml-3 text-accent hover:underline" onClick={a.onClick}>
+						<button key={a.label} type="button" className="ml-4 text-primary hover:underline" onClick={a.onClick}>
 							{a.label}
 						</button>
 					))}

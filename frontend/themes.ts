@@ -69,14 +69,14 @@ export function termTheme() {
 	const css = getComputedStyle(document.documentElement);
 	const c = (name: string) => css.getPropertyValue(`--color-${name}`).trim();
 	return {
-		background: c('editor'),
-		foreground: c('fg'),
-		cursor: c('accent'),
-		selectionBackground: c('selection'),
-		red: c('danger'),
+		background: c('neutral-container'),
+		foreground: c('on-neutral'),
+		cursor: c('primary'),
+		selectionBackground: c('primary-container'),
+		red: c('error'),
 		green: c('added'),
-		yellow: c('warn'),
-		blue: c('accent'),
+		yellow: c('caution'),
+		blue: c('primary'),
 		magenta: c('branch'),
 		cyan: c('tag'),
 	};

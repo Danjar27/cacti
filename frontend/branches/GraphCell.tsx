@@ -23,7 +23,14 @@ export default function GraphCell({
 				<path key={i} d={p.d} stroke={color(p.color)} strokeWidth={1.6} fill="none" />
 			))}
 			{row.is_merge ? (
-				<circle cx={cx} cy={cy} r={4.5} fill="var(--color-editor)" stroke={color(row.color)} strokeWidth={2} />
+				<circle
+					cx={cx}
+					cy={cy}
+					r={4.5}
+					fill="var(--color-neutral-container)"
+					stroke={color(row.color)}
+					strokeWidth={2}
+				/>
 			) : (
 				<circle cx={cx} cy={cy} r={3.5} fill={color(row.color)} />
 			)}

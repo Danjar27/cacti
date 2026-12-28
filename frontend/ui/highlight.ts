@@ -7,15 +7,15 @@ export const highlight = syntaxHighlighting(
 	HighlightStyle.define([
 		{ tag: [t.keyword, t.modifier, t.controlKeyword, t.operatorKeyword], color: 'var(--color-branch)' },
 		{ tag: [t.string, t.special(t.string), t.regexp], color: 'var(--color-added)' },
-		{ tag: [t.number, t.bool, t.null, t.atom], color: 'var(--color-warn)' },
-		{ tag: [t.comment, t.docComment], color: 'var(--color-dim)', fontStyle: 'italic' },
-		{ tag: [t.function(t.variableName), t.function(t.propertyName), t.macroName], color: 'var(--color-accent)' },
+		{ tag: [t.number, t.bool, t.null, t.atom], color: 'var(--color-caution)' },
+		{ tag: [t.comment, t.docComment], color: 'var(--color-on-neutral-variant)', fontStyle: 'italic' },
+		{ tag: [t.function(t.variableName), t.function(t.propertyName), t.macroName], color: 'var(--color-primary)' },
 		{ tag: [t.typeName, t.className, t.namespace, t.tagName], color: 'var(--color-tag)' },
-		{ tag: [t.propertyName, t.attributeName], color: 'var(--color-fg-strong)' },
-		{ tag: [t.operator, t.punctuation, t.meta], color: 'var(--color-subtle)' },
-		{ tag: [t.heading, t.strong], color: 'var(--color-fg-strong)', fontWeight: '600' },
-		{ tag: t.link, color: 'var(--color-accent)', textDecoration: 'underline' },
-		{ tag: t.invalid, color: 'var(--color-danger)' },
+		{ tag: [t.propertyName, t.attributeName], color: 'var(--color-on-neutral)' },
+		{ tag: [t.operator, t.punctuation, t.meta], color: 'var(--color-on-neutral-variant)' },
+		{ tag: [t.heading, t.strong], color: 'var(--color-on-neutral)', fontWeight: '600' },
+		{ tag: t.link, color: 'var(--color-primary)', textDecoration: 'underline' },
+		{ tag: t.invalid, color: 'var(--color-error)' },
 	]),
 );
 

@@ -31,11 +31,11 @@ export default function DiffOverlay({
 	return (
 		<div className={overlay} onClick={onClose}>
 			<div
-				className="flex h-[88vh] w-[92vw] flex-col overflow-hidden rounded-xl border border-border-strong bg-editor"
+				className="flex h-[88vh] w-[92vw] flex-col overflow-hidden rounded-lg border border-outline bg-neutral-container"
 				onClick={(e) => e.stopPropagation()}
 			>
 				<div className={panelHead}>
-					<span className={cn(mono, 'min-w-0 truncate text-fg-strong')}>{title}</span>
+					<span className={cn(mono, 'min-w-0 truncate text-on-neutral')}>{title}</span>
 					<div className="flex-1" />
 					<button type="button" className={button.icon} onClick={onClose} aria-label="Close">
 						<XIcon size={16} aria-hidden="true" />

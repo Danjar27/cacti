@@ -30,7 +30,7 @@ function Marked({ text, words }: { text: string; words: string[] }) {
 	return text.split(re).map((part, i) =>
 		i % 2 ? (
 			// biome-ignore lint/suspicious/noArrayIndexKey: the split is positional.
-			<mark key={i} className="rounded-xs bg-warn-tint text-fg-strong">
+			<mark key={i} className="rounded-sm bg-caution-container text-on-neutral">
 				{part}
 			</mark>
 		) : (
@@ -39,7 +39,7 @@ function Marked({ text, words }: { text: string; words: string[] }) {
 	);
 }
 
-const kbd = 'rounded-sm bg-control px-1.5 font-mono text-xs text-subtle';
+const kbd = 'rounded-sm bg-neutral-container-high px-2 font-mono text-caption text-on-neutral-variant';
 
 /** Spotlight-style search over the open project, centred over the window. */
 export default function SearchPalette({ root, go, onClose }: { root: string; go: Go; onClose: () => void }) {
@@ -90,20 +90,20 @@ export default function SearchPalette({ root, go, onClose }: { root: string; go:
 			<div
 				role="dialog"
 				aria-label="Search"
-				className="flex h-95 w-150 max-w-[92vw] flex-col overflow-hidden rounded-xl border border-border-strong bg-panel shadow-popover"
+				className="flex h-95 w-150 max-w-[92vw] flex-col overflow-hidden rounded-lg border border-outline bg-neutral-container shadow-popover"
 				onMouseDown={(e) => e.stopPropagation()}
 				onKeyDown={onKey}
 			>
-				<div className="flex items-center gap-2.5 border-border border-b px-3.5 py-3">
-					<MagnifyingGlassIcon size={18} className="flex-none text-muted" aria-hidden="true" />
+				<div className="flex items-center gap-2 border-outline-variant border-b px-4 py-4">
+					<MagnifyingGlassIcon size={18} className="flex-none text-on-neutral-variant" aria-hidden="true" />
 					<input
 						autoFocus
-						className="min-w-0 flex-1 bg-transparent text-lg text-fg-strong outline-none placeholder:text-muted"
+						className="min-w-0 flex-1 bg-transparent text-title font-normal text-on-neutral outline-none placeholder:text-on-neutral-variant"
 						placeholder="Search this project…"
 						value={q}
 						onChange={(e) => setQ(e.target.value)}
 					/>
-					<div className="flex rounded-full bg-control p-0.5" role="tablist">
+					<div className="flex rounded-full bg-neutral-container-high p-1" role="tablist">
 						{SCOPES.map((s) => (
 							<button
 								type="button"
@@ -111,9 +111,9 @@ export default function SearchPalette({ root, go, onClose }: { root: string; go:
 								aria-selected={scope === s.id}
 								key={s.id}
 								tabIndex={-1}
-								className={cn('rounded-full px-3 py-0.5 text-sm', {
-									'bg-border-strong text-fg-strong': scope === s.id,
-									'text-subtle hover:text-fg-strong': scope !== s.id,
+								className={cn('rounded-full px-4 py-1 text-body', {
+									'bg-outline text-on-neutral': scope === s.id,
+									'text-on-neutral-variant hover:text-on-neutral': scope !== s.id,
 								})}
 								onClick={() => setScope(s.id)}
 							>
@@ -125,31 +125,35 @@ export default function SearchPalette({ root, go, onClose }: { root: string; go:
 				<div className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
 					{results.map((r, i) => (
 						<div key={r.id}>
-							{results[i - 1]?.kind !== r.kind && <div className="px-2 pt-2 pb-0.5 text-xs text-muted">{r.kind}</div>}
+							{results[i - 1]?.kind !== r.kind && (
+								<div className="px-2 pt-2 pb-1 text-caption text-on-neutral-variant">{r.kind}</div>
+							)}
 							<button
 								type="button"
 								ref={at === i ? active : undefined}
 								tabIndex={-1}
-								className={cn('flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left', {
-									'bg-selected text-fg-strong': at === i,
-									'hover:bg-row-hover': at !== i,
+								className={cn('flex w-full items-center gap-2 rounded-md px-2 py-2 text-left', {
+									'bg-on-neutral/10 text-on-neutral': at === i,
+									'hover:bg-on-neutral/5': at !== i,
 								})}
 								onMouseMove={() => setAt(i)}
 								onClick={() => run(r)}
 							>
-								<span className="flex w-4 flex-none justify-center text-muted">{ICONS[r.kind](r)}</span>
+								<span className="flex w-4 flex-none justify-center text-on-neutral-variant">{ICONS[r.kind](r)}</span>
 								<span className={cn('min-w-0 truncate', { [mono]: r.kind === 'Text in files', 'flex-1': !!r.line })}>
 									<Marked text={r.label} words={words} />
 								</span>
-								{r.detail && <span className="flex-none truncate text-sm text-muted">{r.detail}</span>}
+								{r.detail && <span className="flex-none truncate text-body text-on-neutral-variant">{r.detail}</span>}
 							</button>
 						</div>
 					))}
 					{!results.length && (
-						<div className="p-6 text-center text-muted">{q.trim() ? 'No results.' : 'Type to search.'}</div>
+						<div className="p-6 text-center text-on-neutral-variant">
+							{q.trim() ? 'No results.' : 'Type to search.'}
+						</div>
 					)}
 				</div>
-				<div className="flex gap-4 border-border border-t px-3.5 py-2 text-xs text-muted">
+				<div className="flex gap-4 border-outline-variant border-t px-4 py-2 text-caption text-on-neutral-variant">
 					<span>
 						<kbd className={kbd}>↑↓</kbd> move
 					</span>

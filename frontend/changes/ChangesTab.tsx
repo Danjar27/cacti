@@ -183,7 +183,7 @@ export default function ChangesTab({ version }: { version: number }) {
 		return (
 			<div
 				key={side + f.path}
-				className={cn(rowClass, { 'bg-selection text-fg-strong': isSel, 'hover:bg-row-hover': !isSel })}
+				className={cn(rowClass, { 'bg-primary-container text-on-neutral': isSel, 'hover:bg-on-neutral/5': !isSel })}
 				style={{ paddingLeft: indent }}
 				onClick={() => setSel({ file: f, side })}
 				onContextMenu={(e) => {
@@ -204,7 +204,7 @@ export default function ChangesTab({ version }: { version: number }) {
 				)}
 				<FileIcon path={f.path} />
 				<span className={fileStatus[f.status]}>{f.path.split('/').pop()}</span>
-				<span className={cn(small, 'overflow-hidden text-ellipsis text-muted')}>
+				<span className={cn(small, 'overflow-hidden text-ellipsis text-on-neutral-variant')}>
 					{f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : ''}
 				</span>
 			</div>
@@ -255,8 +255,8 @@ export default function ChangesTab({ version }: { version: number }) {
 					{total === 0 && <div className={empty}>No local changes</div>}
 					{status.conflicted.length > 0 && (
 						<>
-							<div className={cn(sectionHeader, 'text-danger')}>
-								Conflicts <span className={cn(count, 'bg-danger-tint text-danger')}>{status.conflicted.length}</span>
+							<div className={cn(sectionHeader, 'text-error')}>
+								Conflicts <span className={cn(count, 'bg-error-container text-error')}>{status.conflicted.length}</span>
 							</div>
 							{status.conflicted.map((f) => row(f, 'conflicted'))}
 						</>
@@ -268,7 +268,7 @@ export default function ChangesTab({ version }: { version: number }) {
 						}
 						const custom = g.name !== DEFAULT_LIST;
 						return (
-							<div key={g.name} className={cn({ 'bg-row-hover': drag.over === g.name })} {...drag.target(g.name)}>
+							<div key={g.name} className={cn({ 'bg-on-neutral/5': drag.over === g.name })} {...drag.target(g.name)}>
 								<GroupHeader
 									title={g.name}
 									paths={paths}
@@ -308,7 +308,7 @@ export default function ChangesTab({ version }: { version: number }) {
 				<CommitPanel selected={checked.size} prepare={prepareCommit} branch={branch} />
 			</div>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(260, Math.min(700, w + dx)))} />
-			<div className={cn(column, 'min-w-80 flex-1 bg-editor')}>
+			<div className={cn(column, 'min-w-80 flex-1 bg-neutral-container')}>
 				{sel ? (
 					<WorkingDiff sel={sel} version={version} status={status} />
 				) : (

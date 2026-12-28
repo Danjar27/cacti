@@ -66,11 +66,11 @@ export function DialogHost() {
 				onKeyDown={(e) => e.key === 'Escape' && close(null)}
 			>
 				<div className={dialogTitle}>{p.title}</div>
-				{p.message && <p className="text-subtle">{p.message}</p>}
+				{p.message && <p className="text-on-neutral-variant">{p.message}</p>}
 				{p.input && (
 					// biome-ignore lint/a11y/noLabelWithoutControl: the input or textarea is nested below
 					<label className="flex flex-col gap-1">
-						{p.input.label && <span className={cn(small, 'text-muted')}>{p.input.label}</span>}
+						{p.input.label && <span className={cn(small, 'text-on-neutral-variant')}>{p.input.label}</span>}
 						{p.input.multiline ? (
 							<textarea
 								ref={input}
@@ -95,7 +95,7 @@ export function DialogHost() {
 					</label>
 				)}
 				{p.checkbox && (
-					<label className="flex items-center gap-1.5">
+					<label className="flex items-center gap-2">
 						<Checkbox checked={checked} onChange={(e) => setChecked(e.target.checked)} />
 						{p.checkbox.label}
 					</label>

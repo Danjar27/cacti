@@ -45,9 +45,9 @@ export default function UpdateButton() {
 		<button
 			type="button"
 			className={cn(
-				'flex size-6.5 items-center justify-center rounded-full text-fg-strong enabled:hover:bg-active disabled:opacity-40',
+				'flex size-6 items-center justify-center rounded-full text-on-neutral enabled:hover:bg-on-neutral/10 disabled:opacity-40',
 				{
-					'bg-accent-tint text-accent enabled:hover:bg-selection': !!update,
+					'bg-primary-container text-on-primary-container enabled:hover:bg-primary/25': !!update,
 					'animate-pulse': busy,
 				},
 			)}

@@ -62,14 +62,9 @@ const addedLines = StateField.define<RangeSet<GutterMarker>>({
 
 const isDeletion = (widget: object) => 'buildDOM' in widget;
 
-/**
- * A column of short horizontal pills (5×2px, fully rounded ends) down the left edge, over the row's tint. One tiny SVG tile repeated: cheap to paint. `space` spreads whole pills over each cell's height, so none is ever cut off.
- * CSS variables don't reach into an image, so the two colors are literals (--color-added, --color-danger).
- */
-const dashes = (hex: string, tint: string) => {
-	const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='5' height='4'><rect width='5' height='2' rx='1' fill='%23${hex}'/></svg>`;
-	return `url("data:image/svg+xml,${svg}") left top / 5px 4px no-repeat space, ${tint}`;
-};
+/** A column of short 5×2px dashes down the left edge, over the row's tint. `space` spreads whole dashes over each cell's height, so none is ever cut off. */
+const dashes = (color: string, tint: string) =>
+	`linear-gradient(${color} 50%, transparent 0) left top / 5px 4px no-repeat space, ${tint}`;
 
 /**
  * One number column for a unified merge view: new line numbers, plus the original ones beside removed lines.
@@ -106,14 +101,14 @@ export const diffGutters = [
 			padding: '0 10px 0 14px',
 			textAlign: 'right',
 		},
-		'.cm-diffNumbers .cm-gutterElement': { color: 'var(--color-fg)' },
+		'.cm-diffNumbers .cm-gutterElement': { color: 'var(--color-on-neutral)' },
 		'.cm-gutterAdded': {
 			color: 'var(--color-added)',
-			background: dashes('50cd90', 'var(--color-added-tint)'),
+			background: dashes('var(--color-added)', 'var(--color-added-container)'),
 		},
 		'.cm-gutterDeleted': {
-			color: 'var(--color-danger)',
-			background: dashes('f2767c', 'var(--color-danger-tint)'),
+			color: 'var(--color-error)',
+			background: dashes('var(--color-error)', 'var(--color-error-container)'),
 		},
 	}),
 ];

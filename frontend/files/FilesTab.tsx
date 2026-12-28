@@ -222,9 +222,9 @@ export default function FilesTab({
 								type="button"
 								key={path}
 								className={cn(row, {
-									'bg-selected text-fg-strong': isPicked(path),
-									'hover:bg-row-hover': !isPicked(path),
-									'text-warn': untracked.has(path) && !isPicked(path),
+									'bg-on-neutral/10 text-on-neutral': isPicked(path),
+									'hover:bg-on-neutral/5': !isPicked(path),
+									'text-caution': untracked.has(path) && !isPicked(path),
 								})}
 								data-path={path}
 								onClick={(e) => mark(path, e) || select(path)}
@@ -234,7 +234,7 @@ export default function FilesTab({
 							>
 								<FileIcon path={path} />
 								<span className="shrink-0">{path.slice(path.lastIndexOf('/') + 1)}</span>
-								<span className={cn(small, 'min-w-0 truncate text-muted')}>
+								<span className={cn(small, 'min-w-0 truncate text-on-neutral-variant')}>
 									{path.slice(0, path.lastIndexOf('/') + 1)}
 								</span>
 							</button>
@@ -258,12 +258,12 @@ export default function FilesTab({
 					</div>
 				</div>
 				<Splitter onResize={(dx) => setLeftW((w) => Math.max(200, Math.min(600, w + dx)))} />
-				<div className={cn(card, 'flex min-h-0 min-w-0 flex-1 flex-col bg-editor')}>
+				<div className={cn(card, 'flex min-h-0 min-w-0 flex-1 flex-col bg-neutral-container')}>
 					<FileTabs tabs={tabs} active={sel} onSelect={select} onPin={pin} onClose={close} />
 					{diff.view && (
-						<div className={cn(panelHead, 'border-border border-b')}>
-							<span className={cn(mono, 'min-w-0 truncate text-fg-strong')}>{sel}</span>
-							<span className={cn(mono, 'text-muted')}>@ {diff.view.hash.slice(0, 7)}</span>
+						<div className={cn(panelHead, 'border-outline-variant border-b')}>
+							<span className={cn(mono, 'min-w-0 truncate text-on-neutral')}>{sel}</span>
+							<span className={cn(mono, 'text-on-neutral-variant')}>@ {diff.view.hash.slice(0, 7)}</span>
 							<div className="flex-1" />
 							<button type="button" className={button.icon} onClick={diff.clear} aria-label="Show file">
 								<XIcon size={16} aria-hidden="true" />
@@ -345,9 +345,9 @@ function Node(p: {
 			<button
 				type="button"
 				className={cn(row, {
-					'bg-selected text-fg-strong': p.isPicked(path),
-					'hover:bg-row-hover': !p.isPicked(path),
-					'text-warn': p.untracked.has(path) && !p.isPicked(path),
+					'bg-on-neutral/10 text-on-neutral': p.isPicked(path),
+					'hover:bg-on-neutral/5': !p.isPicked(path),
+					'text-caution': p.untracked.has(path) && !p.isPicked(path),
 				})}
 				style={pad}
 				data-path={path}
@@ -366,16 +366,16 @@ function Node(p: {
 			<button
 				type="button"
 				className={cn(row, {
-					'bg-selected text-fg-strong': p.isPicked(folder),
-					'hover:bg-row-hover': !p.isPicked(folder),
-					'text-warn': dim && !p.isPicked(folder),
+					'bg-on-neutral/10 text-on-neutral': p.isPicked(folder),
+					'hover:bg-on-neutral/5': !p.isPicked(folder),
+					'text-caution': dim && !p.isPicked(folder),
 				})}
 				style={pad}
 				data-path={folder}
 				onClick={(e) => p.mark(folder, e) || setOpen(!open)}
 				onContextMenu={(e) => p.onContext(folder, e)}
 			>
-				<Caret open={open} /> <span className={cn(small, 'min-w-0 truncate text-sm')}>{node.label}</span>
+				<Caret open={open} /> <span className={cn(small, 'min-w-0 truncate text-body')}>{node.label}</span>
 			</button>
 			{open &&
 				node.children.map((c) => (
