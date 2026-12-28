@@ -24,6 +24,7 @@ export function ask(spec: DialogSpec): Promise<DialogResult> {
 export const confirmDanger = (title: string, message: string, ok = 'Delete') =>
 	ask({ title, message, ok, danger: true }).then((r) => r !== null);
 
+/** Draws the modal that `ask()` and `confirmDanger()` open. Mounted once, at the root of the app. */
 export function DialogHost() {
 	const [p, setP] = useState<Pending | null>(null);
 	const [value, setValue] = useState('');

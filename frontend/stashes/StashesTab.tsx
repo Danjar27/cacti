@@ -36,6 +36,7 @@ const ago = (ts: number) => {
 	return `${Math.round(s / 86400)}d ago`;
 };
 
+/** The Stashes view: the stashes, the files in the selected one and their diff. */
 export default function StashesTab({ version }: { version: number }) {
 	const [stashes, setStashes] = useState<Stash[]>([]);
 	const [sel, setSel] = useState<Stash | null>(null);

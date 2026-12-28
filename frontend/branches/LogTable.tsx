@@ -46,6 +46,7 @@ type Props = {
 	label: (r: RefLabel) => string;
 };
 
+/** The commit history with its graph, loaded in pages and filtered by text or author. */
 export default function LogTable({
 	version,
 	branch,

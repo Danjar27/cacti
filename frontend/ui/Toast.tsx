@@ -10,6 +10,7 @@ let seq = 0;
 export const toast = (text: string, kind: T['kind'] = 'ok', actions?: Action[]) =>
 	push?.({ id: ++seq, text, kind, actions });
 
+/** Draws the messages `toast()` raises, in the bottom right. Mounted once, at the root of the app. */
 export function ToastHost() {
 	const [items, setItems] = useState<T[]>([]);
 	useEffect(() => {

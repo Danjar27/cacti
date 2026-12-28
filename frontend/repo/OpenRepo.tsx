@@ -7,6 +7,7 @@ import ForgetButton from './ForgetButton';
 
 type Props = { onOpen: (path: string) => void; onPick: () => void; error: string | null };
 
+/** The start screen of a blank tab: open a folder or pick a recent project. */
 export default function OpenRepo({ onOpen, onPick, error }: Props) {
 	const [recent, setRecent] = useState<string[]>([]);
 	const [cliMissing, setCliMissing] = useState(false);

@@ -4,6 +4,7 @@ import FileTabs from './FileTabs';
 
 const meta = {
 	title: 'Files/FileTabs',
+	parameters: { docs: { story: { height: '160px' } } },
 	component: FileTabs,
 	args: {
 		tabs: [
