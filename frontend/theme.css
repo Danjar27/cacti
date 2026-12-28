@@ -163,3 +163,19 @@
 	-webkit-user-select: text;
 	user-select: text;
 }
+
+/* Toasts take the theme's colors, one per state for icon, title, message and buttons. */
+[data-sileo-viewport] {
+	--sileo-state-success: var(--color-primary);
+	--sileo-state-error: var(--color-error);
+	--sileo-state-action: var(--color-primary);
+	--sileo-state-warning: var(--color-caution);
+	--sileo-state-info: var(--color-tag);
+	--sileo-state-loading: var(--color-on-neutral-variant);
+}
+[data-sileo-viewport] [data-sileo-toast][data-state="success"] [data-sileo-description] {
+	color: var(--sileo-state-success);
+}
+[data-sileo-viewport] [data-sileo-toast][data-state="error"] [data-sileo-description] {
+	color: var(--sileo-state-error);
+}
