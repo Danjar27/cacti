@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react';
+import { MenuItem as Item, MenuSeparator, Popover } from './Popover';
 
 export type MenuItem = { label: string; onClick: () => void; disabled?: boolean; icon?: ReactNode } | 'sep';
 export type MenuState = { x: number; y: number; items: MenuItem[] } | null;
@@ -38,32 +39,36 @@ export default function ContextMenu({
 	if (!menu) {
 		return null;
 	}
-	const top = Math.min(menu.y, window.innerHeight - menu.items.length * 30 - 16);
+	const top = Math.min(menu.y, window.innerHeight - menu.items.length * 36 - 16);
 	return (
-		<div
-			ref={container}
-			className="fixed z-50 min-w-55 rounded-lg border border-outline bg-neutral-container-high p-2 shadow-popover"
+		<Popover
+			popover="manual"
+			ref={(el) => {
+				container.current = el;
+				if (el && !el.matches(':popover-open')) {
+					el.showPopover();
+				}
+			}}
+			className="min-w-55"
 			style={{ left: Math.min(menu.x, window.innerWidth - 240), top: Math.max(4, top) }}
 		>
 			{menu.items.map((it, i) =>
 				it === 'sep' ? (
-					<hr key={i} className="mx-2 my-1 border-outline" />
+					<MenuSeparator key={i} />
 				) : (
-					<button
-						type="button"
+					<Item
 						key={i}
-						className="flex h-7.5 w-full items-center gap-2 rounded-sm px-2 text-left enabled:hover:bg-on-neutral/10 enabled:hover:text-on-neutral"
+						icon={it.icon}
 						disabled={it.disabled}
 						onClick={() => {
 							onClose();
 							it.onClick();
 						}}
 					>
-						{it.icon}
 						{it.label}
-					</button>
+					</Item>
 				),
 			)}
-		</div>
+		</Popover>
 	);
 }

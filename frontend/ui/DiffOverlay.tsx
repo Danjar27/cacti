@@ -1,9 +1,12 @@
 import { XIcon } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import type { FileDiff } from '../bindings/FileDiff';
+import Button from './Button';
 import { cn } from './cn';
 import { DiffPane } from './DiffView';
-import { button, mono, overlay, panelHead } from './styles';
+import Modal from './Modal';
+import { PaneBar } from './Pane';
+import { mono } from './styles';
 
 /** Modal diff window; `load` fetches the diff. Esc closes. */
 export default function DiffOverlay({
@@ -29,20 +32,15 @@ export default function DiffOverlay({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 	return (
-		<div className={overlay} onClick={onClose}>
-			<div
-				className="flex h-[88vh] w-[92vw] flex-col overflow-hidden rounded-lg border border-outline bg-neutral-container"
-				onClick={(e) => e.stopPropagation()}
-			>
-				<div className={panelHead}>
-					<span className={cn(mono, 'min-w-0 truncate text-on-neutral')}>{title}</span>
-					<div className="flex-1" />
-					<button type="button" className={button.icon} onClick={onClose} aria-label="Close">
-						<XIcon size={16} aria-hidden="true" />
-					</button>
-				</div>
-				<DiffPane oldPath={oldPath} comparison={`commit ${hash}^ → ${hash}`} diff={diff} error={error} />
-			</div>
-		</div>
+		<Modal label={title} onClose={onClose} className="h-[88vh] w-[92vw]">
+			<PaneBar className="px-4">
+				<span className={cn(mono, 'min-w-0 truncate text-on-neutral')}>{title}</span>
+				<div className="flex-1" />
+				<Button variant="quiet" icon onClick={onClose} aria-label="Close">
+					<XIcon size={16} aria-hidden="true" />
+				</Button>
+			</PaneBar>
+			<DiffPane oldPath={oldPath} comparison={`commit ${hash}^ → ${hash}`} diff={diff} error={error} />
+		</Modal>
 	);
 }

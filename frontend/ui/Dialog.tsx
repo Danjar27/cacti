@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import Button from './Button';
 import Checkbox from './Checkbox';
 import { cn } from './cn';
-import { button, dialog, dialogButtons, dialogTitle, field, overlay, small } from './styles';
+import { Field, TextArea } from './Field';
+import Modal from './Modal';
+import { dialogButtons, dialogTitle, small } from './styles';
 
 export type DialogSpec = {
 	title: string;
@@ -55,15 +58,13 @@ export function DialogHost() {
 	const canOk = !p.input || p.input.optional || value.trim().length > 0;
 	const submit = () => canOk && close({ value: value.trim(), checked });
 	return (
-		<div className={overlay} data-overlay onMouseDown={() => close(null)}>
+		<Modal label={p.title} onClose={() => close(null)} className="w-110">
 			<form
-				className={dialog}
-				onMouseDown={(e) => e.stopPropagation()}
+				className="flex flex-col gap-4 p-6"
 				onSubmit={(e) => {
 					e.preventDefault();
 					submit();
 				}}
-				onKeyDown={(e) => e.key === 'Escape' && close(null)}
 			>
 				<div className={dialogTitle}>{p.title}</div>
 				{p.message && <p className="text-on-neutral-variant">{p.message}</p>}
@@ -72,9 +73,9 @@ export function DialogHost() {
 					<label className="flex flex-col gap-1">
 						{p.input.label && <span className={cn(small, 'text-on-neutral-variant')}>{p.input.label}</span>}
 						{p.input.multiline ? (
-							<textarea
+							<TextArea
 								ref={input}
-								className={cn(field, 'h-auto min-w-100 resize-y py-2')}
+								className="min-w-100 resize-y"
 								rows={6}
 								value={value}
 								placeholder={p.input.placeholder}
@@ -83,9 +84,8 @@ export function DialogHost() {
 								autoFocus
 							/>
 						) : (
-							<input
+							<Field
 								ref={input}
-								className={field}
 								value={value}
 								placeholder={p.input.placeholder}
 								onChange={(e) => setValue(e.target.value)}
@@ -101,19 +101,12 @@ export function DialogHost() {
 					</label>
 				)}
 				<div className={dialogButtons}>
-					<button type="button" className={button.base} onClick={() => close(null)}>
-						Cancel
-					</button>
-					<button
-						type="submit"
-						className={cn({ [button.danger]: p.danger, [button.primary]: !p.danger })}
-						disabled={!canOk}
-						autoFocus={!p.input}
-					>
+					<Button onClick={() => close(null)}>Cancel</Button>
+					<Button type="submit" variant={p.danger ? 'danger' : 'primary'} disabled={!canOk} autoFocus={!p.input}>
 						{p.ok ?? 'OK'}
-					</button>
+					</Button>
 				</div>
 			</form>
-		</div>
+		</Modal>
 	);
 }

@@ -29,7 +29,7 @@ Shared looks are class strings in `frontend/ui/styles.ts`. Nothing makes a view 
 
 **Figtree for the interface, Geist Mono for code.** The mockup first used DM Mono, whose `1` and `l` look alike in a diff.
 
-**Lane colors.** Lanes 1 to 4 are `primary`, `caution`, `added` and `branch`; 5 to 8 keep each theme's present values unless one falls under 3:1 on the panel.
+**Lane colors.** Each theme keeps its present lanes, which were picked to differ from one another; Deep Dark takes Cacti's old ones. Cacti gets its own, led by its pink. Deriving lanes from the role colors was tried and rejected: it made two pairs in Grove, and one in Cacti and Deep Dark, nearly equal.
 
 **Tiles are radio groups** built on native radio inputs, for arrow keys and screen readers. Today they are plain buttons.
 

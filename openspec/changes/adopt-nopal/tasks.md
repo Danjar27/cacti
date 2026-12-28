@@ -1,15 +1,15 @@
 ## 1. Tokens
 
-- [ ] 1.1 Add shape, state and `neutral-container-low` tokens to `theme.css`; swap in Figtree and drop Geist and Space Grotesk. Verify: `bun run typecheck` and the app renders in the new face
-- [ ] 1.2 Apply `palettes.css` to the theme files, adding `deep-dark.css`, and set the lane colors. Verify: the design tokens story in all eight theme and mode pairs
-- [ ] 1.3 Add a test that reads every theme file and checks the 4.5:1 text and 1.15:1 panel floors. Verify: it passes, and fails when a value is broken on purpose
+- [x] 1.1 Add shape, state and `neutral-container-low` tokens to `theme.css`; swap in Figtree and drop Geist and Space Grotesk. Verify: `bun run typecheck` and the app renders in the new face
+- [x] 1.2 Apply `palettes.css` to the theme files, adding `deep-dark.css`, and set the lane colors. Verify: the design tokens story in all eight theme and mode pairs
+- [x] 1.3 Add a test that reads every theme file and checks the 4.5:1 text and 1.15:1 panel floors. Verify: it passes, and fails when a value is broken on purpose
 
 ## 2. Shared components
 
-- [ ] 2.1 `Button` (primary, secondary, danger, quiet; icon and small sizes) and `Field`, with stories for every state. Verify: stories match the mockup's Parts section
-- [ ] 2.2 `Nav` (horizontal and vertical) and `Row` with the current and selected states, and stories. Verify: a story with a hovered row beside a selected one shows the gap
-- [ ] 2.3 `Pane`, `Popover`, `Modal`, `Banner` and `Tile`, with stories. Verify: stories in all four themes
-- [ ] 2.4 Rebuild `Select`, `ContextMenu`, `Dialog`, `Checkbox`, `SearchField`, `DiffOverlay` and `FileTree` on them. Verify: existing stories and tests pass
+- [x] 2.1 `Button` (primary, secondary, danger, quiet; icon and small sizes) and `Field`, with stories for every state. Verify: stories match the mockup's Parts section
+- [x] 2.2 `Nav` (horizontal and vertical) and `Row` with the current and selected states, and stories. Verify: a story with a hovered row beside a selected one shows the gap
+- [x] 2.3 `Pane`, `Popover`, `Modal`, `Banner` and `Tile`, with stories. Verify: stories in all four themes
+- [x] 2.4 Rebuild `Select`, `ContextMenu`, `Dialog`, `Checkbox`, `SearchField`, `DiffOverlay` and `FileTree` on them. Verify: existing stories and tests pass
 
 ## 3. Views
 

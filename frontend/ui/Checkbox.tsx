@@ -19,7 +19,7 @@ export default function Checkbox({ className, indeterminate, ...props }: Props) 
 						el.indeterminate = !!indeterminate;
 					}
 				}}
-				className="peer size-4 cursor-pointer appearance-none rounded-sm border border-outline bg-neutral-container-high outline-none transition-colors checked:border-primary checked:bg-primary indeterminate:border-primary indeterminate:bg-primary hover:border-on-neutral-variant checked:hover:border-primary focus-visible:border-primary"
+				className="peer size-4 cursor-pointer appearance-none rounded-[5px] bg-neutral-container-low inset-ring-[1.5px] inset-ring-on-neutral-variant transition-colors checked:bg-primary checked:inset-ring-0 indeterminate:bg-primary indeterminate:inset-ring-0"
 				{...props}
 			/>
 			<CheckIcon
