@@ -7,7 +7,7 @@ import {
 	StackIcon,
 } from '@phosphor-icons/react';
 import { open } from '@tauri-apps/plugin-dialog';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { act, cleanError } from './actions';
 import * as api from './api';
 import type { RepoInfo } from './bindings/RepoInfo';
@@ -169,7 +169,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 			});
 	}, [openPath, restore, reopen, active]);
 
-	// The tab strip's menu acts on the active project.
+	// The rail's menu acts on the active project.
 	useEffect(() => {
 		if (!active) {
 			return;
@@ -265,10 +265,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 	);
 	return (
 		<div className="flex h-full flex-col gap-0">
-			<header data-tauri-drag-region className="grid h-12 flex-none grid-cols-[1fr_auto_1fr] items-center gap-2 px-2">
-				<div data-tauri-drag-region className="flex h-full min-w-0 items-center px-2 text-body text-on-neutral-variant">
-					{busy && <span className="truncate">{busy}…</span>}
-				</div>
+			<Header busy={busy}>
 				<Nav label="Views" onWindow>
 					{tabItem('branches', 'Branches', GitBranchIcon)}
 					{tabItem('files', 'Files', FilesIcon)}
@@ -296,7 +293,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 					</div>
 					<OpenIn />
 				</div>
-			</header>
+			</Header>
 			{op && <OpBanner op={op} conflicts={counts.conflicts} tab={tab} onShowConflicts={() => setTab('changes')} />}
 			<Checkout value={repo}>
 				<main className="flex min-h-0 flex-1" key={repo.root}>
@@ -338,6 +335,21 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 			<SearchHost root={repo.root} active={active} go={go} />
 			{settingsDialog}
 		</div>
+	);
+}
+
+/** The window's top bar. It reaches back over the project rail, so its middle is the window's and its left end clears the traffic lights. */
+function Header({ busy, children }: { busy: string | null; children: ReactNode }) {
+	return (
+		<header
+			data-tauri-drag-region
+			className="-ml-(--rail-width) grid h-12 flex-none grid-cols-[1fr_auto_1fr] items-center gap-2 px-2"
+		>
+			<div data-tauri-drag-region className="flex h-full min-w-0 items-center pl-20 text-body text-on-neutral-variant">
+				{busy && <span className="truncate">{busy}…</span>}
+			</div>
+			{children}
+		</header>
 	);
 }
 

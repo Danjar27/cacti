@@ -86,6 +86,7 @@
 :root {
 	--row-height: 32px;
 	--row-gap: 4px;
+	--rail-width: 56px;
 }
 
 @layer base {

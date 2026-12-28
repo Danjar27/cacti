@@ -30,7 +30,7 @@ const pickFolder = async (title: string) => {
 	return typeof dir === 'string' ? dir : null;
 };
 
-/** The logo in the tab strip: open, clone or switch project, settings, version. */
+/** The logo atop the project rail: open, clone or switch project, settings, version. */
 export default function ProjectMenu({ root, onOpen, onPick, onSettings }: Props) {
 	const [recent, setRecent] = useState<string[]>([]);
 	// Every open tab renders its own menu.
@@ -65,12 +65,12 @@ export default function ProjectMenu({ root, onOpen, onPick, onSettings }: Props)
 	const others = recent.filter((r) => r !== root);
 	return (
 		<>
-			<Button variant="quiet" icon className="mr-2" popoverTarget={ID} title="Cacti" aria-label="Cacti menu">
+			<Button variant="quiet" icon popoverTarget={ID} title="Cacti" aria-label="Cacti menu">
 				<Logo size={18} />
 			</Button>
 			<Popover
 				id={ID}
-				className="top-11 left-22 in-[.browser]:left-3 max-h-[70vh] w-80 overflow-auto"
+				className="top-12 left-(--rail-width) max-h-[70vh] w-80 overflow-auto"
 				onToggle={(e) => {
 					if (e.newState === 'open') {
 						api.recentRepos().then(setRecent, () => setRecent([]));

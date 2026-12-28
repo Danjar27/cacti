@@ -43,8 +43,6 @@ export function Nav({
 type ItemProps = ComponentProps<'button'> & {
 	current?: boolean;
 	icon?: ReactNode;
-	/** A round 20px picture in place of `icon`, set evenly into the capsule's end. */
-	avatar?: ReactNode;
 	count?: number;
 	size?: 'md' | 'sm';
 	/** Adds a small close button beside the label. Set `closeLabel` with it. */
@@ -56,7 +54,6 @@ type ItemProps = ComponentProps<'button'> & {
 export function NavItem({
 	current,
 	icon,
-	avatar,
 	count,
 	size = 'md',
 	onClose,
@@ -83,17 +80,15 @@ export function NavItem({
 				type={type}
 				aria-current={current ? 'true' : undefined}
 				className={cn(
-					'flex h-full min-w-0 flex-1 items-center gap-2 whitespace-nowrap rounded-[inherit] outline-none',
+					'flex h-full min-w-0 flex-1 items-center gap-2 whitespace-nowrap rounded-[inherit] pl-(--item-pad) outline-none',
 					{
-						'pl-(--item-pad)': !avatar,
-						'pl-1': !!avatar,
 						'pr-(--item-pad)': !onClose,
 						'pr-[6px]': !!onClose,
 					},
 				)}
 				{...props}
 			>
-				{avatar ?? icon}
+				{icon}
 				<span className="min-w-0 truncate">{children}</span>
 				{count !== undefined && <span className="text-caption font-medium">{count}</span>}
 			</button>
