@@ -38,12 +38,10 @@ type Props = {
 	filter: string;
 	/** Show only this author's commits; empty for everyone. */
 	author: string;
-	/** Reports the authors found in the loaded commits. */
-	onAuthors: (names: string[]) => void;
 	/** Which columns to show. */
 	columns: Shown;
-	/** Filter menus that replace the Branches and Author titles. */
-	filters: { branches: React.ReactNode; author: React.ReactNode };
+	/** The filter menu that replaces the Branches title. */
+	branchFilter: React.ReactNode;
 	/** The text of a branch or tag label. */
 	label: (r: RefLabel) => string;
 };
@@ -60,9 +58,8 @@ export default function LogTable({
 	onContext,
 	filter,
 	author,
-	onAuthors,
 	columns,
-	filters,
+	branchFilter,
 	label,
 }: Props) {
 	const [rows, setRows] = useState<LogRow[]>([]);
@@ -128,10 +125,6 @@ export default function LogTable({
 		[rows, q, author, filtering],
 	);
 
-	useEffect(() => {
-		onAuthors([...new Set(rows.map((r) => r.commit.author_name))].sort());
-	}, [rows, onAuthors]);
-
 	const virt = useVirtualizer({
 		count: visible.length,
 		getScrollElement: () => scroller.current,
@@ -163,11 +156,12 @@ export default function LogTable({
 	const graphWidth = filtering || !columns.graph ? 0 : laneWidth;
 
 	useEffect(() => {
-		const last = items[items.length - 1];
-		if (!filtering && last && last.index > rows.length - 100 && !done) {
+		const last = items[items.length - 1]?.index ?? -1;
+		// ponytail: a filter pages through history until its matches fill the view; ask Git to filter if that gets slow.
+		if (rows.length > 0 && !done && last >= visible.length - (filtering ? 1 : 100)) {
 			loadMore(rows);
 		}
-	}, [items, rows, done, loadMore, filtering]);
+	}, [items, rows, visible, done, loadMore, filtering]);
 
 	// Scroll to a commit (branch click, file history) without selecting it, paging in rows until it appears.
 	const jumped = useRef<string | null>(null);
@@ -208,7 +202,10 @@ export default function LogTable({
 
 	return (
 		<>
-			<Header columns={columns} graphWidth={graphWidth} widths={widths} filters={filters} />
+			<Header columns={columns} graphWidth={graphWidth} widths={widths} branchFilter={branchFilter} />
+			{filtering && visible.length === 0 && (
+				<div className={empty}>{done ? 'No commits match' : 'Searching older commits…'}</div>
+			)}
 			<div className={cn(scroll, 'mx-2 mb-2')} ref={scroller} tabIndex={0} onKeyDown={onKey}>
 				<div style={{ height: virt.getTotalSize(), position: 'relative' }}>
 					{items.map((it) => {
@@ -305,12 +302,12 @@ function Header({
 	columns,
 	graphWidth,
 	widths,
-	filters,
+	branchFilter,
 }: {
 	columns: Shown;
 	graphWidth: number;
 	widths: Widths;
-	filters: Props['filters'];
+	branchFilter: React.ReactNode;
 }) {
 	return (
 		<div className="mx-2 flex flex-none items-center gap-2 whitespace-nowrap px-4 pb-1 font-medium text-on-neutral-variant text-caption">
@@ -318,7 +315,7 @@ function Header({
 			<span className="min-w-32 flex-1">Commit</span>
 			{columns.branches && (
 				<span className="flex-none" style={{ width: widths.branches }}>
-					{filters.branches}
+					{branchFilter}
 				</span>
 			)}
 			{columns.tags && (
@@ -329,7 +326,7 @@ function Header({
 			{columns.hash && <span className="hidden w-16 flex-none @2xl:block">Hash</span>}
 			{columns.author && (
 				<span className="hidden flex-none @xl:block" style={{ width: widths.author }}>
-					{filters.author}
+					Author
 				</span>
 			)}
 			{columns.date && <span className="hidden w-28 flex-none text-right @md:block">Date</span>}

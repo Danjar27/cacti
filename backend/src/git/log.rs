@@ -1,5 +1,6 @@
 use crate::git::{ConsoleLog, GitError, run_git};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 use std::path::Path;
 use ts_rs::TS;
 
@@ -105,6 +106,24 @@ pub fn parse_log(raw: &str) -> Vec<Commit> {
         .collect()
 }
 
+/// Arguments for every branch, remote, tag and HEAD. Not refs/stash: `--all` would show stash commits.
+fn every_ref(repo: &Path, console: &ConsoleLog) -> Vec<&'static str> {
+    let mut args = vec!["--branches", "--remotes", "--tags"];
+    if run_git(repo, &["rev-parse", "-q", "--verify", "HEAD"], console).is_ok() {
+        args.push("HEAD");
+    }
+    args
+}
+
+/// The name of everyone with a commit in the log, sorted. Raw names, as `load_log` reports them.
+pub fn authors(repo: &Path, console: &ConsoleLog) -> Result<Vec<String>, GitError> {
+    let mut args = vec!["log", "--format=%an"];
+    args.extend(every_ref(repo, console));
+    let out = run_git(repo, &args, console)?;
+    let names: BTreeSet<&str> = out.stdout.lines().collect();
+    Ok(names.into_iter().map(String::from).collect())
+}
+
 /// `branch`: only that branch's history; `None`: every branch, remote, tag and HEAD.
 pub fn load_log(
     repo: &Path,
@@ -127,11 +146,7 @@ pub fn load_log(
         // --end-of-options: a name like `--all` is a revision, never a flag.
         args.extend(["--end-of-options", b]);
     } else {
-        // Not refs/stash: `--all` would show stash commits.
-        args.extend(["--branches", "--remotes", "--tags"]);
-        if run_git(repo, &["rev-parse", "-q", "--verify", "HEAD"], console).is_ok() {
-            args.push("HEAD");
-        }
+        args.extend(every_ref(repo, console));
     }
     match run_git(repo, &args, console) {
         Ok(out) => Ok(parse_log(&out.stdout)),
@@ -236,6 +251,22 @@ mod tests {
         assert_eq!(c.timestamp, 1_700_000_000);
         assert!(commits[1].parents.is_empty());
         assert!(!commits[1].is_head);
+    }
+
+    #[test]
+    fn authors_come_from_every_branch_once() {
+        let repo = TempRepo::new();
+        let c = ConsoleLog::default();
+        assert!(authors(repo.path(), &c).unwrap().is_empty());
+        repo.commit("f", "1", "one");
+        repo.git(&["checkout", "-q", "-b", "side"]);
+        repo.git(&["config", "user.name", "Zoe Side"]);
+        repo.commit("f", "2", "two");
+        repo.commit("f", "3", "three");
+        repo.git(&["checkout", "-q", "-"]);
+        let names = authors(repo.path(), &c).unwrap();
+        assert_eq!(names.len(), 2);
+        assert_eq!(names[1], "Zoe Side");
     }
 
     #[test]

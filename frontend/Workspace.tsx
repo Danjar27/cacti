@@ -1,4 +1,11 @@
-import { ArrowClockwiseIcon, FilesIcon, GitBranchIcon, GitDiffIcon, StackIcon } from '@phosphor-icons/react';
+import {
+	ArrowClockwiseIcon,
+	FilesIcon,
+	GitBranchIcon,
+	GitDiffIcon,
+	MagnifyingGlassIcon,
+	StackIcon,
+} from '@phosphor-icons/react';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { act, cleanError } from './actions';
@@ -258,22 +265,37 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 	);
 	return (
 		<div className="flex h-full flex-col gap-0">
-			<header data-tauri-drag-region className="flex h-12 flex-none items-center gap-2 px-2">
+			<header data-tauri-drag-region className="grid h-12 flex-none grid-cols-[1fr_auto_1fr] items-center gap-2 px-2">
+				<div data-tauri-drag-region className="flex h-full min-w-0 items-center px-2 text-body text-on-neutral-variant">
+					{busy && <span className="truncate">{busy}…</span>}
+				</div>
 				<Nav label="Views" onWindow>
 					{tabItem('branches', 'Branches', GitBranchIcon)}
 					{tabItem('files', 'Files', FilesIcon)}
 					{tabItem('changes', 'Changes', GitDiffIcon, counts.changes)}
 					{tabItem('stashes', 'Stashes', StackIcon, counts.stashes)}
 				</Nav>
-				<div data-tauri-drag-region className="h-full flex-1" />
-				{busy && <span className="mr-1 text-body text-on-neutral-variant">{busy}…</span>}
-				<div className="relative flex">
-					<Button variant="quiet" icon title="Refresh" aria-label="Refresh" onClick={refresh}>
-						<ArrowClockwiseIcon size={16} aria-hidden="true" />
-					</Button>
-					{hints && <span className={keyHint}>{prettyCombo(bindings.refresh)}</span>}
+				<div data-tauri-drag-region className="flex h-full items-center justify-end gap-2">
+					<div className="relative flex">
+						<Button
+							variant="quiet"
+							icon
+							title="Search this project"
+							aria-label="Search this project"
+							onClick={() => runHotkey('search')}
+						>
+							<MagnifyingGlassIcon size={16} aria-hidden="true" />
+						</Button>
+						{hints && <span className={keyHint}>{prettyCombo(bindings.search)}</span>}
+					</div>
+					<div className="relative flex">
+						<Button variant="quiet" icon title="Refresh" aria-label="Refresh" onClick={refresh}>
+							<ArrowClockwiseIcon size={16} aria-hidden="true" />
+						</Button>
+						{hints && <span className={keyHint}>{prettyCombo(bindings.refresh)}</span>}
+					</div>
+					<OpenIn />
 				</div>
-				<OpenIn />
 			</header>
 			{op && <OpBanner op={op} conflicts={counts.conflicts} tab={tab} onShowConflicts={() => setTab('changes')} />}
 			<Checkout value={repo}>

@@ -116,6 +116,13 @@ export default function BranchesTab({
 
 	// The log only reloads when refs or HEAD move, so focus/refresh keeps your scroll position.
 	const logKey = useMemo(() => `${head}|${refs.map((r) => r.kind + r.name + r.target).join(',')}`, [refs, head]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: logKey signals that the history moved.
+	useEffect(() => {
+		api
+			.getAuthors()
+			.then(setAuthors)
+			.catch(() => setAuthors([]));
+	}, [logKey]);
 	const current = refs.find((r) => r.is_current);
 	const label = useMemo(() => shortNames(refs), [refs]);
 	// Esc closes the commit details, unless something on top of them takes it first. Capture
@@ -208,34 +215,30 @@ export default function BranchesTab({
 			<Pane className="@container min-w-90 flex-1">
 				<PaneBar>
 					<SearchField placeholder="Text, hash or author" value={filter} onChange={(e) => setFilter(e.target.value)} />
+					<Select
+						className={cn('max-w-40', { 'text-primary': author })}
+						label="Author shown in the log"
+						placeholder="Any author"
+						value={author}
+						onChange={setAuthor}
+						options={[{ value: '', label: 'Any author' }, ...authors.map((a) => ({ value: a, label: a }))]}
+					/>
 					<ColumnsMenu shown={shown} onToggle={toggleColumn} />
 				</PaneBar>
 				<LogTable
-					filters={{
-						branches: (
-							<Select
-								className={cn(headFilter, { 'text-primary': logBranch })}
-								label="Branch shown in the log"
-								placeholder="Branches"
-								value={logBranch ?? ''}
-								onChange={(v) => setLogBranch(v || null)}
-								options={[
-									{ value: '', label: 'All branches' },
-									...refs.filter((r) => r.kind !== 'Tag').map((r) => ({ value: r.name, label: r.name })),
-								]}
-							/>
-						),
-						author: (
-							<Select
-								className={cn(headFilter, { 'text-primary': author })}
-								label="Author shown in the log"
-								placeholder="Author"
-								value={author}
-								onChange={setAuthor}
-								options={[{ value: '', label: 'All authors' }, ...authors.map((a) => ({ value: a, label: a }))]}
-							/>
-						),
-					}}
+					branchFilter={
+						<Select
+							className={cn(headFilter, { 'text-primary': logBranch })}
+							label="Branch shown in the log"
+							placeholder="Branches"
+							value={logBranch ?? ''}
+							onChange={(v) => setLogBranch(v || null)}
+							options={[
+								{ value: '', label: 'All branches' },
+								...refs.filter((r) => r.kind !== 'Tag').map((r) => ({ value: r.name, label: r.name })),
+							]}
+						/>
+					}
 					version={logKey}
 					branch={logBranch}
 					selected={selected}
@@ -245,7 +248,6 @@ export default function BranchesTab({
 					filter={filter}
 					author={author}
 					columns={shown}
-					onAuthors={setAuthors}
 					label={label}
 					onContext={(r, e) => {
 						setContext(r.commit.hash);
