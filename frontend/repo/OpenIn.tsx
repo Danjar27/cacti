@@ -37,7 +37,6 @@ export default function OpenIn() {
 				action={
 					<Button
 						variant="quiet"
-						className="px-[12px]"
 						title={`Open in ${current.label}`}
 						aria-label={`Open in ${current.label}`}
 						onClick={() => open(current.id)}
@@ -50,7 +49,6 @@ export default function OpenIn() {
 					<Button
 						variant="quiet"
 						icon
-						className="w-[28px]"
 						title="Choose app"
 						aria-label="Choose app"
 						popoverTarget={ID}

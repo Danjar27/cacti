@@ -86,7 +86,18 @@
 :root {
 	--row-height: 32px;
 	--row-gap: 4px;
+	/* The size of every button, field and tab; ui/Button.tsx turns it into classes. */
+	--control-height: 32px;
+	--control-pad: 16px;
+	/* The space between a track (segmented control, split button) and its items. */
+	--track-pad: 4px;
 	--rail-width: 56px;
+	/* The corner of an item in a horizontal track. */
+	--radius-item: 6px;
+	/* Between panels, and between a panel and what surrounds it. */
+	--pane-gap: 8px;
+	/* The window's top and bottom bars: a track with a pane gap above and below. */
+	--bar-height: calc(var(--control-height) + 2 * var(--track-pad) + 2 * var(--pane-gap));
 }
 
 @layer base {
@@ -155,6 +166,23 @@
 	input[type="checkbox"] {
 		accent-color: var(--color-primary);
 	}
+}
+
+/* Items in a horizontal track are round at the track's two ends and slightly curved where they meet. An item may be
+   wrapped, for a hint beside it. The end radius is half the height, not 9999px, which would flatten the other corners. */
+.track > *,
+.track > * > [data-capsule] {
+	border-radius: var(--radius-item);
+}
+.track > :first-child,
+.track > :first-child > [data-capsule] {
+	border-start-start-radius: calc(var(--control-height) / 2);
+	border-end-start-radius: calc(var(--control-height) / 2);
+}
+.track > :last-child,
+.track > :last-child > [data-capsule] {
+	border-start-end-radius: calc(var(--control-height) / 2);
+	border-end-end-radius: calc(var(--control-height) / 2);
 }
 
 [data-row] {

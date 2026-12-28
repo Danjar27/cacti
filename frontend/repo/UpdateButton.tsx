@@ -45,7 +45,6 @@ export default function UpdateButton() {
 	return (
 		<Button
 			variant={update ? 'primary' : 'quiet'}
-			size="sm"
 			icon
 			className={cn({ 'animate-pulse': busy })}
 			onClick={run}

@@ -25,7 +25,7 @@ const PANELS = [
 export default function StatusBar({ root, branch, detached, changes, panel, onToggle, hints }: Props) {
 	const parts = root.split('/').filter(Boolean).slice(-3);
 	return (
-		<footer className="flex h-12 flex-none items-center gap-4 px-4">
+		<footer className="flex h-(--bar-height) flex-none items-center gap-4 px-4">
 			<div className="flex min-w-0 items-center gap-2 overflow-hidden" title={root}>
 				{parts.map((part, i) => (
 					<div key={parts.slice(0, i + 1).join('/')} className="flex min-w-0 items-center gap-2">
@@ -54,12 +54,7 @@ export default function StatusBar({ root, branch, detached, changes, panel, onTo
 			<Nav label="Panels" onWindow>
 				{PANELS.map(({ id, label, Icon }) => (
 					<div key={id} className="relative flex">
-						<NavItem
-							size="sm"
-							current={panel === id}
-							icon={<Icon size={14} aria-hidden="true" />}
-							onClick={() => onToggle(id)}
-						>
+						<NavItem current={panel === id} icon={<Icon size={14} aria-hidden="true" />} onClick={() => onToggle(id)}>
 							{label}
 						</NavItem>
 						{hints && <span className={keyHint}>{prettyCombo(hints[id])}</span>}

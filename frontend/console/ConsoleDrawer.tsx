@@ -18,7 +18,7 @@ export default function ConsoleDrawer({ version, onClose }: { version: number; o
 		return () => clearInterval(t);
 	}, [version]);
 	return (
-		<Pane className="mx-2 mt-2 h-55 flex-none">
+		<Pane className="mx-(--pane-gap) mt-(--pane-gap) h-55 flex-none">
 			<PaneBar>
 				<span className="pl-2 text-on-neutral">Console</span>
 				<span className="text-caption text-on-neutral-variant">{entries.length} commands</span>

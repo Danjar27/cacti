@@ -134,7 +134,6 @@ function Shortcuts({ bindings, onChange }: Pick<Props, 'bindings' | 'onChange'>)
 							<div key={h.id} className={row}>
 								<span className="flex-1">{h.label}</span>
 								<Button
-									size="sm"
 									variant={recording === h.id ? 'primary' : 'secondary'}
 									className="min-w-24"
 									onClick={() => setRecording(recording === h.id ? null : h.id)}
@@ -143,7 +142,6 @@ function Shortcuts({ bindings, onChange }: Pick<Props, 'bindings' | 'onChange'>)
 								</Button>
 								<Button
 									variant="quiet"
-									size="sm"
 									icon
 									aria-label={`Reset ${h.label}`}
 									title="Reset to default"

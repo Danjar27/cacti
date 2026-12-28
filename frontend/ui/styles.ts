@@ -5,7 +5,7 @@ import type { FileStatus } from '../bindings/FileStatus';
 export const keyHint =
 	'pointer-events-none absolute -top-2.5 -right-1 z-10 rounded-tag bg-neutral-container-high px-2 text-caption font-semibold text-on-neutral shadow-popover';
 export const count = 'text-caption font-medium text-on-neutral-variant';
-export const columns = 'flex min-h-0 min-w-0 flex-1 px-2';
+export const columns = 'flex min-h-0 min-w-0 flex-1 px-(--pane-gap)';
 export const scroll = 'min-h-0 flex-1 overflow-auto';
 export const empty = 'p-6 text-center text-on-neutral-variant';
 export const errorText = 'mt-2 text-error';

@@ -112,7 +112,7 @@ export default function StashesTab({ version }: { version: number }) {
 
 	if (stashes.length === 0) {
 		return (
-			<Pane className={cn(empty, 'mx-2 flex-1 items-center justify-center')}>
+			<Pane className={cn(empty, 'mx-(--pane-gap) flex-1 items-center justify-center')}>
 				No stashes. Use “Stash…” in Changes to shelve work in progress.
 			</Pane>
 		);

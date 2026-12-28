@@ -266,7 +266,6 @@ export default function ChangesTab({ version }: { version: number }) {
 										paths.length === 0 && (
 											<Button
 												variant="quiet"
-												size="sm"
 												icon
 												title="Delete changelist"
 												aria-label="Delete changelist"

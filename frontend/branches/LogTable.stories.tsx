@@ -17,7 +17,6 @@ const meta = {
 		author: '',
 		onSelect: fn(),
 		columns: loadColumns(''),
-		branchFilter: 'Branches',
 		label: (r) => r.name,
 	},
 } satisfies Meta<typeof LogTable>;

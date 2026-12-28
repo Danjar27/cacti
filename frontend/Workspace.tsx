@@ -343,7 +343,7 @@ function Header({ busy, children }: { busy: string | null; children: ReactNode }
 	return (
 		<header
 			data-tauri-drag-region
-			className="-ml-(--rail-width) grid h-12 flex-none grid-cols-[1fr_auto_1fr] items-center gap-2 px-2"
+			className="-ml-(--rail-width) grid h-(--bar-height) flex-none grid-cols-[1fr_auto_1fr] items-center gap-2 px-2"
 		>
 			<div data-tauri-drag-region className="flex h-full min-w-0 items-center pl-20 text-body text-on-neutral-variant">
 				{busy && <span className="truncate">{busy}…</span>}

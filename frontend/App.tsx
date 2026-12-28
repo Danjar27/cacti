@@ -77,7 +77,7 @@ export default function App() {
 		<div className="flex h-full">
 			<div className="flex flex-none flex-col">
 				{/* Level with each workspace's header, which holds the macOS traffic lights. */}
-				<div data-tauri-drag-region className="h-12 flex-none" />
+				<div data-tauri-drag-region className="h-(--bar-height) flex-none" />
 				<Rail
 					label="Projects"
 					top={

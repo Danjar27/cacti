@@ -109,8 +109,24 @@ export default function ProjectMenu({ root, onOpen, onPick, onSettings }: Props)
 	);
 }
 
-/** A colored initial per project, so recent ones are told apart at a glance. */
+// The menu and the rail ask for the same projects again and again; each is looked up once per launch.
+const icons = new Map<string, Promise<string | null>>();
+const findIcon = (path: string) => {
+	const found = icons.get(path) ?? api.projectIcon(path).catch(() => null);
+	icons.set(path, found);
+	return found;
+};
+
+/** The project's own icon, or a colored initial, so projects are told apart at a glance. */
 export function Avatar({ path, className = 'size-8 text-body' }: { path: string; className?: string }) {
+	const [icon, setIcon] = useState<string | null>(null);
+	useEffect(() => {
+		let live = true;
+		findIcon(path).then((found) => live && setIcon(found));
+		return () => {
+			live = false;
+		};
+	}, [path]);
 	const initials = (path.split('/').pop() ?? '')
 		.split(/[-_. ]+/)
 		.filter(Boolean)
@@ -118,6 +134,16 @@ export function Avatar({ path, className = 'size-8 text-body' }: { path: string;
 		.map((w) => w[0].toUpperCase())
 		.join('');
 	const hash = [...path].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+	if (icon) {
+		return (
+			<img
+				src={icon}
+				alt=""
+				className={cn('flex-none rounded-full object-cover', className)}
+				onError={() => setIcon(null)}
+			/>
+		);
+	}
 	return (
 		<span
 			className={cn('flex flex-none items-center justify-center rounded-full font-semibold text-neutral', className)}
