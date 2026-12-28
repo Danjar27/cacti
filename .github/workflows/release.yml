@@ -13,7 +13,8 @@ concurrency:
 
 jobs:
   macos:
-    runs-on: macos-latest
+    # Arm64 runners are often never assigned; the Intel pool cross-compiles the Apple Silicon app.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
       # Updater bundles need the signing key, so only CI turns them on; local builds skip them.
@@ -24,6 +25,8 @@ jobs:
           jq --arg v "$v" '.version = $v | .bundle.createUpdaterArtifacts = true' "$conf" > conf.tmp && mv conf.tmp "$conf"
       - uses: oven-sh/setup-bun@v2
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: backend
@@ -34,6 +37,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
+          args: --target aarch64-apple-darwin
           tagName: v__VERSION__
           releaseName: Cacti v__VERSION__
           releaseBody: Built from ${{ github.sha }}.
