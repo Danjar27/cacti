@@ -1,0 +1,4 @@
+@import "../../frontend/theme.css";
+
+/* Tailwind scans from Storybook's root, which does not reach the components. */
+@source "../../frontend";

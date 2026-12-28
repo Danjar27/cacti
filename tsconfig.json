@@ -21,6 +21,6 @@
 		"noUnusedParameters": true,
 		"noFallthroughCasesInSwitch": true
 	},
-	"include": ["frontend"],
+	"include": ["frontend", "config/storybook"],
 	"references": [{ "path": "./tsconfig.node.json" }]
 }
