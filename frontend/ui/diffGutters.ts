@@ -98,7 +98,7 @@ export const diffGutters = [
 	}),
 	EditorView.theme({
 		'.cm-diffNumbers .cm-gutterElement [data-line], .cm-diffNumbers .cm-numberSpacer': {
-			padding: '0 10px 0 14px',
+			padding: '0 8px',
 			textAlign: 'right',
 		},
 		'.cm-diffNumbers .cm-gutterElement': { color: 'var(--color-on-neutral)' },

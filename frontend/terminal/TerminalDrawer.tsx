@@ -30,7 +30,7 @@ export default function TerminalDrawer({
 		}
 		const xterm = new Terminal({
 			fontFamily: getComputedStyle(el).getPropertyValue('--font-mono'),
-			fontSize: 12,
+			fontSize: Number.parseFloat(getComputedStyle(el).getPropertyValue('--text-code')),
 			cursorBlink: true,
 			theme: termTheme(),
 		});
