@@ -1,6 +1,7 @@
 import { CaretRightIcon, GitBranchIcon, TerminalIcon, TerminalWindowIcon } from '@phosphor-icons/react';
 import { type Bindings, prettyCombo } from '../hotkeys';
 import { cn } from '../ui/cn';
+import { Nav, NavItem } from '../ui/Nav';
 import { keyHint } from '../ui/styles';
 import UpdateButton from './UpdateButton';
 
@@ -19,7 +20,6 @@ const PANELS = [
 	{ id: 'terminal', label: 'Terminal', Icon: TerminalIcon },
 	{ id: 'console', label: 'Console', Icon: TerminalWindowIcon },
 ] as const;
-const pill = 'relative flex h-6 items-center whitespace-nowrap rounded-full px-4 text-body font-medium';
 
 /** Bottom bar: where the repository is, the current branch and the console toggle. */
 export default function StatusBar({ root, branch, detached, changes, panel, onToggle, hints }: Props) {
@@ -51,19 +51,21 @@ export default function StatusBar({ root, branch, detached, changes, panel, onTo
 			</span>
 			<div className="flex-1" />
 			<UpdateButton />
-			{PANELS.map(({ id, label, Icon }) => (
-				<button
-					key={id}
-					type="button"
-					className={cn(pill, 'gap-2 text-on-neutral hover:bg-on-neutral/10', {
-						'bg-primary-container text-on-primary-container hover:bg-primary-container': panel === id,
-					})}
-					onClick={() => onToggle(id)}
-				>
-					<Icon size={14} aria-hidden="true" /> {label}
-					{hints && <span className={keyHint}>{prettyCombo(hints[id])}</span>}
-				</button>
-			))}
+			<Nav label="Panels" onWindow>
+				{PANELS.map(({ id, label, Icon }) => (
+					<div key={id} className="relative flex">
+						<NavItem
+							size="sm"
+							current={panel === id}
+							icon={<Icon size={14} aria-hidden="true" />}
+							onClick={() => onToggle(id)}
+						>
+							{label}
+						</NavItem>
+						{hints && <span className={keyHint}>{prettyCombo(hints[id])}</span>}
+					</div>
+				))}
+			</Nav>
 		</footer>
 	);
 }

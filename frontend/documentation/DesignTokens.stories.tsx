@@ -2,9 +2,12 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import theme from '../theme.css?raw';
 
 // Read from the stylesheet, so a new token shows up here without editing this file.
-const TOKENS = [...(/@theme \{([\s\S]*?)\n\}/.exec(theme)?.[1] ?? '').matchAll(/^\t(--[\w-]+):\s*([^;]+);/gm)].map(
-	([, name, value]) => ({ name, value }),
-);
+const TOKENS = [
+	...[...theme.matchAll(/@theme(?: inline)? \{([\s\S]*?)\n\}/g)]
+		.map((m) => m[1])
+		.join('\n')
+		.matchAll(/^\t(--[\w-]+):\s*([^;]+);/gm),
+].map(([, name, value]) => ({ name, value }));
 const tokens = (prefix: string) =>
 	TOKENS.filter((t) => t.name.startsWith(prefix) && !t.name.slice(2).includes('--') && t.value !== 'initial');
 
@@ -36,7 +39,12 @@ export const Colors: Story = {
 		<div>
 			{tokens('--color-').map((t) => (
 				<Token key={t.name} name={t.name} value={current(t.name, t.value)}>
-					<span className="h-8 w-24 rounded-md border border-outline" style={{ background: `var(${t.name})` }} />
+					<span
+						className="h-8 w-24 rounded-card border border-outline"
+						style={{
+							background: t.value.startsWith('var(') || t.value.startsWith('color-mix') ? t.value : `var(${t.name})`,
+						}}
+					/>
 				</Token>
 			))}
 		</div>
@@ -56,7 +64,6 @@ export const Typography: Story = {
 			{tokens('--text-').map((t) => {
 				const part = (key: string) => TOKENS.find((p) => p.name === `${t.name}--${key}`)?.value;
 				const lineHeight = part('line-height');
-				const head = ['--text-title', '--text-heading', '--text-display'].includes(t.name);
 				return (
 					<Token key={t.name} name={t.name} value={`${t.value} / ${lineHeight}`}>
 						<span
@@ -66,7 +73,6 @@ export const Typography: Story = {
 								lineHeight,
 								fontWeight: part('font-weight'),
 								letterSpacing: part('letter-spacing'),
-								fontFamily: head ? 'var(--font-head)' : undefined,
 							}}
 						>
 							Branches and commits
@@ -95,10 +101,7 @@ export const Radii: Story = {
 		<div>
 			{[...tokens('--radius-'), { name: 'rounded-full', value: '9999px' }].map((t) => (
 				<Token key={t.name} name={t.name} value={t.value}>
-					<span
-						className="h-10 w-24 border border-outline bg-neutral-container-high"
-						style={{ borderRadius: t.value }}
-					/>
+					<span className="h-10 w-24 bg-neutral-container-high" style={{ borderRadius: t.value }} />
 				</Token>
 			))}
 		</div>
@@ -111,7 +114,7 @@ export const Shadows: Story = {
 			{tokens('--shadow-').map((t) => (
 				<Token key={t.name} name={t.name} value={current(t.name, t.value)}>
 					<span
-						className="m-6 h-16 w-40 rounded-lg bg-neutral-container-high"
+						className="m-6 h-16 w-40 rounded-card bg-neutral-container-high"
 						style={{ boxShadow: `var(${t.name}, ${t.value})` }}
 					/>
 				</Token>

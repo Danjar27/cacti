@@ -2,6 +2,7 @@ import { ArrowCircleUpIcon } from '@phosphor-icons/react';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { check, type Update } from '@tauri-apps/plugin-updater';
 import { useEffect, useState } from 'react';
+import Button from '../ui/Button';
 import { cn } from '../ui/cn';
 import { ask } from '../ui/Dialog';
 import { toast } from '../ui/Toast';
@@ -42,21 +43,17 @@ export default function UpdateButton() {
 
 	const label = update ? `Update to v${update.version}` : 'Check for updates';
 	return (
-		<button
-			type="button"
-			className={cn(
-				'flex size-6 items-center justify-center rounded-full text-on-neutral enabled:hover:bg-on-neutral/10 disabled:opacity-40',
-				{
-					'bg-primary-container text-on-primary-container enabled:hover:bg-primary/25': !!update,
-					'animate-pulse': busy,
-				},
-			)}
+		<Button
+			variant={update ? 'primary' : 'quiet'}
+			size="sm"
+			icon
+			className={cn({ 'animate-pulse': busy })}
 			onClick={run}
 			disabled={busy}
 			title={label}
 			aria-label={label}
 		>
 			<ArrowCircleUpIcon size={16} aria-hidden="true" />
-		</button>
+		</Button>
 	);
 }

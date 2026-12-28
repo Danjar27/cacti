@@ -18,7 +18,7 @@ export default function GraphCell({
 	const cx = laneX(row.lane, LANE_WIDTH);
 	const cy = ROW_HEIGHT / 2;
 	return (
-		<svg width={width} height={ROW_HEIGHT} className="flex-none" aria-hidden="true">
+		<svg width={width} height={ROW_HEIGHT} className="-my-[2px] flex-none overflow-visible" aria-hidden="true">
 			{rowPaths(row, LANE_WIDTH, ROW_HEIGHT, prev).map((p, i) => (
 				<path key={i} d={p.d} stroke={color(p.color)} strokeWidth={1.6} fill="none" />
 			))}

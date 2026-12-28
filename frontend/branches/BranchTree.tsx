@@ -4,13 +4,16 @@ import type { Branch } from '../bindings/Branch';
 import type { Worktree } from '../bindings/Worktree';
 import Caret from '../ui/Caret';
 import { cn } from '../ui/cn';
-import SearchField, { searchBar } from '../ui/SearchField';
-import { count as countBadge, list, row, rowBadge, sectionHeader, small } from '../ui/styles';
+import { PaneBar } from '../ui/Pane';
+import { quiet, Row, RowList } from '../ui/Row';
+import SearchField from '../ui/SearchField';
+import { SectionHeader } from '../ui/Section';
 import { buildTree, type TreeNode } from './buildTree';
 import { loadSectionOpen, saveSectionOpen } from './pins';
 
 /** Cmd-click on a caret applies to every node of the same level; each listens for its level. */
 const toggles = new EventTarget();
+const badge = cn('ml-auto flex flex-none items-center gap-2 text-caption', quiet);
 
 function useSiblingToggle(level: string, setOpen: (open: boolean) => void) {
 	useEffect(() => {
@@ -25,8 +28,8 @@ function useSiblingToggle(level: string, setOpen: (open: boolean) => void) {
 	}, [level, setOpen]);
 }
 
-function toggleLevel(level: string, open: boolean, e: React.MouseEvent) {
-	if (e.metaKey) {
+function toggleLevel(level: string, open: boolean, metaKey: boolean) {
+	if (metaKey) {
 		toggles.dispatchEvent(new CustomEvent('toggle', { detail: { level, open } }));
 	}
 }
@@ -118,20 +121,17 @@ export default function BranchTree({
 
 	return (
 		<>
-			<div className={searchBar}>
+			<PaneBar>
 				<SearchField placeholder="Branch or tag" value={q} onChange={(e) => setQ(e.target.value)} />
-			</div>
-			<div className={list}>
+			</PaneBar>
+			<RowList>
 				{section('Local', 'LocalBranch')}
 				{section('Remote', 'RemoteBranch')}
 				{section('Tags', 'Tag')}
 				<Section title="Worktrees" count={wts.length} action={worktreeAction} searching={!!q}>
 					{wts.map((w) => (
-						<button
-							type="button"
+						<Row
 							key={w.path}
-							className={cn(row, 'hover:bg-on-neutral/5')}
-							style={{ paddingLeft: 24 }}
 							title={w.path}
 							onContextMenu={(e) => {
 								e.preventDefault();
@@ -139,12 +139,12 @@ export default function BranchTree({
 							}}
 						>
 							<span>{w.path.split('/').pop()}</span>
-							{w.is_main && <span className={cn(small, 'text-on-neutral-variant')}>main</span>}
-							<span className={rowBadge}>{w.branch ?? w.head.slice(0, 8)}</span>
-						</button>
+							{w.is_main && <span className={cn('text-caption', quiet)}>main</span>}
+							<span className={badge}>{w.branch ?? w.head.slice(0, 8)}</span>
+						</Row>
 					))}
 				</Section>
-			</div>
+			</RowList>
 		</>
 	);
 }
@@ -172,21 +172,17 @@ function Section({
 	useSiblingToggle('section', setOpen);
 	return (
 		<>
-			<div className={sectionHeader}>
-				<button
-					type="button"
-					className="flex items-center gap-1"
-					onClick={(e) => {
-						setOpen(!open);
-						toggleLevel('section', !open, e);
-					}}
-				>
-					<Caret open={open} /> {title}
-				</button>
-				<span className={countBadge}>{count}</span>
-				<span className="flex-1" />
-				{action}
-			</div>
+			<SectionHeader
+				count={count}
+				actions={action}
+				open={open}
+				onToggle={(e) => {
+					setOpen(!open);
+					toggleLevel('section', !open, e.metaKey);
+				}}
+			>
+				{title}
+			</SectionHeader>
 			{open && children}
 		</>
 	);
@@ -207,23 +203,21 @@ function Node(p: {
 	onBranchContext?: Props['onBranchContext'];
 }) {
 	const [open, setOpen] = useState(true);
-	const pad = { paddingLeft: 24 + p.depth * 16 };
 	const level = `${p.kind}${p.depth}`;
 	useSiblingToggle(level, setOpen);
 	if (!p.node.fullName) {
 		return (
 			<>
-				<button
-					type="button"
-					className={cn(row, 'mb-1 opacity-60 hover:bg-on-neutral/5')}
-					style={pad}
+				<Row
+					depth={p.depth}
+					className="opacity-60"
 					onClick={(e) => {
 						setOpen(!open);
-						toggleLevel(level, !open, e);
+						toggleLevel(level, !open, e.metaKey);
 					}}
 				>
 					<Caret open={open} /> <span className="truncate">{p.node.label}</span>
-				</button>
+				</Row>
 				{open &&
 					p.node.children.map((c) => <Node key={c.label + (c.fullName ?? '/')} {...p} node={c} depth={p.depth + 1} />)}
 			</>
@@ -233,14 +227,10 @@ function Node(p: {
 	const key = b.kind + b.name;
 	const picked = p.selected === key || p.marked.includes(key);
 	return (
-		<button
-			type="button"
-			className={cn(row, 'mb-1', {
-				'bg-on-neutral/10 text-on-neutral': picked,
-				'hover:bg-on-neutral/5': !picked,
-				'bg-primary-container': p.isolated === b.name,
-			})}
-			style={pad}
+		<Row
+			selected={picked}
+			depth={p.depth}
+			className={cn({ 'bg-primary-container': p.isolated === b.name && !picked })}
 			onClick={(e) => p.onSelect(b, e, p.order)}
 			onDoubleClick={() => p.onActivate?.(b)}
 			onContextMenu={(e) => {
@@ -262,7 +252,7 @@ function Node(p: {
 			>
 				{p.node.label}
 			</span>
-			<span className={rowBadge}>
+			<span className={badge}>
 				{b.kind === 'LocalBranch' && <UpstreamHint upstream={b.upstream} gone={b.upstream_gone} />}
 				{b.ahead > 0 && (
 					<span className="flex items-center text-added">
@@ -277,7 +267,7 @@ function Node(p: {
 					</span>
 				)}
 			</span>
-		</button>
+		</Row>
 	);
 }
 

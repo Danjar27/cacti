@@ -1,6 +1,13 @@
-import { ArrowClockwiseIcon, FilesIcon, GitBranchIcon, GitDiffIcon, StackIcon } from '@phosphor-icons/react';
+import {
+	ArrowClockwiseIcon,
+	FilesIcon,
+	GitBranchIcon,
+	GitDiffIcon,
+	MagnifyingGlassIcon,
+	StackIcon,
+} from '@phosphor-icons/react';
 import { open } from '@tauri-apps/plugin-dialog';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { act, cleanError } from './actions';
 import * as api from './api';
 import type { RepoInfo } from './bindings/RepoInfo';
@@ -21,9 +28,10 @@ import SettingsDialog, { type Section } from './settings/SettingsDialog';
 import { restoreEnabled } from './settings/startup';
 import StashesTab from './stashes/StashesTab';
 import TerminalDrawer from './terminal/TerminalDrawer';
-import { cn } from './ui/cn';
+import Button from './ui/Button';
 import { ask } from './ui/Dialog';
-import { button, count, keyHint } from './ui/styles';
+import { Nav, NavItem } from './ui/Nav';
+import { keyHint } from './ui/styles';
 import { toast } from './ui/Toast';
 import { useReveal } from './useReveal';
 
@@ -161,7 +169,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 			});
 	}, [openPath, restore, reopen, active]);
 
-	// The tab strip's menu acts on the active project.
+	// The rail's menu acts on the active project.
 	useEffect(() => {
 		if (!active) {
 			return;
@@ -241,45 +249,51 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 	}
 
 	const branchLabel = repo.head.branch ?? repo.head.short_hash ?? 'HEAD';
-	const tabBtn = (id: Tab, label: string, Icon: typeof GitBranchIcon, n?: number) => (
-		<button
-			type="button"
-			className={cn('relative flex h-8 items-center gap-2 rounded-md px-4 font-medium', {
-				'bg-neutral-container-high text-on-neutral': tab === id,
-				'text-on-neutral-variant hover:bg-on-neutral/5 hover:text-on-neutral': tab !== id,
-			})}
-			onClick={() => setTab(id)}
-			title={`${label} (⌘${TABS.indexOf(id) + 1})`}
-		>
-			<Icon size={15} aria-hidden="true" />
-			{label}
+	const tabItem = (id: Tab, label: string, Icon: typeof GitBranchIcon, n?: number) => (
+		<div className="relative flex">
+			<NavItem
+				current={tab === id}
+				icon={<Icon size={15} aria-hidden="true" />}
+				count={n || undefined}
+				title={`${label} (⌘${TABS.indexOf(id) + 1})`}
+				onClick={() => setTab(id)}
+			>
+				{label}
+			</NavItem>
 			{hints && <span className={keyHint}>⌘{TABS.indexOf(id) + 1}</span>}
-			{n ? <span className={cn(count, { 'text-primary': tab === id })}>{n}</span> : null}
-		</button>
+		</div>
 	);
 	return (
 		<div className="flex h-full flex-col gap-0">
-			<header data-tauri-drag-region className="flex h-12 flex-none items-center gap-2 px-4">
-				<nav className="ml-2 flex gap-1">
-					{tabBtn('branches', 'Branches', GitBranchIcon)}
-					{tabBtn('files', 'Files', FilesIcon)}
-					{tabBtn('changes', 'Changes', GitDiffIcon, counts.changes)}
-					{tabBtn('stashes', 'Stashes', StackIcon, counts.stashes)}
-				</nav>
-				<div data-tauri-drag-region className="h-full flex-1" />
-				{busy && <span className="mr-1 text-body text-on-neutral-variant">{busy}…</span>}
-				<button
-					type="button"
-					className={cn(button.icon, 'relative')}
-					title="Refresh"
-					aria-label="Refresh"
-					onClick={refresh}
-				>
-					<ArrowClockwiseIcon size={16} aria-hidden="true" />
-					{hints && <span className={keyHint}>{prettyCombo(bindings.refresh)}</span>}
-				</button>
-				<OpenIn />
-			</header>
+			<Header busy={busy}>
+				<Nav label="Views" onWindow>
+					{tabItem('branches', 'Branches', GitBranchIcon)}
+					{tabItem('files', 'Files', FilesIcon)}
+					{tabItem('changes', 'Changes', GitDiffIcon, counts.changes)}
+					{tabItem('stashes', 'Stashes', StackIcon, counts.stashes)}
+				</Nav>
+				<div data-tauri-drag-region className="flex h-full items-center justify-end gap-2">
+					<div className="relative flex">
+						<Button
+							variant="quiet"
+							icon
+							title="Search this project"
+							aria-label="Search this project"
+							onClick={() => runHotkey('search')}
+						>
+							<MagnifyingGlassIcon size={16} aria-hidden="true" />
+						</Button>
+						{hints && <span className={keyHint}>{prettyCombo(bindings.search)}</span>}
+					</div>
+					<div className="relative flex">
+						<Button variant="quiet" icon title="Refresh" aria-label="Refresh" onClick={refresh}>
+							<ArrowClockwiseIcon size={16} aria-hidden="true" />
+						</Button>
+						{hints && <span className={keyHint}>{prettyCombo(bindings.refresh)}</span>}
+					</div>
+					<OpenIn />
+				</div>
+			</Header>
 			{op && <OpBanner op={op} conflicts={counts.conflicts} tab={tab} onShowConflicts={() => setTab('changes')} />}
 			<Checkout value={repo}>
 				<main className="flex min-h-0 flex-1" key={repo.root}>
@@ -321,6 +335,21 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 			<SearchHost root={repo.root} active={active} go={go} />
 			{settingsDialog}
 		</div>
+	);
+}
+
+/** The window's top bar. It reaches back over the project rail, so its middle is the window's and its left end clears the traffic lights. */
+function Header({ busy, children }: { busy: string | null; children: ReactNode }) {
+	return (
+		<header
+			data-tauri-drag-region
+			className="-ml-(--rail-width) grid h-12 flex-none grid-cols-[1fr_auto_1fr] items-center gap-2 px-2"
+		>
+			<div data-tauri-drag-region className="flex h-full min-w-0 items-center pl-20 text-body text-on-neutral-variant">
+				{busy && <span className="truncate">{busy}…</span>}
+			</div>
+			{children}
+		</header>
 	);
 }
 

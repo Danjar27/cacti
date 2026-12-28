@@ -1,0 +1,49 @@
+import type { ComponentProps } from 'react';
+import { cn } from './cn';
+
+/** Put this on a row's secondary text: it follows the row's selected state. */
+export const quiet = 'row-quiet text-on-neutral-variant';
+
+/** A scrolling column of rows, with the gap rows keep from one another. */
+export function RowList({ className, ...props }: ComponentProps<'div'>) {
+	return (
+		<div
+			className={cn('flex min-h-0 flex-1 flex-col gap-(--row-gap) overflow-x-hidden overflow-y-auto p-2', className)}
+			{...props}
+		/>
+	);
+}
+
+type RowProps = Omit<ComponentProps<'button'>, 'ref'> & {
+	as?: 'button' | 'div';
+	selected?: boolean;
+	/** Two lines, with a card-like corner. */
+	tall?: boolean;
+	/** Nesting level, indented 16px each. */
+	depth?: number;
+	ref?: React.Ref<HTMLElement>;
+};
+
+/** A list row, a capsule. A button unless `as="div"`. */
+export function Row({ as: Tag = 'button', selected, tall, depth = 0, className, style, role, ...props }: RowProps) {
+	return (
+		<Tag
+			{...(Tag === 'button' && { type: 'button' as const })}
+			role={role}
+			data-selected={selected ? 'true' : undefined}
+			aria-selected={role === 'option' ? !!selected : undefined}
+			style={{ paddingLeft: 16 + depth * 16, ...style }}
+			className={cn(
+				'flex min-h-(--row-height) w-full flex-none items-center gap-2 whitespace-nowrap pr-4 text-left',
+				{
+					'rounded-row': !tall,
+					'flex-col items-stretch gap-0 rounded-[14px] py-[6px]': tall,
+					'bg-selected [&_.row-quiet]:text-on-primary-container': selected,
+					'hover:bg-hover active:bg-press': !selected,
+				},
+				className,
+			)}
+			{...(props as object)}
+		/>
+	);
+}

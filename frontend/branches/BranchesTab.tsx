@@ -4,13 +4,15 @@ import * as api from '../api';
 import type { Branch } from '../bindings/Branch';
 import type { FileChange } from '../bindings/FileChange';
 import type { Worktree } from '../bindings/Worktree';
+import Button from '../ui/Button';
 import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
 import DiffOverlay from '../ui/DiffOverlay';
-import SearchField, { searchBar } from '../ui/SearchField';
+import { Pane, PaneBar } from '../ui/Pane';
+import SearchField from '../ui/SearchField';
 import Select from '../ui/Select';
 import Splitter from '../ui/Splitter';
-import { column, columns, sectionIcon } from '../ui/styles';
+import { columns } from '../ui/styles';
 import BranchTree from './BranchTree';
 import { bulkMenu } from './bulk';
 import ColumnsMenu from './ColumnsMenu';
@@ -25,8 +27,7 @@ import { type Sync, syncItems } from './SyncActions';
 import { shortNames } from './shortNames';
 
 // A column header that opens a filter: plain text with a caret, no field chrome.
-const headFilter =
-	'h-5 w-full max-w-none rounded-sm bg-transparent px-0 font-medium text-on-neutral-variant text-caption';
+const headFilter = 'h-5 w-full max-w-none bg-transparent px-0 font-medium text-on-neutral-variant text-caption';
 
 type Props = {
 	version: number;
@@ -115,6 +116,13 @@ export default function BranchesTab({
 
 	// The log only reloads when refs or HEAD move, so focus/refresh keeps your scroll position.
 	const logKey = useMemo(() => `${head}|${refs.map((r) => r.kind + r.name + r.target).join(',')}`, [refs, head]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: logKey signals that the history moved.
+	useEffect(() => {
+		api
+			.getAuthors()
+			.then(setAuthors)
+			.catch(() => setAuthors([]));
+	}, [logKey]);
 	const current = refs.find((r) => r.is_current);
 	const label = useMemo(() => shortNames(refs), [refs]);
 	// Esc closes the commit details, unless something on top of them takes it first. Capture
@@ -148,7 +156,7 @@ export default function BranchesTab({
 
 	return (
 		<div className={columns}>
-			<div className={column} style={{ width: leftW }}>
+			<Pane style={{ width: leftW }}>
 				<BranchTree
 					refs={refs}
 					root={root}
@@ -190,50 +198,47 @@ export default function BranchesTab({
 					}}
 					onWorktreeContext={(w, e) => setMenu({ ...at(e), items: worktreeMenu(w, onOpenRepo) })}
 					worktreeAction={
-						<button
-							type="button"
-							className={sectionIcon}
+						<Button
+							variant="quiet"
+							size="sm"
+							icon
 							title="New worktree"
 							aria-label="New worktree"
 							onClick={() => newWorktree(root, null, 'HEAD')}
 						>
 							<PlusIcon aria-hidden="true" />
-						</button>
+						</Button>
 					}
 				/>
-			</div>
+			</Pane>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(160, Math.min(600, w + dx)))} />
-			<div className={cn(column, '@container min-w-90 flex-1 bg-neutral-container')}>
-				<div className={searchBar}>
+			<Pane className="@container min-w-90 flex-1">
+				<PaneBar>
 					<SearchField placeholder="Text, hash or author" value={filter} onChange={(e) => setFilter(e.target.value)} />
+					<Select
+						className={cn('max-w-40', { 'text-primary': author })}
+						label="Author shown in the log"
+						placeholder="Any author"
+						value={author}
+						onChange={setAuthor}
+						options={[{ value: '', label: 'Any author' }, ...authors.map((a) => ({ value: a, label: a }))]}
+					/>
 					<ColumnsMenu shown={shown} onToggle={toggleColumn} />
-				</div>
+				</PaneBar>
 				<LogTable
-					filters={{
-						branches: (
-							<Select
-								className={cn(headFilter, { 'text-primary': logBranch })}
-								label="Branch shown in the log"
-								placeholder="Branches"
-								value={logBranch ?? ''}
-								onChange={(v) => setLogBranch(v || null)}
-								options={[
-									{ value: '', label: 'All branches' },
-									...refs.filter((r) => r.kind !== 'Tag').map((r) => ({ value: r.name, label: r.name })),
-								]}
-							/>
-						),
-						author: (
-							<Select
-								className={cn(headFilter, { 'text-primary': author })}
-								label="Author shown in the log"
-								placeholder="Author"
-								value={author}
-								onChange={setAuthor}
-								options={[{ value: '', label: 'All authors' }, ...authors.map((a) => ({ value: a, label: a }))]}
-							/>
-						),
-					}}
+					branchFilter={
+						<Select
+							className={cn(headFilter, { 'text-primary': logBranch })}
+							label="Branch shown in the log"
+							placeholder="Branches"
+							value={logBranch ?? ''}
+							onChange={(v) => setLogBranch(v || null)}
+							options={[
+								{ value: '', label: 'All branches' },
+								...refs.filter((r) => r.kind !== 'Tag').map((r) => ({ value: r.name, label: r.name })),
+							]}
+						/>
+					}
 					version={logKey}
 					branch={logBranch}
 					selected={selected}
@@ -243,7 +248,6 @@ export default function BranchesTab({
 					filter={filter}
 					author={author}
 					columns={shown}
-					onAuthors={setAuthors}
 					label={label}
 					onContext={(r, e) => {
 						setContext(r.commit.hash);
@@ -251,13 +255,13 @@ export default function BranchesTab({
 					}}
 					context={context}
 				/>
-			</div>
+			</Pane>
 			{selected && (
 				<>
 					<Splitter onResize={(dx) => setRightW((w) => Math.max(240, Math.min(800, w - dx)))} />
-					<div className={column} style={{ width: rightW }}>
+					<Pane style={{ width: rightW }}>
 						<CommitDetails hash={selected} onOpenFile={setDiffFile} onClose={() => setSelected(null)} />
-					</div>
+					</Pane>
 				</>
 			)}
 			{diffFile && selected && (

@@ -142,6 +142,7 @@ const replies: Record<string, unknown> = {
 	get_refs: refs,
 	get_worktrees: worktrees,
 	get_log: rows,
+	get_authors: [...new Set(commits.map((c) => c.author_name))].sort(),
 	get_path_log: commits,
 	search_commits: commits,
 	rebase_plan: commits.slice(0, 4),

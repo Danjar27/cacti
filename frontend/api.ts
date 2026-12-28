@@ -51,6 +51,8 @@ export const getRepoInfo = () => invoke<RepoInfo>('get_repo_info');
 /** `branch`: only that branch's history; null for every branch. */
 export const getLog = (branch: string | null, skip: number, limit: number) =>
 	invoke<LogRow[]>('get_log', { branch, skip, limit });
+/** Everyone with a commit in the log, sorted by name. */
+export const getAuthors = () => invoke<string[]>('get_authors');
 /** Commits that touched a file or folder, newest first. */
 export const getPathLog = (path: string, limit: number) => invoke<Commit[]>('get_path_log', { path, limit });
 export const getRefs = () => invoke<Branch[]>('get_refs');

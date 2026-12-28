@@ -1,0 +1,19 @@
+language js
+
+or {
+	JsxOpeningElement(name=r"button|input|textarea|select") as $found where {
+		register_diagnostic(span=$found, message="No raw controls in a view. Use Button, Row, NavItem, Field, TextArea, Select, Checkbox or Switch from frontend/ui/.")
+	},
+	JsxSelfClosingElement(name=r"button|input|textarea|select") as $found where {
+		register_diagnostic(span=$found, message="No raw controls in a view. Use Button, Row, NavItem, Field, TextArea, Select, Checkbox or Switch from frontend/ui/.")
+	},
+	or {
+		JsStringLiteralExpression() as $found,
+		JsTemplateExpression() as $found,
+		JsxString() as $found,
+		JsLiteralMemberName() as $found
+	} where {
+		$found <: r"(?s)(?:.*[\s:\"'`])?(?:border|shadow|rounded)(?:-(?:[a-eg-z]|f[a-tv-z]|\[|\(|[0-9])[^\s]*)?(?:[\s\"'`].*)?",
+		register_diagnostic(span=$found, message="No corners, outlines or shadows in a view: they belong to the components in frontend/ui/. Only rounded-full, for dots and bars, is allowed.")
+	}
+}

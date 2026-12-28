@@ -5,6 +5,6 @@ or {
 	JsTemplateExpression() as $found,
 	JsxString() as $found
 } where {
-	$found <: r"(?s).*(?:#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|\brgba?\(|\bhsla?\(|font-\[|Geist|Menlo|monospace|sans-serif|system-ui|-apple-system).*",
+	$found <: r"(?s).*(?:#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|\brgba?\(|\bhsla?\(|font-\[|Geist|Figtree|Menlo|monospace|sans-serif|system-ui|-apple-system).*",
 	register_diagnostic(span=$found, message="No raw colors or fonts. Use the tokens of theme.css: a text-*, bg-* or font-* class, or var(--color-*) and var(--font-*).")
 }

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { button } from './styles';
+import Button from './Button';
 import { ToastHost, toast } from './Toast';
 
 const meta = {
@@ -7,15 +7,11 @@ const meta = {
 	component: ToastHost,
 	render: () => (
 		<div className="flex gap-2">
-			<button type="button" className={button.base} onClick={() => toast('Committed')}>
-				Success
-			</button>
-			<button type="button" className={button.danger} onClick={() => toast('Push rejected', 'error')}>
+			<Button onClick={() => toast('Committed')}>Success</Button>
+			<Button variant="danger" onClick={() => toast('Push rejected', 'error')}>
 				Error
-			</button>
-			<button
-				type="button"
-				className={button.base}
+			</Button>
+			<Button
 				onClick={() =>
 					toast('Hid docs', 'ok', [
 						{ label: 'Undo', onClick: () => {} },
@@ -24,14 +20,12 @@ const meta = {
 				}
 			>
 				With actions
-			</button>
-			<button
-				type="button"
-				className={button.base}
+			</Button>
+			<Button
 				onClick={() => toast("error: failed to push some refs to 'origin'\nhint: pull before pushing again.", 'error')}
 			>
 				Long error
-			</button>
+			</Button>
 		</div>
 	),
 } satisfies Meta<typeof ToastHost>;

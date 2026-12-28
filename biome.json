@@ -27,6 +27,12 @@
 			"quoteStyle": "single"
 		}
 	},
+	"overrides": [
+		{
+			"includes": ["frontend/**/*.tsx", "!frontend/ui/**", "!frontend/documentation/**", "!**/*.stories.tsx"],
+			"plugins": ["./config/biome/shared-components.grit"]
+		}
+	],
 	"linter": {
 		"rules": {
 			"preset": "recommended",

@@ -1,8 +1,11 @@
-import { CaretDownIcon, CheckIcon } from '@phosphor-icons/react';
+import { CaretDownIcon } from '@phosphor-icons/react';
 import { useId, useState } from 'react';
 import { cleanError } from '../actions';
 import * as api from '../api';
+import Button from '../ui/Button';
 import { cn } from '../ui/cn';
+import { MenuItem, Popover } from '../ui/Popover';
+import SplitButton from '../ui/SplitButton';
 import { toast } from '../ui/Toast';
 
 const APPS = [
@@ -13,7 +16,6 @@ const APPS = [
 	{ id: 'finder', label: 'Finder' },
 ];
 const KEY = 'cacti:open-in';
-const btn = 'flex h-8 items-center gap-2 text-on-neutral-variant hover:bg-on-neutral/5 hover:text-on-neutral';
 
 /** A split button: opens the repository in the last-used editor, the caret picks another one. */
 export default function OpenIn() {
@@ -30,55 +32,64 @@ export default function OpenIn() {
 	const open = (app: string) => api.openIn(app).catch((e) => toast(cleanError(e), 'error'));
 
 	return (
-		<div className="flex">
-			<button
-				type="button"
-				className={cn(btn, 'rounded-l-md pr-2 pl-4')}
-				title={`Open in ${current.label}`}
-				aria-label={`Open in ${current.label}`}
-				onClick={() => open(current.id)}
-			>
-				<AppIcon id={current.id} />
-			</button>
-			<button
-				type="button"
-				className={cn(btn, 'rounded-r-md px-2')}
-				aria-label="Choose app"
-				popoverTarget={ID}
-				onClick={(e) => {
-					const m = document.getElementById(ID);
-					const r = e.currentTarget.getBoundingClientRect();
-					if (m) {
-						m.style.top = `${r.bottom + 4}px`;
-						m.style.right = `${window.innerWidth - r.right}px`;
-					}
-				}}
-			>
-				<CaretDownIcon size={12} aria-hidden="true" />
-			</button>
-			{/* No display utility here: it would override the popover's hidden state. */}
-			<div
-				id={ID}
-				popover="auto"
-				className="inset-auto m-0 w-44 rounded-lg border border-outline bg-neutral-container-high p-2 text-on-neutral shadow-popover"
-			>
+		<>
+			<SplitButton
+				action={
+					<Button
+						variant="quiet"
+						className="px-[12px]"
+						title={`Open in ${current.label}`}
+						aria-label={`Open in ${current.label}`}
+						onClick={() => open(current.id)}
+					>
+						<AppIcon id={current.id} />
+						Open
+					</Button>
+				}
+				menu={
+					<Button
+						variant="quiet"
+						icon
+						className="w-[28px]"
+						title="Choose app"
+						aria-label="Choose app"
+						popoverTarget={ID}
+						onClick={(e) => {
+							const m = document.getElementById(ID);
+							const r = (e.currentTarget.parentElement ?? e.currentTarget).getBoundingClientRect();
+							if (m) {
+								m.style.top = `${r.bottom + 4}px`;
+								m.style.right = `${window.innerWidth - r.right}px`;
+							}
+						}}
+					>
+						<CaretDownIcon size={12} aria-hidden="true" />
+					</Button>
+				}
+			/>
+			<Popover id={ID} className="w-44">
 				{APPS.map((a) => (
-					<button
-						type="button"
+					<MenuItem
 						key={a.id}
-						className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-on-neutral/10"
+						icon={<AppIcon id={a.id} />}
+						checked={a.id === id}
 						popoverTarget={ID}
 						popoverTargetAction="hide"
 						onClick={() => choose(a.id)}
 					>
-						<AppIcon id={a.id} />
-						<span className="flex-1">{a.label}</span>
-						{a.id === id && <CheckIcon className="text-primary" aria-hidden="true" />}
-					</button>
+						{a.label}
+					</MenuItem>
 				))}
-			</div>
-		</div>
+			</Popover>
+		</>
 	);
 }
 
-const AppIcon = ({ id }: { id: string }) => <img src={`/apps/${id}.svg`} alt="" className="size-4 flex-none" />;
+// Cursor's mark is a single light tone, made for dark backgrounds.
+const AppIcon = ({ id }: { id: string }) => (
+	<img
+		src={`/apps/${id}.svg`}
+		alt=""
+		className={cn('size-4 flex-none', { 'in-data-[mode=light]:invert': id === 'cursor' })}
+	/>
+);

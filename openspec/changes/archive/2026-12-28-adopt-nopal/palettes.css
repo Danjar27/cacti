@@ -1,0 +1,193 @@
+/* Reviewed palettes for adopt-nopal, in the names of frontend/themes/. Lane colors are not listed: see design.md. */
+
+[data-theme="cacti"][data-mode="dark"] {
+	--color-neutral: #0c1a16;
+	--color-neutral-container: #152822;
+	--color-neutral-container-high: #29443b;
+	--color-neutral-container-low: #0f1f1a;
+	--color-on-neutral: #eff6ed;
+	--color-on-neutral-variant: #a0b8ac;
+	--color-outline: #36544a;
+	--color-outline-variant: #213931;
+	--color-primary: #f283ad;
+	--color-on-primary: #2a0716;
+	--color-primary-container: #4d2439;
+	--color-on-primary-container: #ffb9d2;
+	--color-added: #9bd873;
+	--color-added-container: #23401f;
+	--color-modified: #8cc4f5;
+	--color-error: #ff9a75;
+	--color-error-container: #482819;
+	--color-caution: #f2cc55;
+	--color-caution-container: #3b3614;
+	--color-branch: #c8baff;
+	--color-tag: #74d6d3;
+}
+
+[data-theme="cacti"][data-mode="light"] {
+	--color-neutral: #d5e2d3;
+	--color-neutral-container: #f6faf3;
+	--color-neutral-container-high: #dbe7d8;
+	--color-neutral-container-low: #e9f0e6;
+	--color-on-neutral: #12241d;
+	--color-on-neutral-variant: #4a5f54;
+	--color-outline: #b5c8b5;
+	--color-outline-variant: #d9e4d6;
+	--color-primary: #b02565;
+	--color-on-primary: #ffffff;
+	--color-primary-container: #f8d8e5;
+	--color-on-primary-container: #8a1a4c;
+	--color-added: #2b6a1a;
+	--color-added-container: #d9efcc;
+	--color-modified: #1f5a94;
+	--color-error: #a13a0c;
+	--color-error-container: #fbe1d3;
+	--color-caution: #705200;
+	--color-caution-container: #f5e9b8;
+	--color-branch: #5641bd;
+	--color-tag: #0a615e;
+}
+
+[data-theme="dracula"][data-mode="dark"] {
+	--color-neutral: #171822;
+	--color-neutral-container: #242632;
+	--color-neutral-container-high: #3b3e52;
+	--color-neutral-container-low: #1c1d28;
+	--color-on-neutral: #f8f8f2;
+	--color-on-neutral-variant: #abb2d0;
+	--color-outline: #4b4f68;
+	--color-outline-variant: #313446;
+	--color-primary: #bd93f9;
+	--color-on-primary: #1b1626;
+	--color-primary-container: #423663;
+	--color-on-primary-container: #dcc8ff;
+	--color-added: #50fa7b;
+	--color-added-container: #203c32;
+	--color-modified: #a9c4ff;
+	--color-error: #ff8f8f;
+	--color-error-container: #46293a;
+	--color-caution: #ffb86c;
+	--color-caution-container: #453a2c;
+	--color-branch: #ff92d0;
+	--color-tag: #8be9fd;
+}
+
+[data-theme="dracula"][data-mode="light"] {
+	--color-neutral: #e3dfc6;
+	--color-neutral-container: #fbf8ea;
+	--color-neutral-container-high: #e8e3ca;
+	--color-neutral-container-low: #f1edda;
+	--color-on-neutral: #1f1f1f;
+	--color-on-neutral-variant: #5a543c;
+	--color-outline: #c4c0a4;
+	--color-outline-variant: #e2dec7;
+	--color-primary: #644ac9;
+	--color-on-primary: #ffffff;
+	--color-primary-container: #ddd4f6;
+	--color-on-primary-container: #4b33a6;
+	--color-added: #125f09;
+	--color-added-container: #d6eac9;
+	--color-modified: #2c55a0;
+	--color-error: #a02a1c;
+	--color-error-container: #f8dfd9;
+	--color-caution: #7c3b06;
+	--color-caution-container: #f4dfbf;
+	--color-branch: #981247;
+	--color-tag: #03557a;
+}
+
+[data-theme="grove"][data-mode="dark"] {
+	--color-neutral: #09100c;
+	--color-neutral-container: #15221a;
+	--color-neutral-container-high: #283e31;
+	--color-neutral-container-low: #0e1812;
+	--color-on-neutral: #eef5ee;
+	--color-on-neutral-variant: #9bae9f;
+	--color-outline: #355141;
+	--color-outline-variant: #22342a;
+	--color-primary: #5cd6a0;
+	--color-on-primary: #07130c;
+	--color-primary-container: #1d4833;
+	--color-on-primary-container: #93eac2;
+	--color-added: #7be397;
+	--color-added-container: #1b3b25;
+	--color-modified: #8cc4f5;
+	--color-error: #f79490;
+	--color-error-container: #432828;
+	--color-caution: #e8b64a;
+	--color-caution-container: #3a321a;
+	--color-branch: #dcc893;
+	--color-tag: #74d4ca;
+}
+
+[data-theme="grove"][data-mode="light"] {
+	--color-neutral: #d6e3d2;
+	--color-neutral-container: #f6faf4;
+	--color-neutral-container-high: #dce8d7;
+	--color-neutral-container-low: #e9f0e6;
+	--color-on-neutral: #0f1b13;
+	--color-on-neutral-variant: #4a5d50;
+	--color-outline: #b4c9ae;
+	--color-outline-variant: #d8e4d3;
+	--color-primary: #1b6e45;
+	--color-on-primary: #ffffff;
+	--color-primary-container: #c4e5d2;
+	--color-on-primary-container: #115537;
+	--color-added: #176335;
+	--color-added-container: #d5edda;
+	--color-modified: #1f5a94;
+	--color-error: #a02b2b;
+	--color-error-container: #f8dfdf;
+	--color-caution: #724604;
+	--color-caution-container: #f5e6c2;
+	--color-branch: #644e19;
+	--color-tag: #0b5c55;
+}
+
+[data-theme="deep-dark"][data-mode="dark"] {
+	--color-neutral: #000000;
+	--color-neutral-container: #161616;
+	--color-neutral-container-high: #2b2b2b;
+	--color-neutral-container-low: #0c0c0c;
+	--color-on-neutral: #f5f5f5;
+	--color-on-neutral-variant: #a0a0a0;
+	--color-outline: #3d3d3d;
+	--color-outline-variant: #262626;
+	--color-primary: #6eadfe;
+	--color-on-primary: #04111f;
+	--color-primary-container: #1c3150;
+	--color-on-primary-container: #a9cfff;
+	--color-added: #50cd90;
+	--color-added-container: #14301f;
+	--color-modified: #8cc0ff;
+	--color-error: #f78f94;
+	--color-error-container: #3c1f22;
+	--color-caution: #f1b33f;
+	--color-caution-container: #352e17;
+	--color-branch: #bdb0ff;
+	--color-tag: #6accc1;
+}
+
+[data-theme="deep-dark"][data-mode="light"] {
+	--color-neutral: #dcdce1;
+	--color-neutral-container: #f9f9fa;
+	--color-neutral-container-high: #e3e3e8;
+	--color-neutral-container-low: #eeeef1;
+	--color-on-neutral: #0b0b0d;
+	--color-on-neutral-variant: #57575e;
+	--color-outline: #bfbfc7;
+	--color-outline-variant: #dedee3;
+	--color-primary: #1b62c6;
+	--color-on-primary: #ffffff;
+	--color-primary-container: #d3e3fa;
+	--color-on-primary-container: #14488f;
+	--color-added: #12633a;
+	--color-added-container: #d9f0e2;
+	--color-modified: #1b56a8;
+	--color-error: #ad1f2a;
+	--color-error-container: #fbe0e1;
+	--color-caution: #7a4900;
+	--color-caution-container: #f7e7c2;
+	--color-branch: #543bc0;
+	--color-tag: #085f57;
+}

@@ -1,9 +1,9 @@
 import { ColumnsIcon } from '@phosphor-icons/react';
 import { useId, useRef } from 'react';
+import Button from '../ui/Button';
 import Checkbox from '../ui/Checkbox';
-import { cn } from '../ui/cn';
-import { searchRadius } from '../ui/SearchField';
-import { field } from '../ui/styles';
+import { Popover } from '../ui/Popover';
+import { Row } from '../ui/Row';
 import { COLUMNS, type Column, type Shown } from './columns';
 
 type Props = { shown: Shown; onToggle: (key: Column) => void };
@@ -14,9 +14,9 @@ export default function ColumnsMenu({ shown, onToggle }: Props) {
 	const menu = useRef<HTMLDivElement>(null);
 	return (
 		<>
-			<button
-				type="button"
-				className={cn(field, 'flex flex-none items-center text-on-neutral-variant', searchRadius)}
+			<Button
+				variant="secondary"
+				icon
 				title="Columns"
 				aria-label="Columns"
 				popoverTarget={id}
@@ -30,23 +30,17 @@ export default function ColumnsMenu({ shown, onToggle }: Props) {
 				}}
 			>
 				<ColumnsIcon aria-hidden="true" />
-			</button>
-			<div
-				ref={menu}
-				id={id}
-				popover="auto"
-				className="inset-auto m-0 w-52 rounded-lg border border-outline bg-neutral-container-high p-2 text-on-neutral shadow-popover"
-			>
+			</Button>
+			<Popover ref={menu} id={id} className="w-52">
 				{COLUMNS.map((c) => (
-					<label
-						key={c.key}
-						className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 hover:bg-on-neutral/10"
-					>
-						<Checkbox checked={shown[c.key]} onChange={() => onToggle(c.key)} />
-						{c.label}
-					</label>
+					<Row as="div" key={c.key}>
+						<label className="flex flex-1 cursor-pointer items-center gap-2 self-stretch">
+							<Checkbox checked={shown[c.key]} onChange={() => onToggle(c.key)} />
+							{c.label}
+						</label>
+					</Row>
 				))}
-			</div>
+			</Popover>
 		</>
 	);
 }

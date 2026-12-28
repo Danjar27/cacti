@@ -73,6 +73,7 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
             arg(args, "skip")?,
             arg(args, "limit")?,
         )?),
+        "get_authors" => ok(log::authors(&repo()?, c)?),
         "get_path_log" => ok(log::path_log(
             &repo()?,
             &arg::<String>(args, "path")?,

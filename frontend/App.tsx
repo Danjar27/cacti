@@ -1,11 +1,12 @@
-import { PlusIcon, XIcon } from '@phosphor-icons/react';
+import { FolderOpenIcon, PlusIcon } from '@phosphor-icons/react';
 import { useCallback, useEffect, useState } from 'react';
 import * as api from './api';
 import ProjectMenu, { Avatar } from './repo/ProjectMenu';
 import { savedProjects, saveProjects } from './settings/startup';
+import Button from './ui/Button';
 import { cn } from './ui/cn';
 import { DialogHost } from './ui/Dialog';
-import { button } from './ui/styles';
+import { Rail, RailItem } from './ui/Rail';
 import { ToastHost } from './ui/Toast';
 import Workspace from './Workspace';
 
@@ -26,7 +27,7 @@ const startTabs = () => {
 	return saved.length ? saved.map((p, i) => blank(i === 0, p)) : [blank(true)];
 };
 
-/** Project tabs. Every workspace stays mounted (hidden when inactive) so its terminal, console and view state survive switching. */
+/** The rail of open projects. Every workspace stays mounted (hidden when inactive) so its terminal, console and view state survive switching. */
 export default function App() {
 	const [tabs, setTabs] = useState(startTabs);
 	const [active, setActive] = useState(tabs[0].id);
@@ -73,55 +74,41 @@ export default function App() {
 	);
 
 	return (
-		<div className="flex h-full flex-col">
-			{/* Left padding clears the macOS traffic lights of the overlay title bar; a browser has none. */}
-			<div data-tauri-drag-region className="flex h-11 flex-none items-end gap-1 pr-4 pb-1 pl-22 in-[.browser]:pl-4">
-				<ProjectMenu
-					root={tabs.find((t) => t.id === active)?.root ?? null}
-					onOpen={(path) => window.dispatchEvent(new CustomEvent('cacti:open', { detail: path }))}
-					onPick={() => window.dispatchEvent(new Event('cacti:pick'))}
-					onSettings={() => window.dispatchEvent(new Event('cacti:settings'))}
-				/>
-				{tabs.map((t) => (
-					<div
-						key={t.id}
-						className={cn('group relative flex h-8 max-w-52 items-center rounded-md text-body font-medium', {
-							'bg-neutral-container-high text-on-neutral': t.id === active,
-							'text-on-neutral-variant hover:bg-on-neutral/5 hover:text-on-neutral': t.id !== active,
-						})}
-					>
-						<button
-							type="button"
-							className="flex min-w-0 flex-1 items-center gap-2 py-1 pr-4 pl-2"
+		<div className="flex h-full">
+			<div className="flex flex-none flex-col">
+				{/* Level with each workspace's header, which holds the macOS traffic lights. */}
+				<div data-tauri-drag-region className="h-12 flex-none" />
+				<Rail
+					label="Projects"
+					top={
+						<ProjectMenu
+							root={tabs.find((t) => t.id === active)?.root ?? null}
+							onOpen={(path) => window.dispatchEvent(new CustomEvent('cacti:open', { detail: path }))}
+							onPick={() => window.dispatchEvent(new Event('cacti:pick'))}
+							onSettings={() => window.dispatchEvent(new Event('cacti:settings'))}
+						/>
+					}
+					bottom={
+						<Button variant="quiet" icon aria-label="New tab" title="New tab" onClick={add}>
+							<PlusIcon size={16} aria-hidden="true" />
+						</Button>
+					}
+				>
+					{tabs.map((t) => (
+						<RailItem
+							key={t.id}
+							name={t.title ?? 'New tab'}
+							current={t.id === active}
 							onClick={() => select(t.id)}
+							onClose={() => close(t.id)}
 						>
-							{t.root ? (
-								<Avatar
-									path={t.root}
-									className="size-5 flex-none text-caption group-focus-within:invisible group-hover:invisible"
-								/>
-							) : (
-								<span className="size-5 flex-none" />
-							)}
-							<span className="truncate">{t.title ?? 'New tab'}</span>
-						</button>
-						{/* Over the project icon: hovering the tab swaps the icon for this. */}
-						<button
-							type="button"
-							className="absolute left-2 hidden size-5 items-center justify-center rounded-md text-on-neutral-variant hover:bg-on-neutral/10 hover:text-on-neutral focus-visible:flex group-hover:flex"
-							aria-label={`Close ${t.title ?? 'tab'}`}
-							onClick={() => close(t.id)}
-						>
-							<XIcon size={12} aria-hidden="true" />
-						</button>
-					</div>
-				))}
-				<button type="button" className={button.icon} aria-label="New tab" title="New tab" onClick={add}>
-					<PlusIcon size={16} aria-hidden="true" />
-				</button>
+							{t.root ? <Avatar path={t.root} /> : <FolderOpenIcon size={16} aria-hidden="true" />}
+						</RailItem>
+					))}
+				</Rail>
 			</div>
 			{tabs.map((t) => (
-				<div key={t.id} className={cn('min-h-0 flex-1', { hidden: t.id !== active })}>
+				<div key={t.id} className={cn('min-w-0 flex-1', { hidden: t.id !== active })}>
 					<Workspace
 						tab={t.id}
 						active={t.id === active}

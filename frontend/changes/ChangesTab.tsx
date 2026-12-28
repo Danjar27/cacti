@@ -4,26 +4,16 @@ import { act, attempt } from '../actions';
 import * as api from '../api';
 import type { FileChange } from '../bindings/FileChange';
 import type { Status } from '../bindings/Status';
+import Button from '../ui/Button';
 import Checkbox from '../ui/Checkbox';
 import ContextMenu, { type MenuItem, type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
 import { ask, confirmDanger } from '../ui/Dialog';
 import FileIcon from '../ui/FileIcon';
+import { Pane, PaneBar } from '../ui/Pane';
+import { quiet, Row, RowList } from '../ui/Row';
 import Splitter from '../ui/Splitter';
-import {
-	button,
-	column,
-	columns,
-	count,
-	empty,
-	fileStatus,
-	list,
-	row as rowClass,
-	sectionHeader,
-	sectionIcon,
-	small,
-	toolbar,
-} from '../ui/styles';
+import { columns, count, empty, fileStatus, small } from '../ui/styles';
 import { toast } from '../ui/Toast';
 import CommitPanel from './CommitPanel';
 import { type ChangelistData, DEFAULT_LIST, groupChanges, moveToList, normalize } from './changelists';
@@ -35,6 +25,7 @@ export type Side = 'staged' | 'unstaged' | 'untracked' | 'conflicted';
 export type Sel = { file: FileChange; side: Side };
 const EMPTY: Status = { staged: [], unstaged: [], untracked: [], conflicted: [] };
 const POLL_MS = 3000;
+const headerLine = 'flex h-(--row-height) flex-none items-center gap-2 px-4 font-semibold text-on-neutral-variant';
 
 /** The Changes view: changed files grouped into changelists, their diff, and the commit panel. */
 export default function ChangesTab({ version }: { version: number }) {
@@ -178,13 +169,13 @@ export default function ChangesTab({ version }: { version: number }) {
 		saveLists(moveToList(lists, [s.file.path], name));
 	});
 
-	const row = (f: FileChange, side: Side, indent = 8) => {
+	const row = (f: FileChange, side: Side) => {
 		const isSel = sel?.file.path === f.path && sel.side === side;
 		return (
-			<div
+			<Row
+				as="div"
 				key={side + f.path}
-				className={cn(rowClass, { 'bg-primary-container text-on-neutral': isSel, 'hover:bg-on-neutral/5': !isSel })}
-				style={{ paddingLeft: indent }}
+				selected={isSel}
 				onClick={() => setSel({ file: f, side })}
 				onContextMenu={(e) => {
 					e.preventDefault();
@@ -204,10 +195,10 @@ export default function ChangesTab({ version }: { version: number }) {
 				)}
 				<FileIcon path={f.path} />
 				<span className={fileStatus[f.status]}>{f.path.split('/').pop()}</span>
-				<span className={cn(small, 'overflow-hidden text-ellipsis text-on-neutral-variant')}>
+				<span className={cn(small, quiet, 'overflow-hidden text-ellipsis')}>
 					{f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : ''}
 				</span>
-			</div>
+			</Row>
 		);
 	};
 
@@ -215,30 +206,22 @@ export default function ChangesTab({ version }: { version: number }) {
 
 	return (
 		<div className={columns}>
-			<div className={column} style={{ width: leftW }}>
-				<div className={toolbar}>
-					<button
-						type="button"
-						className={button.small}
+			<Pane style={{ width: leftW }}>
+				<PaneBar>
+					<Button
 						disabled={checked.size === 0}
 						onClick={() => rollback(checkedFiles)}
 						title="Discard the changes to the checked files"
 					>
 						<ArrowCounterClockwiseIcon aria-hidden="true" /> Rollback
-					</button>
-					<button
-						type="button"
-						className={button.small}
-						disabled={checked.size === 0}
-						onClick={stash}
-						title="Stash the checked files"
-					>
+					</Button>
+					<Button disabled={checked.size === 0} onClick={stash} title="Stash the checked files">
 						Stash
-					</button>
+					</Button>
 					<div className="flex-1" />
-					<button
-						type="button"
-						className={button.icon}
+					<Button
+						variant="quiet"
+						icon
 						title="New changelist"
 						aria-label="New changelist"
 						onClick={async () => {
@@ -249,14 +232,14 @@ export default function ChangesTab({ version }: { version: number }) {
 						}}
 					>
 						<PlusIcon size={16} aria-hidden="true" />
-					</button>
-				</div>
-				<div className={cn(list, 'min-h-24')}>
+					</Button>
+				</PaneBar>
+				<RowList className="min-h-24">
 					{total === 0 && <div className={empty}>No local changes</div>}
 					{status.conflicted.length > 0 && (
 						<>
-							<div className={cn(sectionHeader, 'text-error')}>
-								Conflicts <span className={cn(count, 'bg-error-container text-error')}>{status.conflicted.length}</span>
+							<div className={cn(headerLine, 'text-error')}>
+								Conflicts <span className={cn(count, 'text-error')}>{status.conflicted.length}</span>
 							</div>
 							{status.conflicted.map((f) => row(f, 'conflicted'))}
 						</>
@@ -268,7 +251,11 @@ export default function ChangesTab({ version }: { version: number }) {
 						}
 						const custom = g.name !== DEFAULT_LIST;
 						return (
-							<div key={g.name} className={cn({ 'bg-on-neutral/5': drag.over === g.name })} {...drag.target(g.name)}>
+							<div
+								key={g.name}
+								className={cn('flex flex-col gap-(--row-gap)', { 'bg-hover': drag.over === g.name })}
+								{...drag.target(g.name)}
+							>
 								<GroupHeader
 									title={g.name}
 									paths={paths}
@@ -277,19 +264,20 @@ export default function ChangesTab({ version }: { version: number }) {
 									action={
 										custom &&
 										paths.length === 0 && (
-											<button
-												type="button"
-												className={sectionIcon}
+											<Button
+												variant="quiet"
+												size="sm"
+												icon
 												title="Delete changelist"
 												aria-label="Delete changelist"
 												onClick={() => saveLists({ lists: lists.lists.filter((l) => l.name !== g.name) })}
 											>
 												<XIcon aria-hidden="true" />
-											</button>
+											</Button>
 										)
 									}
 								/>
-								{g.entries.map((e) => row(e.file, e.side, 12))}
+								{g.entries.map((e) => row(e.file, e.side))}
 							</div>
 						);
 					})}
@@ -301,20 +289,20 @@ export default function ChangesTab({ version }: { version: number }) {
 								checked={checked}
 								onCheck={check}
 							/>
-							{status.untracked.map((f) => row(f, 'untracked', 12))}
+							{status.untracked.map((f) => row(f, 'untracked'))}
 						</>
 					)}
-				</div>
+				</RowList>
 				<CommitPanel selected={checked.size} prepare={prepareCommit} branch={branch} />
-			</div>
+			</Pane>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(260, Math.min(700, w + dx)))} />
-			<div className={cn(column, 'min-w-80 flex-1 bg-neutral-container')}>
+			<Pane className="min-w-80 flex-1">
 				{sel ? (
 					<WorkingDiff sel={sel} version={version} status={status} />
 				) : (
 					<div className={empty}>Select a file to see its changes</div>
 				)}
-			</div>
+			</Pane>
 			<ContextMenu menu={menu} onClose={() => setMenu(null)} />
 		</div>
 	);
@@ -329,7 +317,7 @@ function GroupHeader(p: {
 }) {
 	const on = p.paths.filter((x) => p.checked.has(x)).length;
 	return (
-		<div className={sectionHeader}>
+		<div className={headerLine}>
 			<Checkbox
 				checked={on > 0 && on === p.paths.length}
 				indeterminate={on > 0 && on < p.paths.length}

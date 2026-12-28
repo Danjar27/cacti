@@ -1,13 +1,11 @@
+import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import type { InputHTMLAttributes } from 'react';
 import { cn } from './cn';
-import { field } from './styles';
+import { Field } from './Field';
 
-/** The strip that heads a panel card. Its padding and the field's radius are set together so the field is concentric with the card. */
-export const searchBar = 'flex items-center gap-2 p-2';
-/** Outer radius = inner radius + padding, so the field's radius is the card's (lg) less the strip's padding. */
-export const searchRadius = 'rounded-md';
-
-/** The search box that heads a panel; put it in a `searchBar` inside a `card`. */
+/** The search box that heads a panel; put it in a `PaneBar`. */
 export default function SearchField({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-	return <input className={cn(field, 'flex-1 px-4', searchRadius, className)} {...props} />;
+	return (
+		<Field icon={<MagnifyingGlassIcon size={14} aria-hidden="true" />} className={cn('flex-1', className)} {...props} />
+	);
 }
