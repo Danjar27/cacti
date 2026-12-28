@@ -21,10 +21,11 @@ A desktop Git client: a Tauri 2 shell with a Rust backend that runs the `git` CL
 
 ## Commands
 
-Scripts live in `package.json`. `bun run start` runs the app. `bun run validate` (types, lint, tests) must pass before a PR; Biome warnings are existing debt, so add no new ones.
+Scripts live in `package.json`. `bun run start` runs the app. `bun run validate` (types, lint, tests) must pass before a PR; Biome warnings are existing debt, so add no new ones. `bun run knip` (`config/knip.ts`) finds unused files, exports and dependencies; tag an export that only tests use `@internal`.
 
 ## Changes
 
+- Don't add comments for what the code already makes clear; comment only what a reader can't infer from it.
 - Work on a branch and open a PR; PRs are squash-merged into `main`.
 - Commit and PR text carries no co-author or AI attribution lines.
 - Substantial features go through OpenSpec (`openspec/`). Defects and small gaps need no spec.

@@ -6,7 +6,7 @@ export const DEFAULT_LIST = 'Changes';
 /** Persisted per repository (see `set_changelists`). Paths not in any list belong to DEFAULT_LIST. */
 export type ChangelistData = { lists: { name: string; paths: string[] }[] };
 /** A changed file as the list shows it: once, on the side where it still differs (the working tree wins). */
-export type Entry = { file: FileChange; side: 'staged' | 'unstaged' };
+type Entry = { file: FileChange; side: 'staged' | 'unstaged' };
 export type Group = { name: string; entries: Entry[] };
 
 export const normalize = (raw: unknown): ChangelistData =>

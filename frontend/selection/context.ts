@@ -12,7 +12,7 @@ export function select(anchor: number, end: number, section: Interval): Selectio
 	return { anchor, first: Math.min(anchor, edge), last: Math.max(anchor, edge) };
 }
 
-export function coordinates(rows: Row[], side: 'old' | 'current') {
+function coordinates(rows: Row[], side: 'old' | 'current') {
 	let first: number | undefined;
 	let last: number | undefined;
 	for (const row of rows) {

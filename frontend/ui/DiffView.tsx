@@ -12,7 +12,7 @@ import { diffGutters } from './diffGutters';
 import { highlight, languageFor } from './highlight';
 import { empty, errorText } from './styles';
 
-export const editorTheme = EditorView.theme(
+const editorTheme = EditorView.theme(
 	{
 		'&': {
 			backgroundColor: 'var(--color-editor)',

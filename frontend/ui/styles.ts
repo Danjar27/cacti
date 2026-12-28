@@ -22,8 +22,7 @@ export const keyHint =
 	'pointer-events-none absolute -top-2.5 -right-1 z-10 rounded-md border border-border-strong bg-control px-1.5 text-xs font-medium text-fg-strong shadow-popover';
 export const count = 'text-xs font-medium text-muted';
 export const sectionHeader = 'flex items-center gap-2 px-2 pt-4 pb-1.5 text-sm font-semibold text-subtle';
-export const sectionAction =
-	'flex h-6 items-center rounded-full px-2 text-sm font-medium text-accent hover:bg-accent-tint';
+const sectionAction = 'flex h-6 items-center rounded-full px-2 text-sm font-medium text-accent hover:bg-accent-tint';
 /** Icon-only section actions stay gray; the accent is for text actions. */
 export const sectionIcon = cn(sectionAction, 'text-muted hover:bg-active hover:text-fg-strong');
 export const toolbar = 'flex items-center gap-2 p-2';

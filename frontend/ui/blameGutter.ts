@@ -6,7 +6,7 @@ const DAY = 86400;
 const LANES = 8;
 
 /** Compact age: now, 5m, 3h, 2d, 3w, 4mo, 2y. */
-export function ago(time: number, now = Date.now() / 1000) {
+function ago(time: number, now = Date.now() / 1000) {
 	const s = Math.max(0, now - time);
 	const steps: [number, string][] = [
 		[365 * DAY, 'y'],

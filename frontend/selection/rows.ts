@@ -26,7 +26,7 @@ export function hunkRows(hunk: Hunk): Row[] {
 
 // Store one span per change or run of context. Only read the selected text on copy.
 type Span = Interval & { old?: number; current?: number };
-export function lineCount(doc: Text) {
+function lineCount(doc: Text) {
 	return doc.lines - Number(doc.line(doc.lines).length === 0);
 }
 export function displayRows(doc: Text, original?: Text, chunks: readonly Chunk[] = []) {
