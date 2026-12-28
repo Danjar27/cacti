@@ -20,6 +20,7 @@ import FileTabs, { useFileTabs } from './FileTabs';
 import HistoryPanel from './HistoryPanel';
 import { useCommitDiff } from './useCommitDiff';
 import { useHidden } from './useHidden';
+import { useMarks } from './useMarks';
 
 const MAX_MATCHES = 500;
 
@@ -47,6 +48,7 @@ export default function FilesTab({
 	// An open history panel follows the selected file.
 	const [line, setLine] = useState<number | undefined>();
 	const { tabs, pin, open, drop } = useFileTabs();
+	const { marked, mark, isPicked, clear } = useMarks(sel);
 	const select = (path: string, pinned = false) => {
 		open(path, pinned);
 		if (path !== sel) {
@@ -61,6 +63,7 @@ export default function FilesTab({
 	useEffect(() => {
 		if (jump) {
 			setQ('');
+			clear(jump.path);
 			select(jump.path);
 			setLine(jump.line);
 			onJumped();
@@ -92,10 +95,16 @@ export default function FilesTab({
 	const { keep, menuItem } = useHidden(root);
 	const onContext = (path: string, e: React.MouseEvent) => {
 		e.preventDefault();
+		const many = marked.length > 1 && marked.includes(path);
+		if (!many) {
+			clear(path);
+		}
 		setMenu({
 			x: e.clientX,
 			y: e.clientY,
-			items: [{ label: 'Show history…', onClick: () => setHistory(path) }, menuItem(path)],
+			items: many
+				? [menuItem(...marked)]
+				: [{ label: 'Show history…', onClick: () => setHistory(path) }, menuItem(path)],
 		});
 	};
 	const paths = useMemo(() => files.filter(keep).map((f) => f.path), [files, keep]);
@@ -198,7 +207,14 @@ export default function FilesTab({
 			<div className={columns}>
 				<div className={column} style={{ width: leftW }}>
 					<div className={searchBar}>
-						<SearchField placeholder="Search..." value={q} onChange={(e) => setQ(e.target.value)} />
+						<SearchField
+							placeholder="Search..."
+							value={q}
+							onChange={(e) => {
+								setQ(e.target.value);
+								clear();
+							}}
+						/>
 					</div>
 					<div className={list}>
 						{matches?.map((path) => (
@@ -206,11 +222,12 @@ export default function FilesTab({
 								type="button"
 								key={path}
 								className={cn(row, {
-									'bg-selected text-fg-strong': sel === path,
-									'hover:bg-row-hover': sel !== path,
-									'text-warn': untracked.has(path) && sel !== path,
+									'bg-selected text-fg-strong': isPicked(path),
+									'hover:bg-row-hover': !isPicked(path),
+									'text-warn': untracked.has(path) && !isPicked(path),
 								})}
-								onClick={() => select(path)}
+								data-path={path}
+								onClick={(e) => mark(path, e) || select(path)}
 								onDoubleClick={() => pin(path)}
 								onContextMenu={(e) => onContext(path, e)}
 								title={path}
@@ -230,7 +247,8 @@ export default function FilesTab({
 									node={n}
 									depth={0}
 									dir=""
-									selected={sel}
+									isPicked={isPicked}
+									mark={mark}
 									untracked={untracked}
 									onSelect={select}
 									onPin={pin}
@@ -293,11 +311,23 @@ export default function FilesTab({
 	);
 }
 
+/** True when nothing under the folder is tracked. */
+function isUntracked(node: TreeNode, path: string, untracked: Set<string>): boolean {
+	if (node.fullName) {
+		return untracked.has(node.fullName);
+	}
+	// A closed folder has no children and is listed with a trailing slash.
+	return node.children.length
+		? node.children.every((c) => isUntracked(c, `${path}/${c.label}`, untracked))
+		: untracked.has(`${path}/`);
+}
+
 function Node(p: {
 	node: TreeNode;
 	depth: number;
 	dir: string;
-	selected: string | null;
+	isPicked: (path: string) => boolean;
+	mark: (path: string, e: React.MouseEvent) => boolean;
 	untracked: Set<string>;
 	onSelect: (path: string) => void;
 	onPin: (path: string) => void;
@@ -307,18 +337,21 @@ function Node(p: {
 	const { node, depth } = p;
 	const folder = p.dir + node.label;
 	const pad = { paddingLeft: 8 + depth * 16 };
+	// Ignored folders arrive opened into files, so look for any untracked file inside, and no tracked one.
+	const dim = !node.fullName && isUntracked(node, folder, p.untracked);
 	if (node.fullName) {
 		const path = node.fullName;
 		return (
 			<button
 				type="button"
 				className={cn(row, {
-					'bg-selected text-fg-strong': p.selected === path,
-					'hover:bg-row-hover': p.selected !== path,
-					'text-warn': p.untracked.has(path) && p.selected !== path,
+					'bg-selected text-fg-strong': p.isPicked(path),
+					'hover:bg-row-hover': !p.isPicked(path),
+					'text-warn': p.untracked.has(path) && !p.isPicked(path),
 				})}
 				style={pad}
-				onClick={() => p.onSelect(path)}
+				data-path={path}
+				onClick={(e) => p.mark(path, e) || p.onSelect(path)}
 				onDoubleClick={() => p.onPin(path)}
 				onContextMenu={(e) => p.onContext(path, e)}
 				title={path}
@@ -332,11 +365,14 @@ function Node(p: {
 		<>
 			<button
 				type="button"
-				className={cn(row, 'hover:bg-row-hover', {
-					'text-warn': p.untracked.has(`${folder}/`),
+				className={cn(row, {
+					'bg-selected text-fg-strong': p.isPicked(folder),
+					'hover:bg-row-hover': !p.isPicked(folder),
+					'text-warn': dim && !p.isPicked(folder),
 				})}
 				style={pad}
-				onClick={() => setOpen(!open)}
+				data-path={folder}
+				onClick={(e) => p.mark(folder, e) || setOpen(!open)}
 				onContextMenu={(e) => p.onContext(folder, e)}
 			>
 				<Caret open={open} /> <span className={cn(small, 'min-w-0 truncate text-sm')}>{node.label}</span>

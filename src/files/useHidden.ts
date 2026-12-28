@@ -25,20 +25,21 @@ export function useHidden(root: string) {
 		(f: TreeFile) => (untracked || !f.untracked) && !isHidden(f.path, hidden),
 		[untracked, hidden],
 	);
-	const menuItem = (path: string): MenuItem => ({
-		label: 'Hide',
+	const menuItem = (...paths: string[]): MenuItem => ({
+		label: paths.length > 1 ? `Hide ${paths.length} items` : 'Hide',
 		onClick: () => {
-			const p = path.replace(/\/$/, '');
+			const added = paths.map((p) => p.replace(/\/$/, ''));
 			const before = loadHidden('project', root);
-			saveHidden('project', root, [...before, p]);
-			toast(`Hid ${p}`, 'ok', [
+			saveHidden('project', root, [...before, ...added]);
+			const what = added.length > 1 ? `${added.length} items` : added[0];
+			toast(`Hid ${what}`, 'ok', [
 				{
 					label: 'Undo',
 					onClick: () =>
 						saveHidden(
 							'project',
 							root,
-							loadHidden('project', root).filter((h) => h !== p),
+							loadHidden('project', root).filter((h) => !added.includes(h)),
 						),
 				},
 				{ label: 'Manage in Settings', onClick: settings },
