@@ -37,7 +37,7 @@ const editorTheme = EditorView.theme(
 			backgroundImage: 'none !important',
 			backgroundColor: 'color-mix(in srgb, var(--color-on-neutral) 5%, transparent)',
 			color: 'var(--color-on-neutral-variant)',
-			padding: '4px 12px',
+			padding: '4px 8px',
 			cursor: 'pointer',
 		},
 		// The merge theme draws a dotted bar on each side of the label.

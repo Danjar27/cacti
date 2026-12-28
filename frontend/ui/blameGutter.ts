@@ -233,7 +233,7 @@ export function blameGutter(blame: BlameLine[], onOpen: (hash: string) => void):
 		pin(runOfLine, groupOfLine, onOpen),
 		EditorView.baseTheme({
 			'.cm-blame-gutter .cm-gutterElement': { padding: '0', cursor: 'pointer' },
-			'.cm-blame': { position: 'relative', width: '76px', height: '100%', padding: '0 11px 0 8px' },
+			'.cm-blame': { position: 'relative', width: '76px', height: '100%', padding: '0 8px' },
 			'.cm-blame::before': {
 				content: '""',
 				position: 'absolute',
@@ -248,16 +248,16 @@ export function blameGutter(blame: BlameLine[], onOpen: (hash: string) => void):
 			'.cm-blame-label': {
 				display: 'flex',
 				alignItems: 'center',
-				gap: '6px',
+				gap: '4px',
 				height: '100%',
 				fontSize: 'var(--text-caption)',
 				color: 'var(--color-on-neutral-variant)',
 			},
 			'.cm-blame-av': {
-				width: '14px',
-				height: '14px',
-				borderRadius: '3px',
-				font: '600 7px/14px var(--font-sans)',
+				width: '16px',
+				height: '16px',
+				borderRadius: 'var(--radius-sm)',
+				font: '600 var(--text-caption)/16px var(--font-sans)',
 				textAlign: 'center',
 				color: 'var(--color-neutral-container)',
 				flex: 'none',
@@ -276,7 +276,7 @@ export function blameGutter(blame: BlameLine[], onOpen: (hash: string) => void):
 			'.cm-blame-pin > .cm-blame-label': {
 				backgroundColor: 'var(--color-neutral-container)',
 				transform: 'translateY(var(--y))',
-				padding: '0 11px 0 8px',
+				padding: '0 8px',
 				boxShadow: 'inset -3px 0 0 var(--bar)',
 			},
 		}),

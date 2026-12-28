@@ -47,12 +47,12 @@
 	--color-primary-container: #d3ecdd;
 	--color-on-primary-container: #1b7649;
 	--color-added: #1c7b42;
-	--color-added-container: #d9efdf;
+	--color-added-container: #e3f3e7;
 	--color-modified: #8b650f;
 	--color-error: #c13a3a;
-	--color-error-container: #f7dcdc;
+	--color-error-container: #faebeb;
 	--color-caution: #975e09;
-	--color-caution-container: #f5e6c3;
+	--color-caution-container: #f8edd3;
 	--color-branch: #836828;
 	--color-tag: #0f776f;
 	--color-lane-1: #1f8a55;
