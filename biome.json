@@ -3,7 +3,9 @@
 	"plugins": [
 		"./config/biome/class-conditions.grit",
 		"./config/biome/design-tokens.grit",
-		"./config/biome/design-tokens-css.grit"
+		"./config/biome/design-tokens-css.grit",
+		"./config/biome/color-transitions.grit",
+		"./config/biome/color-transitions-css.grit"
 	],
 	"vcs": {
 		"enabled": true,

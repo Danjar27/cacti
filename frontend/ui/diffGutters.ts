@@ -62,13 +62,9 @@ const addedLines = StateField.define<RangeSet<GutterMarker>>({
 
 const isDeletion = (widget: object) => 'buildDOM' in widget;
 
-/** A column of short 5×2px dashes down the left edge, over the row's tint. `space` spreads whole dashes over each cell's height, so none is ever cut off. */
-const dashes = (color: string, tint: string) =>
-	`linear-gradient(${color} 50%, transparent 0) left top / 5px 4px no-repeat space, ${tint}`;
-
 /**
  * One number column for a unified merge view: new line numbers, plus the original ones beside removed lines.
- * Changed rows tint the whole gutter cell and carry a dotted stripe on the far left.
+ * Changed rows tint the whole gutter cell.
  * Must come after `unifiedMergeView`; use it instead of `lineNumbers`.
  */
 export const diffGutters = [
@@ -104,11 +100,11 @@ export const diffGutters = [
 		'.cm-diffNumbers .cm-gutterElement': { color: 'var(--color-on-neutral)' },
 		'.cm-gutterAdded': {
 			color: 'var(--color-added)',
-			background: dashes('var(--color-added)', 'var(--color-added-container)'),
+			background: 'var(--color-added-container)',
 		},
 		'.cm-gutterDeleted': {
 			color: 'var(--color-error)',
-			background: dashes('var(--color-error)', 'var(--color-error-container)'),
+			background: 'var(--color-error-container)',
 		},
 	}),
 ];

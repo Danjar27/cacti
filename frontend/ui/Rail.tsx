@@ -25,7 +25,7 @@ export function Rail({
 	);
 }
 
-/** One round item of a `Rail`. It shows its name beside it on hover or focus, with a close button on its corner. */
+/** One square-cornered item of a `Rail`. It shows its name beside it on hover or focus, with a close button on its corner. */
 export function RailItem({
 	name,
 	current,
@@ -37,7 +37,7 @@ export function RailItem({
 	current: boolean;
 	onClick: () => void;
 	onClose: () => void;
-	/** A round 32px picture. */
+	/** A 32px picture. */
 	children: ReactNode;
 }) {
 	// Fixed to the window, since the scrolling rail would clip it.
@@ -64,7 +64,7 @@ export function RailItem({
 				onFocus={show}
 				onBlur={() => setTip(null)}
 				className={cn(
-					'flex size-10 items-center justify-center rounded-full border-2 focus-visible:outline-on-neutral focus-visible:outline-offset-0',
+					'flex size-10 items-center justify-center rounded-tile-ring border-2 focus-visible:outline-on-neutral focus-visible:outline-offset-0',
 					{
 						'border-primary': current,
 						'border-transparent hover:bg-hover active:bg-press': !current,

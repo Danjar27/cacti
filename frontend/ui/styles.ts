@@ -4,6 +4,8 @@ import type { FileStatus } from '../bindings/FileStatus';
 /** A shortcut hint shown while ⌥ is held. Absolute, on the corner of a `relative` button, so it never shifts the layout. */
 export const keyHint =
 	'pointer-events-none absolute -top-2.5 -right-1 z-10 rounded-tag bg-neutral-container-high px-2 text-caption font-semibold text-on-neutral shadow-popover';
+/** The corners of a project's tile. */
+export const tile = 'rounded-tile';
 export const count = 'text-caption font-medium text-on-neutral-variant';
 export const columns = 'flex min-h-0 min-w-0 flex-1 px-(--pane-gap)';
 export const scroll = 'min-h-0 flex-1 overflow-auto';

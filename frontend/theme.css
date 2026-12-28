@@ -70,6 +70,9 @@
 	--radius-panel: 22px;
 	--radius-popover: 20px;
 	--radius-card: 16px;
+	/* A project's tile, and the ring around it in the rail, 4px further out. */
+	--radius-tile: 8px;
+	--radius-tile-ring: 12px;
 
 	/* Tailwind copies this value into the class, so only the variables inside it can follow the mode. */
 	--shadow-popover: 0 1px 3px var(--shade-near), 0 8px 20px -6px var(--shade-far);
@@ -96,8 +99,10 @@
 	--radius-item: 6px;
 	/* Between panels, and between a panel and what surrounds it. */
 	--pane-gap: 8px;
+	/* A track with its items. */
+	--track-height: calc(var(--control-height) + 2 * var(--track-pad));
 	/* The window's top and bottom bars: a track with a pane gap above and below. */
-	--bar-height: calc(var(--control-height) + 2 * var(--track-pad) + 2 * var(--pane-gap));
+	--bar-height: calc(var(--track-height) + 2 * var(--pane-gap));
 }
 
 @layer base {
@@ -123,10 +128,6 @@
 	}
 	button {
 		cursor: pointer;
-		transition:
-			background-color 120ms,
-			color 120ms,
-			border-color 120ms;
 	}
 	button:disabled {
 		cursor: default;
@@ -170,17 +171,17 @@
 
 /* Items in a horizontal track are round at the track's two ends and slightly curved where they meet. An item may be
    wrapped, for a hint beside it. The end radius is half the height, not 9999px, which would flatten the other corners. */
-.track > *,
+.track > :not([popover]),
 .track > * > [data-capsule] {
 	border-radius: var(--radius-item);
 }
-.track > :first-child,
-.track > :first-child > [data-capsule] {
+.track > :nth-child(1 of :not([popover])),
+.track > :nth-child(1 of :not([popover])) > [data-capsule] {
 	border-start-start-radius: calc(var(--control-height) / 2);
 	border-end-start-radius: calc(var(--control-height) / 2);
 }
-.track > :last-child,
-.track > :last-child > [data-capsule] {
+.track > :nth-last-child(1 of :not([popover])),
+.track > :nth-last-child(1 of :not([popover])) > [data-capsule] {
 	border-start-end-radius: calc(var(--control-height) / 2);
 	border-end-end-radius: calc(var(--control-height) / 2);
 }

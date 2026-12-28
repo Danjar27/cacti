@@ -1,5 +1,6 @@
 use crate::git::show::{
-    FileChange, FileDiff, FileStatus, make_diff, read_blob, status_from_letter,
+    FileChange, FileDiff, FileStatus, LineChange, make_diff, parse_numstat, read_blob,
+    status_from_letter,
 };
 use crate::git::{ConsoleLog, GitError, run_git, run_git_full};
 use serde::Serialize;
@@ -20,6 +21,51 @@ pub struct Status {
 pub struct Hunk {
     pub header: String,
     pub lines: Vec<String>,
+}
+
+/// Larger new files are left uncounted rather than read on every refresh.
+const MAX_COUNTED_BYTES: u64 = 1024 * 1024;
+
+/// Line counts for each changed text file, staged or not. New untracked files count as all added.
+pub fn line_changes(repo: &Path, c: &ConsoleLog) -> Result<Vec<LineChange>, GitError> {
+    let mut changes = Vec::new();
+    if has_head(repo, c) {
+        let out = run_git(
+            repo,
+            &["diff", "--numstat", "-z", "--no-renames", "HEAD"],
+            c,
+        )?;
+        changes = parse_numstat(&out.stdout);
+    }
+    let untracked = run_git(
+        repo,
+        &["ls-files", "--others", "--exclude-standard", "-z"],
+        c,
+    )?;
+    changes.extend(
+        untracked
+            .stdout
+            .split('\0')
+            .filter(|p| !p.is_empty())
+            .filter_map(|path| {
+                let file = repo.join(path);
+                let meta = file.symlink_metadata().ok()?;
+                if !meta.is_file() || meta.len() > MAX_COUNTED_BYTES {
+                    return None;
+                }
+                let bytes = std::fs::read(file).ok()?;
+                if bytes.contains(&0) {
+                    return None;
+                }
+                let added = bytes.split_inclusive(|&b| b == b'\n').count();
+                Some(LineChange {
+                    path: path.into(),
+                    added: u32::try_from(added).ok()?,
+                    removed: 0,
+                })
+            }),
+    );
+    Ok(changes)
 }
 
 fn change(letter: char, path: &str, old: Option<&str>) -> FileChange {
@@ -306,6 +352,21 @@ mod tests {
         assert_eq!(paths(&s.conflicted), ["conflict.txt"]);
         assert_eq!(paths(&s.untracked), ["untracked dir/x.txt"]);
         assert_eq!(s.untracked[0].status, FileStatus::Untracked);
+    }
+
+    #[test]
+    fn counts_lines_since_head_and_in_new_files() {
+        let repo = TempRepo::new();
+        repo.commit("a.txt", "1\n2\n", "first");
+        repo.write("a.txt", b"1\n3\n4\n");
+        repo.write("new dir/b.txt", b"x\ny");
+        repo.write("bin", b"\0\n");
+        let found = line_changes(repo.path(), &ConsoleLog::default()).unwrap();
+        let counts: Vec<_> = found
+            .iter()
+            .map(|f| (f.path.as_str(), f.added, f.removed))
+            .collect();
+        assert_eq!(counts, [("a.txt", 2, 1), ("new dir/b.txt", 2, 0)]);
     }
 
     #[test]
