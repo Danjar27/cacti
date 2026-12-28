@@ -16,7 +16,7 @@ export default function ColumnsMenu({ shown, onToggle }: Props) {
 		<>
 			<button
 				type="button"
-				className={cn(field, 'flex flex-none items-center text-muted', searchRadius)}
+				className={cn(field, 'flex flex-none items-center text-on-neutral-variant', searchRadius)}
 				title="Columns"
 				aria-label="Columns"
 				popoverTarget={id}
@@ -35,12 +35,12 @@ export default function ColumnsMenu({ shown, onToggle }: Props) {
 				ref={menu}
 				id={id}
 				popover="auto"
-				className="inset-auto m-0 w-52 rounded-xl border border-border-strong bg-control p-1.5 text-fg shadow-popover"
+				className="inset-auto m-0 w-52 rounded-lg border border-outline bg-neutral-container-high p-2 text-on-neutral shadow-popover"
 			>
 				{COLUMNS.map((c) => (
 					<label
 						key={c.key}
-						className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 hover:bg-active"
+						className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 hover:bg-on-neutral/10"
 					>
 						<Checkbox checked={shown[c.key]} onChange={() => onToggle(c.key)} />
 						{c.label}

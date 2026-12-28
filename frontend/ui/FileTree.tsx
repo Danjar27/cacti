@@ -51,8 +51,8 @@ function Node(p: {
 			<button
 				type="button"
 				className={cn(row, {
-					'bg-selected text-fg-strong': p.selected === f.path,
-					'hover:bg-row-hover': p.selected !== f.path,
+					'bg-on-neutral/10 text-on-neutral': p.selected === f.path,
+					'hover:bg-on-neutral/5': p.selected !== f.path,
 				})}
 				style={pad}
 				onClick={() => p.onSelect(f)}
@@ -66,7 +66,12 @@ function Node(p: {
 				<FileIcon path={f.path} />
 				<span className={cn('min-w-0 truncate', fileStatus[f.status])}>{node.label}</span>
 				{f.old_path && (
-					<span className={cn(small, 'flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-muted')}>
+					<span
+						className={cn(
+							small,
+							'flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-on-neutral-variant',
+						)}
+					>
 						<ArrowLeftIcon aria-hidden="true" /> {f.old_path.split('/').pop()}
 					</span>
 				)}
@@ -76,9 +81,9 @@ function Node(p: {
 	const count = countLeaves(node);
 	return (
 		<>
-			<button type="button" className={cn(row, 'hover:bg-row-hover')} style={pad} onClick={() => setOpen(!open)}>
+			<button type="button" className={cn(row, 'hover:bg-on-neutral/5')} style={pad} onClick={() => setOpen(!open)}>
 				<Caret open={open} /> <span className="min-w-0 truncate">{node.label}</span>
-				<span className={cn(small, 'text-muted')}>
+				<span className={cn(small, 'text-on-neutral-variant')}>
 					{count} {count === 1 ? 'file' : 'files'}
 				</span>
 			</button>

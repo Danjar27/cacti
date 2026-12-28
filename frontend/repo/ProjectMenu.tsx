@@ -20,7 +20,7 @@ type Props = {
 	onSettings: () => void;
 };
 
-const item = 'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left hover:bg-active';
+const item = 'flex w-full items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-on-neutral/10';
 /** Clicking an item closes the menu natively. */
 const closes = (id: string) => ({ popoverTarget: id, popoverTargetAction: 'hide' }) as const;
 
@@ -52,15 +52,15 @@ export default function ProjectMenu({ root, onOpen, onPick, onSettings }: Props)
 		<button
 			type="button"
 			key={path}
-			className={cn(item, 'pr-10')}
+			className={cn(item, 'pr-12')}
 			onClick={() => onOpen(path)}
 			title={path}
 			{...closes(ID)}
 		>
 			<Avatar path={path} />
 			<span className="min-w-0">
-				<span className="block truncate text-fg-strong">{path.split('/').pop()}</span>
-				<span className="block truncate text-sm text-muted">{path.replace(/^\/Users\/[^/]+/, '~')}</span>
+				<span className="block truncate text-on-neutral">{path.split('/').pop()}</span>
+				<span className="block truncate text-body text-on-neutral-variant">{path.replace(/^\/Users\/[^/]+/, '~')}</span>
 			</span>
 		</button>
 	);
@@ -70,7 +70,7 @@ export default function ProjectMenu({ root, onOpen, onPick, onSettings }: Props)
 		<>
 			<button
 				type="button"
-				className="mr-2 flex size-8 flex-none items-center justify-center rounded-lg text-fg-strong hover:bg-row-hover"
+				className="mr-2 flex size-8 flex-none items-center justify-center rounded-md text-on-neutral hover:bg-on-neutral/5"
 				popoverTarget={ID}
 				title="Cacti"
 				aria-label="Cacti menu"
@@ -81,7 +81,7 @@ export default function ProjectMenu({ root, onOpen, onPick, onSettings }: Props)
 			<div
 				id={ID}
 				popover="auto"
-				className="inset-auto top-11 left-22 in-[.browser]:left-3 m-0 max-h-[70vh] w-80 overflow-auto rounded-xl border border-border-strong bg-control p-1.5 text-fg shadow-popover"
+				className="inset-auto top-11 left-22 in-[.browser]:left-3 m-0 max-h-[70vh] w-80 overflow-auto rounded-lg border border-outline bg-neutral-container-high p-2 text-on-neutral shadow-popover"
 				onToggle={(e) => {
 					if (e.newState === 'open') {
 						api.recentRepos().then(setRecent, () => setRecent([]));
@@ -89,7 +89,8 @@ export default function ProjectMenu({ root, onOpen, onPick, onSettings }: Props)
 				}}
 			>
 				<button type="button" className={item} onClick={onPick} {...closes(ID)}>
-					<FolderOpenIcon aria-hidden="true" /> Open…<span className="ml-auto text-sm text-muted">⌘O</span>
+					<FolderOpenIcon aria-hidden="true" /> Open…
+					<span className="ml-auto text-body text-on-neutral-variant">⌘O</span>
 				</button>
 				<button type="button" className={item} onClick={clone} {...closes(ID)}>
 					<GitForkIcon aria-hidden="true" /> Clone repository…
@@ -99,7 +100,7 @@ export default function ProjectMenu({ root, onOpen, onPick, onSettings }: Props)
 				</button>
 				{others.length > 0 && (
 					<>
-						<div className={cn(sectionHeader, 'mt-1 border-t border-border-strong px-2.5 pt-2.5')}>Recent projects</div>
+						<div className={cn(sectionHeader, 'mt-1 border-t border-outline px-2 pt-2')}>Recent projects</div>
 						{others.map((path) => (
 							<div key={path} className="group relative">
 								{project(path)}
@@ -108,14 +109,14 @@ export default function ProjectMenu({ root, onOpen, onPick, onSettings }: Props)
 						))}
 					</>
 				)}
-				<div className="mt-1 px-2.5 pt-1.5 pb-1 text-sm text-muted">Cacti {version}</div>
+				<div className="mt-1 px-2 pt-2 pb-1 text-body text-on-neutral-variant">Cacti {version}</div>
 			</div>
 		</>
 	);
 }
 
 /** A colored initial per project, so recent ones are told apart at a glance. */
-export function Avatar({ path, className = 'size-7 text-sm' }: { path: string; className?: string }) {
+export function Avatar({ path, className = 'size-8 text-body' }: { path: string; className?: string }) {
 	const initials = (path.split('/').pop() ?? '')
 		.split(/[-_. ]+/)
 		.filter(Boolean)
@@ -125,7 +126,7 @@ export function Avatar({ path, className = 'size-7 text-sm' }: { path: string; c
 	const hash = [...path].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
 	return (
 		<span
-			className={cn('flex flex-none items-center justify-center rounded-md font-semibold text-bg', className)}
+			className={cn('flex flex-none items-center justify-center rounded-md font-semibold text-neutral', className)}
 			style={{ background: LANE_COLORS[hash % LANE_COLORS.length] }}
 			aria-hidden="true"
 		>

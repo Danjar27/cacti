@@ -37,8 +37,8 @@ const SECTIONS = [
 ] as const;
 export type Section = (typeof SECTIONS)[number]['id'];
 
-const heading = 'px-1 pb-2 text-lg font-semibold text-fg-strong';
-const row = 'flex items-center gap-3 px-4 py-3';
+const heading = 'px-1 pb-2 font-head text-heading text-on-neutral';
+const row = 'flex items-center gap-4 px-4 py-4';
 
 /** Settings modal: sections on the left, the selected one on the right. */
 export default function SettingsDialog({ bindings, onChange, onClose, project, initial }: Props) {
@@ -55,19 +55,19 @@ export default function SettingsDialog({ bindings, onChange, onClose, project, i
 				onClick={onClose}
 			/>
 			<form
-				className="relative flex h-140 max-h-[92vh] w-220 max-w-[94vw] overflow-hidden rounded-xl border border-border-strong bg-panel shadow-popover"
+				className="relative flex h-140 max-h-[92vh] w-220 max-w-[94vw] overflow-hidden rounded-lg border border-outline bg-neutral-container shadow-popover"
 				aria-label="Settings"
 				onSubmit={(e) => e.preventDefault()}
 				onKeyDown={(e) => e.key === 'Escape' && onClose()}
 			>
-				<nav className="flex w-56 flex-none flex-col gap-0.5 border-r border-border p-2">
+				<nav className="flex w-56 flex-none flex-col gap-1 border-r border-outline-variant p-2">
 					{SECTIONS.map(({ id, label, Icon }) => (
 						<button
 							key={id}
 							type="button"
-							className={cn('flex h-8.5 items-center gap-2.5 rounded-lg px-3 text-left', {
-								'bg-control text-fg-strong': section === id,
-								'text-subtle hover:bg-row-hover hover:text-fg-strong': section !== id,
+							className={cn('flex h-8 items-center gap-2 rounded-md px-4 text-left', {
+								'bg-neutral-container-high text-on-neutral': section === id,
+								'text-on-neutral-variant hover:bg-on-neutral/5 hover:text-on-neutral': section !== id,
 							})}
 							onClick={() => setSection(id)}
 						>
@@ -77,16 +77,16 @@ export default function SettingsDialog({ bindings, onChange, onClose, project, i
 					))}
 				</nav>
 				<div className="flex min-w-0 flex-1 flex-col">
-					<div className="flex h-12 flex-none items-center gap-2 border-b border-border px-5">
-						<span className="text-muted">Settings</span>
-						<span className="text-dim">/</span>
-						<span className="font-medium text-fg-strong">{current?.label}</span>
+					<div className="flex h-12 flex-none items-center gap-2 border-b border-outline-variant px-6">
+						<span className="text-on-neutral-variant">Settings</span>
+						<span className="text-on-neutral-variant">/</span>
+						<span className="font-medium text-on-neutral">{current?.label}</span>
 						<div className="flex-1" />
 						<button type="button" className={button.icon} onClick={onClose} aria-label="Close settings" autoFocus>
 							<XIcon size={16} aria-hidden="true" />
 						</button>
 					</div>
-					<div className="min-h-0 flex-1 overflow-auto p-5">
+					<div className="min-h-0 flex-1 overflow-auto p-6">
 						{section === 'general' && <General />}
 						{section === 'files' && <FilesSettings root={project?.root ?? null} name={project?.name ?? null} />}
 						{section === 'appearance' && <Appearance />}
@@ -140,13 +140,13 @@ function Shortcuts({ bindings, onChange }: Pick<Props, 'bindings' | 'onChange'>)
 			{groups.map((group) => (
 				<section key={group}>
 					<h2 className={heading}>{group}</h2>
-					<div className={cn(card, 'divide-y divide-border')}>
+					<div className={cn(card, 'divide-y divide-outline-variant')}>
 						{HOTKEYS.filter((h) => h.group === group).map((h) => (
 							<div key={h.id} className={row}>
 								<span className="flex-1">{h.label}</span>
 								<button
 									type="button"
-									className={cn(button.small, 'min-w-24', { 'border-accent text-accent': recording === h.id })}
+									className={cn(button.small, 'min-w-24', { 'border-primary text-primary': recording === h.id })}
 									onClick={() => setRecording(recording === h.id ? null : h.id)}
 								>
 									{recording === h.id ? 'Press keys…' : prettyCombo(bindings[h.id])}
@@ -176,7 +176,7 @@ function General() {
 	return (
 		<section>
 			<h2 className={heading}>General</h2>
-			<div className={cn(card, 'divide-y divide-border')}>
+			<div className={cn(card, 'divide-y divide-outline-variant')}>
 				<label className={cn(row, 'cursor-pointer')}>
 					<span className="flex-1">Reopen projects on launch</span>
 					<Checkbox
@@ -210,10 +210,10 @@ function About() {
 	return (
 		<section>
 			<h2 className={heading}>Cacti</h2>
-			<div className={cn(card, 'divide-y divide-border')}>
+			<div className={cn(card, 'divide-y divide-outline-variant')}>
 				<div className={row}>
 					<span className="flex-1">Version</span>
-					<span className="text-muted">{version}</span>
+					<span className="text-on-neutral-variant">{version}</span>
 				</div>
 			</div>
 		</section>
@@ -221,7 +221,7 @@ function About() {
 }
 
 const MODE_LABEL: Record<Mode, string> = { system: 'System', light: 'Light', dark: 'Dark' };
-const choice = 'flex flex-col items-center gap-2 rounded-xl border p-3';
+const choice = 'flex flex-col items-center gap-2 rounded-lg border p-4';
 
 function Appearance() {
 	const [{ theme, mode }, set] = useTheme();
@@ -229,14 +229,14 @@ function Appearance() {
 		<div className="flex flex-col gap-6">
 			<section>
 				<h2 className={heading}>Color scheme</h2>
-				<div className="grid grid-cols-3 gap-3">
+				<div className="grid grid-cols-3 gap-4">
 					{MODES.map((m) => (
 						<button
 							key={m}
 							type="button"
 							className={cn(choice, {
-								'border-accent bg-control text-fg-strong': mode === m,
-								'border-border text-subtle hover:bg-row-hover': mode !== m,
+								'border-primary bg-neutral-container-high text-on-neutral': mode === m,
+								'border-outline-variant text-on-neutral-variant hover:bg-on-neutral/5': mode !== m,
 							})}
 							onClick={() => set({ theme, mode: m })}
 						>
@@ -247,14 +247,14 @@ function Appearance() {
 			</section>
 			<section>
 				<h2 className={heading}>Theme</h2>
-				<div className="grid grid-cols-3 gap-3">
+				<div className="grid grid-cols-3 gap-4">
 					{THEMES.map((t) => (
 						<button
 							key={t.id}
 							type="button"
 							className={cn(choice, {
-								'border-accent bg-control text-fg-strong': theme === t.id,
-								'border-border text-subtle hover:bg-row-hover': theme !== t.id,
+								'border-primary bg-neutral-container-high text-on-neutral': theme === t.id,
+								'border-outline-variant text-on-neutral-variant hover:bg-on-neutral/5': theme !== t.id,
 							})}
 							onClick={() => set({ theme: t.id, mode })}
 						>
@@ -278,10 +278,10 @@ function Swatch({ theme, mode }: { theme: string; mode: 'light' | 'dark' }) {
 		<span
 			data-theme={theme}
 			data-mode={mode}
-			className="flex size-10 items-center justify-center rounded-full border border-border-strong bg-editor"
+			className="flex size-10 items-center justify-center rounded-full border border-outline bg-neutral-container"
 			aria-hidden="true"
 		>
-			<span className="size-4 rounded-full bg-accent" />
+			<span className="size-4 rounded-full bg-primary" />
 		</span>
 	);
 }

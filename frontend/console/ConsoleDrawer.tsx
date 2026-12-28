@@ -16,10 +16,10 @@ export default function ConsoleDrawer({ version, onClose }: { version: number; o
 		return () => clearInterval(t);
 	}, [version]);
 	return (
-		<section className={cn(card, 'mx-2 mt-2 flex h-55 flex-none flex-col bg-editor')}>
+		<section className={cn(card, 'mx-2 mt-2 flex h-55 flex-none flex-col bg-neutral-container')}>
 			<div className={panelHead}>
-				<span className="text-fg-strong">Console</span>
-				<span className={cn(small, 'text-muted')}>{entries.length} commands</span>
+				<span className="text-on-neutral">Console</span>
+				<span className={cn(small, 'text-on-neutral-variant')}>{entries.length} commands</span>
 				<div className="flex-1" />
 				<button type="button" className={button.icon} onClick={onClose} aria-label="Close console">
 					<XIcon size={16} aria-hidden="true" />
@@ -29,15 +29,15 @@ export default function ConsoleDrawer({ version, onClose }: { version: number; o
 				{entries.map((e, i) => (
 					<div
 						key={i}
-						className="flex flex-wrap gap-x-3 rounded-sm px-2 py-0.5 hover:bg-row-hover"
+						className="flex flex-wrap gap-x-4 rounded-sm px-2 py-1 hover:bg-on-neutral/5"
 						onClick={() => setOpen(open === i ? null : i)}
 					>
-						<span className="text-muted">{new Date(e.started_at_ms).toLocaleTimeString()}</span>
-						<span className={cn({ 'text-danger': e.code !== 0 })}>git {e.args.join(' ')}</span>
-						<span className="text-muted">{e.duration_ms}ms</span>
-						{e.code !== 0 && <span className="text-danger">exit {e.code}</span>}
+						<span className="text-on-neutral-variant">{new Date(e.started_at_ms).toLocaleTimeString()}</span>
+						<span className={cn({ 'text-error': e.code !== 0 })}>git {e.args.join(' ')}</span>
+						<span className="text-on-neutral-variant">{e.duration_ms}ms</span>
+						{e.code !== 0 && <span className="text-error">exit {e.code}</span>}
 						{open === i && e.stderr && (
-							<pre className="mt-0.5 mb-1 ml-20 basis-full whitespace-pre-wrap text-warn">{e.stderr}</pre>
+							<pre className="mt-1 mb-1 ml-20 basis-full whitespace-pre-wrap text-caution">{e.stderr}</pre>
 						)}
 					</div>
 				))}

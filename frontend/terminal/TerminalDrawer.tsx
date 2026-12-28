@@ -29,7 +29,7 @@ export default function TerminalDrawer({
 			return;
 		}
 		const xterm = new Terminal({
-			fontFamily: '"Geist Mono Variable", ui-monospace, Menlo, monospace',
+			fontFamily: getComputedStyle(el).getPropertyValue('--font-mono'),
 			fontSize: 12,
 			cursorBlink: true,
 			theme: termTheme(),
@@ -82,15 +82,15 @@ export default function TerminalDrawer({
 	}, [visible]);
 
 	return (
-		<section className={cn(card, 'mx-2 mt-2 flex h-55 flex-none flex-col bg-editor', { hidden: !visible })}>
+		<section className={cn(card, 'mx-2 mt-2 flex h-55 flex-none flex-col bg-neutral-container', { hidden: !visible })}>
 			<div className={panelHead}>
-				<span className="text-fg-strong">Terminal</span>
+				<span className="text-on-neutral">Terminal</span>
 				<div className="flex-1" />
 				<button type="button" className={button.icon} onClick={onClose} aria-label="Close terminal">
 					<XIcon size={16} aria-hidden="true" />
 				</button>
 			</div>
-			<div ref={host} className="min-h-0 flex-1 px-3 pb-2" />
+			<div ref={host} className="min-h-0 flex-1 px-4 pb-2" />
 		</section>
 	);
 }

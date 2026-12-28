@@ -42,17 +42,17 @@ export default function ContextMenu({
 	return (
 		<div
 			ref={container}
-			className="fixed z-50 min-w-55 rounded-xl border border-border-strong bg-control p-1.5 shadow-popover"
+			className="fixed z-50 min-w-55 rounded-lg border border-outline bg-neutral-container-high p-2 shadow-popover"
 			style={{ left: Math.min(menu.x, window.innerWidth - 240), top: Math.max(4, top) }}
 		>
 			{menu.items.map((it, i) =>
 				it === 'sep' ? (
-					<hr key={i} className="mx-2 my-1 border-border-strong" />
+					<hr key={i} className="mx-2 my-1 border-outline" />
 				) : (
 					<button
 						type="button"
 						key={i}
-						className="flex h-7.5 w-full items-center gap-2 rounded-sm px-2.5 text-left enabled:hover:bg-active enabled:hover:text-fg-strong"
+						className="flex h-7.5 w-full items-center gap-2 rounded-sm px-2 text-left enabled:hover:bg-on-neutral/10 enabled:hover:text-on-neutral"
 						disabled={it.disabled}
 						onClick={() => {
 							onClose();

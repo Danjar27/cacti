@@ -27,7 +27,7 @@ export const Buttons: Story = {
 
 export const Surfaces: Story = {
 	render: () => (
-		<div className={`${card} flex w-72 flex-col gap-2 p-3`}>
+		<div className={`${card} flex w-72 flex-col gap-2 p-4`}>
 			<div className={sectionHeader}>
 				Section <span className={count}>3</span>
 				<button type="button" className={sectionIcon}>
@@ -35,8 +35,8 @@ export const Surfaces: Story = {
 				</button>
 			</div>
 			<input className={field} placeholder="Field" />
-			<div className={`${row} hover:bg-row-hover`}>Row</div>
-			<div className={`${row} bg-selected text-fg-strong`}>Selected row</div>
+			<div className={`${row} hover:bg-on-neutral/5`}>Row</div>
+			<div className={`${row} bg-on-neutral/10 text-on-neutral`}>Selected row</div>
 			<div className="relative h-6">
 				<span className={keyHint}>⌘K</span>
 			</div>

@@ -15,9 +15,9 @@ const PAGE = 500;
 const MAX_GRAPH_LANES = 12;
 const REF: Record<RefLabel['kind'], string> = {
 	LocalBranch: 'text-branch',
-	RemoteBranch: 'text-muted',
+	RemoteBranch: 'text-on-neutral-variant',
 	Tag: 'text-tag',
-	Head: 'text-fg-strong',
+	Head: 'text-on-neutral',
 };
 
 type Props = {
@@ -213,14 +213,14 @@ export default function LogTable({
 						const r = visible[it.index];
 						const prev = filtering ? undefined : visible[it.index - 1]?.graph;
 						const isSel = r.commit.hash === selected || r.commit.hash === context;
-						const meta = cn('flex-none', { 'text-fg': isSel, 'text-muted': !isSel });
+						const meta = cn('flex-none', { 'text-on-neutral': isSel, 'text-on-neutral-variant': !isSel });
 						return (
 							<div
 								key={r.commit.hash}
-								className={cn('absolute inset-x-0 flex h-7 items-center gap-2.5 whitespace-nowrap rounded-sm px-2', {
-									'bg-selection text-fg-strong': isSel,
-									'bg-accent-tint/40': !isSel && r.commit.hash === tip,
-									'hover:bg-row-hover': !isSel,
+								className={cn('absolute inset-x-0 flex h-8 items-center gap-2 whitespace-nowrap rounded-sm px-2', {
+									'bg-primary-container text-on-neutral': isSel,
+									'bg-primary-container/40': !isSel && r.commit.hash === tip,
+									'hover:bg-on-neutral/5': !isSel,
 								})}
 								style={{ transform: `translateY(${it.start}px)` }}
 								onClick={() => onSelect(r.commit.hash)}
@@ -231,14 +231,14 @@ export default function LogTable({
 							>
 								{graphWidth > 0 && <GraphCell row={r.graph} prev={prev} width={graphWidth} head={r.commit.is_head} />}
 								<span className="min-w-32 flex-1 truncate">
-									<span className={cn({ 'text-fg-strong': r.commit.is_head })}>{r.commit.subject}</span>
+									<span className={cn({ 'text-on-neutral': r.commit.is_head })}>{r.commit.subject}</span>
 								</span>
 								{(['branches', 'tags'] as const).map(
 									(k) =>
 										columns[k] && (
 											<span
 												key={k}
-												className="flex min-w-0 flex-none gap-1.5 overflow-hidden"
+												className="flex min-w-0 flex-none gap-2 overflow-hidden"
 												style={{ width: widths[k] }}
 											>
 												{visibleRefs(r.commit.refs)
@@ -258,7 +258,7 @@ export default function LogTable({
 									</span>
 								)}
 								{columns.date && (
-									<span className={cn(meta, 'hidden w-28 text-right text-sm @md:block')}>
+									<span className={cn(meta, 'hidden w-28 text-right text-body @md:block')}>
 										{formatDate(r.commit.timestamp)}
 									</span>
 								)}
@@ -308,7 +308,7 @@ function Header({
 	filters: Props['filters'];
 }) {
 	return (
-		<div className="mx-2 flex flex-none items-center gap-2.5 whitespace-nowrap px-2 pb-1 font-medium text-muted text-xs">
+		<div className="mx-2 flex flex-none items-center gap-2 whitespace-nowrap px-2 pb-1 font-medium text-on-neutral-variant text-caption">
 			{graphWidth > 0 && <span className="flex-none" style={{ width: graphWidth }} />}
 			<span className="min-w-32 flex-1">Commit</span>
 			{columns.branches && (
@@ -336,7 +336,7 @@ function RefTag({ r, text }: { r: RefLabel; text: string }) {
 	const Icon = r.kind === 'Tag' ? TagIcon : GitBranchIcon;
 	return (
 		<span
-			className={cn('inline-flex h-5 items-center gap-1 text-xs font-medium', REF[r.kind], {
+			className={cn('inline-flex h-5 items-center gap-1 text-caption font-medium', REF[r.kind], {
 				'flex-none': r.kind === 'Tag',
 				'min-w-0': r.kind !== 'Tag',
 			})}

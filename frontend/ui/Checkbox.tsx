@@ -6,7 +6,7 @@ type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> 
 	indeterminate?: boolean;
 };
 
-const mark = 'pointer-events-none absolute inset-0 m-auto text-bg opacity-0';
+const mark = 'pointer-events-none absolute inset-0 m-auto text-on-primary opacity-0';
 
 /** A checkbox drawn in the app's style. It is still a native input, so labels, keyboard and forms work as usual. */
 export default function Checkbox({ className, indeterminate, ...props }: Props) {
@@ -19,7 +19,7 @@ export default function Checkbox({ className, indeterminate, ...props }: Props) 
 						el.indeterminate = !!indeterminate;
 					}
 				}}
-				className="peer size-4 cursor-pointer appearance-none rounded-[4px] border border-border-strong bg-control outline-none transition-colors checked:border-accent checked:bg-accent indeterminate:border-accent indeterminate:bg-accent hover:border-muted checked:hover:border-accent focus-visible:border-accent"
+				className="peer size-4 cursor-pointer appearance-none rounded-sm border border-outline bg-neutral-container-high outline-none transition-colors checked:border-primary checked:bg-primary indeterminate:border-primary indeterminate:bg-primary hover:border-on-neutral-variant checked:hover:border-primary focus-visible:border-primary"
 				{...props}
 			/>
 			<CheckIcon

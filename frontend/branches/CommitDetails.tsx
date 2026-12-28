@@ -50,7 +50,7 @@ export default function CommitDetails({
 	const body = rest.join('\n').trim();
 	return (
 		<>
-			<div className={cn(list, 'border-b border-border')}>
+			<div className={cn(list, 'border-b border-outline-variant')}>
 				<div className={sectionHeader}>
 					{d.files.length} {d.files.length === 1 ? 'file' : 'files'}
 					<span className="flex-1" />
@@ -73,7 +73,7 @@ export default function CommitDetails({
 				style={{ height: frozen ?? undefined }}
 				className={cn(scroll, 'max-h-[min(20rem,60%)] flex-none select-text p-4')}
 			>
-				<h2 className="break-words text-lg font-semibold text-fg-strong">{subject}</h2>
+				<h2 className="break-words font-head text-title font-semibold text-on-neutral">{subject}</h2>
 				{body && (
 					<Body
 						key={d.hash}
@@ -84,14 +84,14 @@ export default function CommitDetails({
 				)}
 				{/* No field titles: weight, color and spacing tell the data apart. */}
 				<div className="mt-6">
-					<div className="font-medium text-fg-strong">{d.author_name}</div>
-					<div className="break-all text-sm text-muted">{d.author_email}</div>
-					<div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-subtle">
-						<span className={cn(mono, 'rounded-full bg-control px-2')}>{d.hash.slice(0, 8)}</span>
+					<div className="font-medium text-on-neutral">{d.author_name}</div>
+					<div className="break-all text-body text-on-neutral-variant">{d.author_email}</div>
+					<div className="mt-2 flex flex-wrap items-center gap-2 text-body text-on-neutral-variant">
+						<span className={cn(mono, 'rounded-full bg-neutral-container-high px-2')}>{d.hash.slice(0, 8)}</span>
 						{formatDate(d.timestamp)}
 					</div>
 					{d.committer_name !== d.author_name && (
-						<div className="mt-1 text-sm text-muted">committed by {d.committer_name}</div>
+						<div className="mt-1 text-body text-on-neutral-variant">committed by {d.committer_name}</div>
 					)}
 					{d.contained_in.length > 0 && <Branches key={d.hash} names={d.contained_in} />}
 				</div>
@@ -100,7 +100,7 @@ export default function CommitDetails({
 	);
 }
 
-const toggle = 'flex-none font-medium text-accent hover:underline';
+const toggle = 'flex-none font-medium text-primary hover:underline';
 
 /** The commit message, three lines until expanded. */
 function Body({ text, onToggle }: { text: string; onToggle: (all: boolean) => void }) {
@@ -119,13 +119,13 @@ function Body({ text, onToggle }: { text: string; onToggle: (all: boolean) => vo
 	}, [all]);
 	return (
 		<div className="mt-2">
-			<p ref={ref} className={cn('whitespace-pre-wrap break-words text-subtle', { 'line-clamp-3': !all })}>
+			<p ref={ref} className={cn('whitespace-pre-wrap break-words text-on-neutral-variant', { 'line-clamp-3': !all })}>
 				{text}
 			</p>
 			{clipped && (
 				<button
 					type="button"
-					className={cn(toggle, 'text-sm text-fg-strong')}
+					className={cn(toggle, 'text-body text-on-neutral')}
 					onClick={() => {
 						setAll(!all);
 						onToggle(!all);
@@ -172,16 +172,16 @@ function Branches({ names }: { names: string[] }) {
 	const wraps = all || shown.length === 1;
 	const hidden = names.length - fit.count;
 	return (
-		<div ref={ref} className={cn('mt-4 flex items-center gap-1.5 text-sm', { 'flex-wrap': all })}>
+		<div ref={ref} className={cn('mt-4 flex items-center gap-2 text-body', { 'flex-wrap': all })}>
 			{shown.map((n) => (
 				<span
 					key={n}
-					className={cn('flex items-center gap-1 rounded-full bg-control px-2 text-subtle', {
+					className={cn('flex items-center gap-1 rounded-full bg-neutral-container-high px-2 text-on-neutral-variant', {
 						'min-w-0 break-all': wraps,
 						'flex-none whitespace-nowrap': !wraps,
 					})}
 				>
-					<GitBranchIcon className="flex-none text-muted" aria-label="Branch" />
+					<GitBranchIcon className="flex-none text-on-neutral-variant" aria-label="Branch" />
 					{n}
 				</span>
 			))}

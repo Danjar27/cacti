@@ -244,9 +244,9 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 	const tabBtn = (id: Tab, label: string, Icon: typeof GitBranchIcon, n?: number) => (
 		<button
 			type="button"
-			className={cn('relative flex h-8.5 items-center gap-2 rounded-lg px-3.5 font-medium', {
-				'bg-control text-fg-strong': tab === id,
-				'text-subtle hover:bg-row-hover hover:text-fg-strong': tab !== id,
+			className={cn('relative flex h-8 items-center gap-2 rounded-md px-4 font-medium', {
+				'bg-neutral-container-high text-on-neutral': tab === id,
+				'text-on-neutral-variant hover:bg-on-neutral/5 hover:text-on-neutral': tab !== id,
 			})}
 			onClick={() => setTab(id)}
 			title={`${label} (⌘${TABS.indexOf(id) + 1})`}
@@ -254,12 +254,12 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 			<Icon size={15} aria-hidden="true" />
 			{label}
 			{hints && <span className={keyHint}>⌘{TABS.indexOf(id) + 1}</span>}
-			{n ? <span className={cn(count, { 'text-accent': tab === id })}>{n}</span> : null}
+			{n ? <span className={cn(count, { 'text-primary': tab === id })}>{n}</span> : null}
 		</button>
 	);
 	return (
 		<div className="flex h-full flex-col gap-0">
-			<header data-tauri-drag-region className="flex h-12 flex-none items-center gap-1.5 px-3">
+			<header data-tauri-drag-region className="flex h-12 flex-none items-center gap-2 px-4">
 				<nav className="ml-2 flex gap-1">
 					{tabBtn('branches', 'Branches', GitBranchIcon)}
 					{tabBtn('files', 'Files', FilesIcon)}
@@ -267,7 +267,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 					{tabBtn('stashes', 'Stashes', StackIcon, counts.stashes)}
 				</nav>
 				<div data-tauri-drag-region className="h-full flex-1" />
-				{busy && <span className="mr-1 text-sm text-muted">{busy}…</span>}
+				{busy && <span className="mr-1 text-body text-on-neutral-variant">{busy}…</span>}
 				<button
 					type="button"
 					className={cn(button.icon, 'relative')}

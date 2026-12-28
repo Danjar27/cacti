@@ -121,7 +121,7 @@ export default function StashesTab({ version }: { version: number }) {
 
 	if (stashes.length === 0) {
 		return (
-			<div className={cn(card, empty, 'mx-2 flex flex-1 items-center justify-center bg-editor')}>
+			<div className={cn(card, empty, 'mx-2 flex flex-1 items-center justify-center bg-neutral-container')}>
 				No stashes. Use “Stash…” in Changes to shelve work in progress.
 			</div>
 		);
@@ -137,9 +137,9 @@ export default function StashesTab({ version }: { version: number }) {
 					{stashes.map((s) => (
 						<div
 							key={s.hash}
-							className={cn(row, 'flex-col items-start gap-0.5 rounded-lg py-2', {
-								'bg-selection': sel?.hash === s.hash,
-								'hover:bg-row-hover': sel?.hash !== s.hash,
+							className={cn(row, 'flex-col items-start gap-1 rounded-md py-2', {
+								'bg-primary-container': sel?.hash === s.hash,
+								'hover:bg-on-neutral/5': sel?.hash !== s.hash,
 							})}
 							onClick={() => setSel(s)}
 							onContextMenu={(e) => {
@@ -160,15 +160,15 @@ export default function StashesTab({ version }: { version: number }) {
 						>
 							<span
 								className={cn('max-w-full overflow-hidden text-ellipsis', {
-									'text-fg-strong': true,
+									'text-on-neutral': true,
 								})}
 							>
 								{s.message}
 							</span>
 							<span
 								className={cn(small, {
-									'text-fg': sel?.hash === s.hash,
-									'text-muted': sel?.hash !== s.hash,
+									'text-on-neutral': sel?.hash === s.hash,
+									'text-on-neutral-variant': sel?.hash !== s.hash,
 								})}
 							>
 								stash@{`{${s.index}}`} · on {s.branch} · {ago(s.timestamp)}
@@ -177,7 +177,7 @@ export default function StashesTab({ version }: { version: number }) {
 					))}
 				</div>
 				{sel && (
-					<div className="flex flex-wrap gap-2 p-3">
+					<div className="flex flex-wrap gap-2 p-4">
 						<button
 							type="button"
 							className={button.primary}
@@ -232,10 +232,10 @@ export default function StashesTab({ version }: { version: number }) {
 				</div>
 			</div>
 			<Splitter onResize={(dx) => setMidW((w) => Math.max(180, Math.min(600, w + dx)))} />
-			<div className={cn(column, 'flex-1 bg-editor')}>
+			<div className={cn(column, 'flex-1 bg-neutral-container')}>
 				{file && (
-					<div className={cn(toolbar, 'px-4 py-3')}>
-						<span className={cn(mono, 'min-w-0 truncate text-fg-strong')}>{file.path}</span>
+					<div className={cn(toolbar, 'px-4 py-4')}>
+						<span className={cn(mono, 'min-w-0 truncate text-on-neutral')}>{file.path}</span>
 					</div>
 				)}
 				{diff && sel && file && file.path === diff.path ? (

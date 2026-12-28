@@ -13,7 +13,7 @@ const APPS = [
 	{ id: 'finder', label: 'Finder' },
 ];
 const KEY = 'cacti:open-in';
-const btn = 'flex h-8.5 items-center gap-1.5 text-subtle hover:bg-row-hover hover:text-fg-strong';
+const btn = 'flex h-8 items-center gap-2 text-on-neutral-variant hover:bg-on-neutral/5 hover:text-on-neutral';
 
 /** A split button: opens the repository in the last-used editor, the caret picks another one. */
 export default function OpenIn() {
@@ -33,7 +33,7 @@ export default function OpenIn() {
 		<div className="flex">
 			<button
 				type="button"
-				className={cn(btn, 'rounded-l-lg pr-2 pl-3')}
+				className={cn(btn, 'rounded-l-md pr-2 pl-4')}
 				title={`Open in ${current.label}`}
 				aria-label={`Open in ${current.label}`}
 				onClick={() => open(current.id)}
@@ -42,7 +42,7 @@ export default function OpenIn() {
 			</button>
 			<button
 				type="button"
-				className={cn(btn, 'rounded-r-lg px-2')}
+				className={cn(btn, 'rounded-r-md px-2')}
 				aria-label="Choose app"
 				popoverTarget={ID}
 				onClick={(e) => {
@@ -60,20 +60,20 @@ export default function OpenIn() {
 			<div
 				id={ID}
 				popover="auto"
-				className="inset-auto m-0 w-44 rounded-xl border border-border-strong bg-control p-1.5 text-fg shadow-popover"
+				className="inset-auto m-0 w-44 rounded-lg border border-outline bg-neutral-container-high p-2 text-on-neutral shadow-popover"
 			>
 				{APPS.map((a) => (
 					<button
 						type="button"
 						key={a.id}
-						className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-active"
+						className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-on-neutral/10"
 						popoverTarget={ID}
 						popoverTargetAction="hide"
 						onClick={() => choose(a.id)}
 					>
 						<AppIcon id={a.id} />
 						<span className="flex-1">{a.label}</span>
-						{a.id === id && <CheckIcon className="text-accent" aria-hidden="true" />}
+						{a.id === id && <CheckIcon className="text-primary" aria-hidden="true" />}
 					</button>
 				))}
 			</div>
