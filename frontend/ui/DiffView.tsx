@@ -10,6 +10,7 @@ import { blameGutter } from './blameGutter';
 import { cn } from './cn';
 import { diffGutters } from './diffGutters';
 import { highlight, languageFor } from './highlight';
+import { lineHover } from './lineHover';
 import { empty, errorText } from './styles';
 
 const editorTheme = EditorView.theme(
@@ -156,6 +157,7 @@ export function Reader({
 								}),
 						blame?.length ? blameGutter(blame, (h) => open.current?.(h)) : [],
 						diffGutters,
+						lineHover,
 						...ext,
 						highlight,
 						find?.length ? marks(find) : [],

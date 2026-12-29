@@ -43,7 +43,7 @@ export default function FileTabs({
 }) {
 	return (
 		<div className="flex shrink-0 overflow-x-auto p-2">
-			<Nav label="Open files" bare>
+			<Nav label="Open files" bare tabs>
 				{tabs.map((t) => (
 					<NavItem
 						key={t.path}

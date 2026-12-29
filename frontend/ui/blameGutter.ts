@@ -4,8 +4,10 @@ import type { BlameLine } from '../bindings/BlameLine';
 
 const DAY = 86400;
 const LANES = 8;
+/** Fits the avatar, the age box and the bar. */
+const WIDTH = '76px';
 
-/** Compact age: now, 5m, 3h, 2d, 3w, 4mo, 2y. */
+/** Compact age: now, 5 m, 3 h, 2 d, 3 w, 4 mo, 2 y. */
 function ago(time: number, now = Date.now() / 1000) {
 	const s = Math.max(0, now - time);
 	const steps: [number, string][] = [
@@ -17,7 +19,7 @@ function ago(time: number, now = Date.now() / 1000) {
 		[60, 'm'],
 	];
 	const hit = steps.find(([n]) => s >= n);
-	return hit ? `${Math.floor(s / hit[0])}${hit[1]}` : 'now';
+	return hit ? `${Math.floor(s / hit[0])} ${hit[1]}` : 'now';
 }
 
 /** Bar strength by age: brightest this week, faintest after half a year. */
@@ -35,7 +37,7 @@ const lane = (name: string) => [...name].reduce((h, ch) => (h * 31 + ch.charCode
 /** `avatar` is false when the run above is by the same author: the bar gap and age tell them apart. */
 type Run = { line: BlameLine; start: number; end: number; avatar: boolean };
 
-/** The label of a run: avatar on the left, age on the right. Also used for the pinned copy. */
+/** The label of a run: the avatar, then the age. Also used for the pinned copy. */
 function label(run: Run) {
 	const b = run.line;
 	const el = document.createElement('div');
@@ -191,6 +193,61 @@ const pin = (runOfLine: Run[], groupOfLine: Run[], onOpen: (hash: string) => voi
 		},
 	);
 
+// Built once: a theme per editor piles up style rules, and stale ones win after a hot reload.
+const theme = EditorView.baseTheme({
+	'.cm-blame-gutter .cm-gutterElement': { padding: '0', cursor: 'pointer' },
+	'.cm-blame': { position: 'relative', width: WIDTH, height: '100%', padding: '0 8px' },
+	'.cm-blame::before': {
+		content: '""',
+		position: 'absolute',
+		right: '0',
+		top: '0',
+		bottom: '0',
+		width: '3px',
+		background: 'var(--bar)',
+	},
+	'.cm-blame-first::before': { top: '2px', borderTopLeftRadius: '2px', borderTopRightRadius: '2px' },
+	'.cm-blame-last::before': { bottom: '2px', borderBottomLeftRadius: '2px', borderBottomRightRadius: '2px' },
+	'.cm-blame-label': {
+		display: 'flex',
+		alignItems: 'center',
+		gap: '4px',
+		height: '100%',
+		// Set here, not inherited: the pinned copy sits outside the gutter.
+		fontFamily: 'var(--font-mono)',
+		lineHeight: '1.4',
+		fontSize: 'var(--text-caption)',
+		color: 'var(--color-on-neutral-variant)',
+	},
+	'.cm-blame-av': {
+		width: '16px',
+		height: '16px',
+		borderRadius: 'var(--radius-item)',
+		font: '700 10px/16px var(--font-sans)',
+		textAlign: 'center',
+		color: 'var(--color-neutral-container)',
+		flex: 'none',
+	},
+	// Wide enough for "11 mo", so every age centers on the same axis.
+	'.cm-blame-age': { width: '40px', textAlign: 'center', whiteSpace: 'nowrap', flex: 'none' },
+	// The pinned copy sits over the gutter's first visible row and slides up as its run ends.
+	'.cm-blame-pin': {
+		cursor: 'pointer',
+		position: 'absolute',
+		left: '0',
+		zIndex: '3',
+		width: WIDTH,
+		overflow: 'hidden',
+	},
+	// Only the label is opaque, so the slot it slides out of shows the next author's label.
+	'.cm-blame-pin > .cm-blame-label': {
+		backgroundColor: 'var(--color-neutral-container)',
+		transform: 'translateY(var(--y))',
+		padding: '0 8px',
+		boxShadow: 'inset -3px 0 0 var(--bar)',
+	},
+});
+
 /** Avatar and age on the first line of each commit run, a bar shaded by age, and the top label pinned. */
 /** `onOpen` gets the full hash of the commit whose label or bar was clicked. */
 export function blameGutter(blame: BlameLine[], onOpen: (hash: string) => void): Extension {
@@ -226,54 +283,6 @@ export function blameGutter(blame: BlameLine[], onOpen: (hash: string) => void):
 			initialSpacer: () => new Cell({ line: blame[0], start: 0, end: 0, avatar: true }, -1),
 		}),
 		pin(runOfLine, groupOfLine, onOpen),
-		EditorView.baseTheme({
-			'.cm-blame-gutter .cm-gutterElement': { padding: '0', cursor: 'pointer' },
-			'.cm-blame': { position: 'relative', width: '76px', height: '100%', padding: '0 8px' },
-			'.cm-blame::before': {
-				content: '""',
-				position: 'absolute',
-				right: '0',
-				top: '0',
-				bottom: '0',
-				width: '3px',
-				background: 'var(--bar)',
-			},
-			'.cm-blame-first::before': { top: '2px', borderTopLeftRadius: '2px', borderTopRightRadius: '2px' },
-			'.cm-blame-last::before': { bottom: '2px', borderBottomLeftRadius: '2px', borderBottomRightRadius: '2px' },
-			'.cm-blame-label': {
-				display: 'flex',
-				alignItems: 'center',
-				gap: '4px',
-				height: '100%',
-				fontSize: 'var(--text-caption)',
-				color: 'var(--color-on-neutral-variant)',
-			},
-			'.cm-blame-av': {
-				width: '16px',
-				height: '16px',
-				borderRadius: 'var(--radius-tag)',
-				font: '700 10px/16px var(--font-sans)',
-				textAlign: 'center',
-				color: 'var(--color-neutral-container)',
-				flex: 'none',
-			},
-			'.cm-blame-age': { marginLeft: 'auto' },
-			// The pinned copy sits over the gutter's first visible row and slides up as its run ends.
-			'.cm-blame-pin': {
-				cursor: 'pointer',
-				position: 'absolute',
-				left: '0',
-				zIndex: '3',
-				width: '76px',
-				overflow: 'hidden',
-			},
-			// Only the label is opaque, so the slot it slides out of shows the next author's label.
-			'.cm-blame-pin > .cm-blame-label': {
-				backgroundColor: 'var(--color-neutral-container)',
-				transform: 'translateY(var(--y))',
-				padding: '0 8px',
-				boxShadow: 'inset -3px 0 0 var(--bar)',
-			},
-		}),
+		theme,
 	];
 }
