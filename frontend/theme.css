@@ -95,7 +95,7 @@
 	/* The space between a track (segmented control, split button) and its items. */
 	--track-pad: 4px;
 	--rail-width: 56px;
-	/* The corner of an item in a horizontal track. */
+	/* The corner where the items of a track or a stack meet. */
 	--radius-item: 6px;
 	/* Between panels, and between a panel and what surrounds it. */
 	--pane-gap: 8px;
@@ -172,7 +172,8 @@
 /* Items in a horizontal track are round at the track's two ends and slightly curved where they meet. An item may be
    wrapped, for a hint beside it. The end radius is half the height, not 9999px, which would flatten the other corners. */
 .track > :not([popover]),
-.track > * > [data-capsule] {
+.track > * > [data-capsule],
+.stack [data-capsule] {
 	border-radius: var(--radius-item);
 }
 .track > :nth-child(1 of :not([popover])),
@@ -184,6 +185,18 @@
 .track > :nth-last-child(1 of :not([popover])) > [data-capsule] {
 	border-start-end-radius: calc(var(--control-height) / 2);
 	border-end-end-radius: calc(var(--control-height) / 2);
+}
+
+/* A vertical stack rounds the same way: fully at the top and bottom, slightly in between. An item may sit in a wrapper. */
+.stack > [data-capsule]:nth-child(1 of [data-capsule], :has(> [data-capsule])),
+.stack > :nth-child(1 of [data-capsule], :has(> [data-capsule])) > [data-capsule] {
+	border-start-start-radius: calc(var(--row-height) / 2);
+	border-start-end-radius: calc(var(--row-height) / 2);
+}
+.stack > [data-capsule]:nth-last-child(1 of [data-capsule], :has(> [data-capsule])),
+.stack > :nth-last-child(1 of [data-capsule], :has(> [data-capsule])) > [data-capsule] {
+	border-end-start-radius: calc(var(--row-height) / 2);
+	border-end-end-radius: calc(var(--row-height) / 2);
 }
 
 [data-row] {

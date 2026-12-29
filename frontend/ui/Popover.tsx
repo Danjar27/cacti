@@ -9,7 +9,7 @@ export function Popover({ className, onToggle, ...props }: ComponentProps<'div'>
 		<div
 			popover="auto"
 			className={cn(
-				'inset-auto m-0 flex-col gap-1 rounded-popover bg-neutral-container-high p-[6px] text-on-neutral shadow-popover [&:popover-open]:flex',
+				'stack inset-auto m-0 flex-col gap-1 rounded-popover bg-neutral-container-high p-[6px] text-on-neutral shadow-popover [&:popover-open]:flex',
 				className,
 			)}
 			// Marks the button that opened it, so it can look pressed while the menu is up.
@@ -45,8 +45,9 @@ export function MenuItem({
 	return (
 		<button
 			type={type}
+			data-capsule
 			className={cn(
-				'flex h-(--row-height) w-full flex-none items-center gap-2 whitespace-nowrap rounded-[14px] px-4 text-left enabled:hover:bg-hover enabled:active:bg-press',
+				'flex h-(--row-height) w-full flex-none items-center gap-2 whitespace-nowrap px-4 text-left enabled:hover:bg-hover enabled:active:bg-press',
 				{ 'text-error': danger },
 				className,
 			)}
@@ -60,7 +61,7 @@ export function MenuItem({
 	);
 }
 
-/** A hairline between groups of menu items. */
+/** The space between groups of menu items. */
 export function MenuSeparator() {
-	return <hr className="mx-2 my-1 h-px flex-none border-0 bg-outline" />;
+	return <hr className="h-2 flex-none border-0" />;
 }

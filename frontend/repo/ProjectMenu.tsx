@@ -1,7 +1,6 @@
 import { FolderOpenIcon, GearIcon, GitForkIcon } from '@phosphor-icons/react';
-import { getVersion } from '@tauri-apps/api/app';
 import { open } from '@tauri-apps/plugin-dialog';
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { cleanError } from '../actions';
 import * as api from '../api';
 import { LANE_COLORS } from '../branches/graphPaths';
@@ -31,15 +30,11 @@ const pickFolder = async (title: string) => {
 	return typeof dir === 'string' ? dir : null;
 };
 
-/** The logo atop the project rail: open, clone or switch project, settings, version. */
+/** The logo atop the project rail: open, clone or switch to a recent project, settings. */
 export default function ProjectMenu({ root, onOpen, onPick, onSettings }: Props) {
 	const [recent, setRecent] = useState<string[]>([]);
 	// Every open tab renders its own menu.
 	const ID = useId();
-	const [version, setVersion] = useState('dev');
-	useEffect(() => {
-		getVersion().then(setVersion, () => undefined);
-	}, []);
 
 	const clone = async () => {
 		const url = await ask({ title: 'Clone repository', input: { label: 'Repository URL' }, ok: 'Next' });
@@ -63,10 +58,10 @@ export default function ProjectMenu({ root, onOpen, onPick, onSettings }: Props)
 		</MenuItem>
 	);
 
-	const others = recent.filter((r) => r !== root);
+	const others = recent.filter((r) => r !== root).slice(0, 3);
 	return (
 		<>
-			<Button variant="quiet" icon popoverTarget={ID} title="Cacti" aria-label="Cacti menu">
+			<Button variant="quiet" icon tile popoverTarget={ID} title="Cacti" aria-label="Cacti menu">
 				<Logo size={18} />
 			</Button>
 			<Popover
@@ -104,7 +99,6 @@ export default function ProjectMenu({ root, onOpen, onPick, onSettings }: Props)
 						))}
 					</>
 				)}
-				<div className="px-4 pt-2 pb-1 text-body text-on-neutral-variant">Cacti {version}</div>
 			</Popover>
 		</>
 	);

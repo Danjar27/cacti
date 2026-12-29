@@ -12,7 +12,7 @@ import {
 	XIcon,
 } from '@phosphor-icons/react';
 import { getVersion } from '@tauri-apps/api/app';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type Bindings, capture, comboOf, HOTKEYS, type HotkeyAction, prettyCombo } from '../hotkeys';
 import { MODES, type Mode, THEMES, useResolvedMode, useTheme } from '../themes';
 import Button from '../ui/Button';
@@ -46,12 +46,33 @@ const SECTIONS = [
 export type Section = (typeof SECTIONS)[number]['id'];
 
 const heading = 'px-1 pb-2 text-heading text-on-neutral';
-const row = 'flex items-center gap-4 px-4 py-4';
+const subheading = 'px-1 pb-2 font-semibold text-on-neutral-variant';
+const row = 'flex min-h-(--track-height) items-center gap-4 px-4 py-1';
 
-/** Settings modal: sections on the left, the selected one on the right. */
+/** Settings modal: every section in one scrolling column, with anchors to them on the left. */
 export default function SettingsDialog({ bindings, onChange, onClose, project, initial }: Props) {
 	const [section, setSection] = useState<Section>(initial ?? 'general');
-	const current = SECTIONS.find((s) => s.id === section);
+	const scroller = useRef<HTMLDivElement>(null);
+	const jump = (id: Section) => {
+		const box = scroller.current;
+		const target = box?.querySelector<HTMLElement>(`[data-section="${id}"]`);
+		if (box && target) {
+			box.scrollTop = target.offsetTop - box.offsetTop;
+			setSection(id);
+		}
+	};
+	// Opening at a section, as the search palette does.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: only on open.
+	useEffect(() => jump(initial ?? 'general'), []);
+	/** Marks the last section whose top has been scrolled to. */
+	const spy = (e: React.UIEvent<HTMLDivElement>) => {
+		const box = e.currentTarget;
+		const passed = SECTIONS.filter(({ id }) => {
+			const el = box.querySelector<HTMLElement>(`[data-section="${id}"]`);
+			return el && el.offsetTop - box.offsetTop <= box.scrollTop + 32;
+		});
+		setSection(passed[passed.length - 1]?.id ?? 'general');
+	};
 
 	return (
 		<Modal onClose={onClose} label="Settings" className="h-140 max-h-[92vh] w-220 max-w-[94vw]">
@@ -62,7 +83,7 @@ export default function SettingsDialog({ bindings, onChange, onClose, project, i
 							key={id}
 							current={section === id}
 							icon={<Icon size={16} aria-hidden="true" />}
-							onClick={() => setSection(id)}
+							onClick={() => jump(id)}
 						>
 							{label}
 						</NavItem>
@@ -70,21 +91,41 @@ export default function SettingsDialog({ bindings, onChange, onClose, project, i
 				</Nav>
 				<div className="flex min-w-0 flex-1 flex-col">
 					<PaneBar>
-						<h2 className="min-w-0 flex-1 truncate px-2 text-title text-on-neutral">{current?.label}</h2>
+						<h2 className="min-w-0 flex-1 truncate px-2 text-title text-on-neutral">Settings</h2>
 						<Button variant="quiet" icon onClick={onClose} aria-label="Close settings" autoFocus>
 							<XIcon size={16} aria-hidden="true" />
 						</Button>
 					</PaneBar>
-					<div className="min-h-0 flex-1 overflow-auto p-4">
-						{section === 'general' && <General />}
-						{section === 'files' && <FilesSettings root={project?.root ?? null} name={project?.name ?? null} />}
-						{section === 'appearance' && <Appearance />}
-						{section === 'shortcuts' && <Shortcuts bindings={bindings} onChange={onChange} />}
-						{section === 'about' && <About />}
+					<div ref={scroller} onScroll={spy} className="min-h-0 flex-1 overflow-auto p-4">
+						<Anchored id="general">
+							<General />
+						</Anchored>
+						<Anchored id="files">
+							<FilesSettings root={project?.root ?? null} name={project?.name ?? null} />
+						</Anchored>
+						<Anchored id="appearance">
+							<Appearance />
+						</Anchored>
+						<Anchored id="shortcuts">
+							<Shortcuts bindings={bindings} onChange={onChange} />
+						</Anchored>
+						<Anchored id="about">
+							<About />
+						</Anchored>
 					</div>
 				</div>
 			</div>
 		</Modal>
+	);
+}
+
+/** One section of the column. The last one fills it, so that its anchor can reach the top. */
+function Anchored({ id, children }: { id: Section; children: ReactNode }) {
+	return (
+		<section data-section={id} className="pb-8 last:min-h-full">
+			<h2 className={heading}>{SECTIONS.find((s) => s.id === id)?.label}</h2>
+			{children}
+		</section>
 	);
 }
 
@@ -128,12 +169,13 @@ function Shortcuts({ bindings, onChange }: Pick<Props, 'bindings' | 'onChange'>)
 		<div className="flex flex-col gap-6">
 			{groups.map((group) => (
 				<section key={group}>
-					<h2 className={heading}>{group}</h2>
+					<h3 className={subheading}>{group}</h3>
 					<Card>
 						{HOTKEYS.filter((h) => h.group === group).map((h) => (
 							<div key={h.id} className={row}>
 								<span className="flex-1">{h.label}</span>
 								<Button
+									small
 									variant={recording === h.id ? 'primary' : 'secondary'}
 									className="min-w-24"
 									onClick={() => setRecording(recording === h.id ? null : h.id)}
@@ -141,6 +183,7 @@ function Shortcuts({ bindings, onChange }: Pick<Props, 'bindings' | 'onChange'>)
 									{recording === h.id ? 'Press keys…' : prettyCombo(bindings[h.id])}
 								</Button>
 								<Button
+									small
 									variant="quiet"
 									icon
 									aria-label={`Reset ${h.label}`}
@@ -196,15 +239,12 @@ function About() {
 		getVersion().then(setVersion, () => undefined);
 	}, []);
 	return (
-		<section>
-			<h2 className={heading}>Cacti</h2>
-			<Card>
-				<div className={row}>
-					<span className="flex-1">Version</span>
-					<span className="text-on-neutral-variant">{version}</span>
-				</div>
-			</Card>
-		</section>
+		<Card>
+			<div className={row}>
+				<span className="flex-1">Cacti version</span>
+				<span className="text-on-neutral-variant">{version}</span>
+			</div>
+		</Card>
 	);
 }
 
@@ -217,7 +257,7 @@ function Appearance() {
 	return (
 		<div className="flex flex-col gap-6">
 			<section>
-				<h2 className={heading}>Color scheme</h2>
+				<h3 className={subheading}>Color scheme</h3>
 				<TileGroup label="Color scheme" columns={3}>
 					{MODES.map((m) => {
 						const Icon = MODE_ICON[m];
@@ -231,7 +271,7 @@ function Appearance() {
 				</TileGroup>
 			</section>
 			<section>
-				<h2 className={heading}>Theme</h2>
+				<h3 className={subheading}>Theme</h3>
 				<TileGroup label="Theme" columns={4}>
 					{THEMES.map((t) => (
 						<Tile

@@ -33,7 +33,7 @@ export default function ColumnsMenu({ shown, onToggle }: Props) {
 			</Button>
 			<Popover ref={menu} id={id} className="w-52">
 				{COLUMNS.map((c) => (
-					<Row as="div" key={c.key}>
+					<Row as="div" key={c.key} data-capsule>
 						<label className="flex flex-1 cursor-pointer items-center gap-2 self-stretch">
 							<Checkbox checked={shown[c.key]} onChange={() => onToggle(c.key)} />
 							{c.label}

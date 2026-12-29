@@ -10,7 +10,7 @@ import { mono } from '../ui/styles';
 import Tag from '../ui/Tag';
 import { HIDDEN_CHANGED, loadHidden, type Scope, saveHidden, setUntrackedShown, untrackedShown } from './hidden';
 
-const row = 'flex items-center gap-4 px-4 py-4';
+const row = 'flex min-h-(--track-height) items-center gap-4 px-4 py-1';
 const SCOPES: { id: Scope; label: string }[] = [
 	{ id: 'project', label: 'This project' },
 	{ id: 'global', label: 'Everywhere' },
@@ -75,7 +75,7 @@ export default function FilesSettings({ root, name }: { root: string | null; nam
 			</div>
 			<Card>
 				{items.map(({ path, scope: s }) => (
-					<div key={`${s.id}:${path}`} className={cn(row, 'py-2')}>
+					<div key={`${s.id}:${path}`} className={row}>
 						<span className={cn('min-w-0 flex-1 truncate', mono)}>{path}</span>
 						<Tag tone="neutral">{s.id === 'global' ? 'everywhere' : 'project'}</Tag>
 						<Button
