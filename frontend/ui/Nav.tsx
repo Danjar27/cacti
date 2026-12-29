@@ -27,7 +27,7 @@ export function Nav({
 			className={cn(
 				'flex flex-none',
 				{
-					'flex-col gap-1': vertical,
+					'stack flex-col gap-1': vertical,
 					'track gap-[2px]': !vertical,
 					'rounded-control p-(--track-pad)': !vertical && !bare,
 					'bg-neutral-container-low': !vertical && !bare && !onWindow,

@@ -19,12 +19,13 @@ export function PaneBar({ className, ...props }: ComponentProps<'div'>) {
 	return <div className={cn('flex min-h-12 flex-none items-center gap-2 p-2', className)} {...props} />;
 }
 
-/** A group of related items sunk into a panel, divided by hairlines. */
+/** A stack of related items sunk into a panel: each child is its own block, and only the stack's outer corners are
+ *  fully round. */
 export function Card({ className, ...props }: ComponentProps<'div'>) {
 	return (
 		<div
 			className={cn(
-				'divide-y divide-outline-variant overflow-hidden rounded-card bg-neutral-container-low text-on-neutral',
+				'flex flex-col gap-1 overflow-hidden rounded-card text-on-neutral *:rounded-(--radius-item) *:bg-neutral-container-low',
 				className,
 			)}
 			{...props}

@@ -6,7 +6,7 @@ const twMerge = extendTailwindMerge({
 	extend: {
 		theme: {
 			text: ['caption', 'code', 'body', 'title', 'heading', 'display'],
-			radius: ['control', 'row', 'tag', 'panel', 'popover', 'card'],
+			radius: ['control', 'row', 'tag', 'panel', 'popover', 'card', 'tile'],
 		},
 	},
 });
