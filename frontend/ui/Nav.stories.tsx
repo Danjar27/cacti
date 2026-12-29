@@ -7,7 +7,7 @@ const meta = {
 	title: 'UI/Nav',
 	component: Nav,
 	args: { label: 'Sections', children: null },
-	parameters: { docs: { story: { height: '220px' } } },
+	parameters: { docs: { story: { height: '270px' } } },
 	render: function Demo(args) {
 		const [on, setOn] = useState('a');
 		const item = (id: string, extra = {}) => (
@@ -23,6 +23,10 @@ const meta = {
 				</Nav>
 				<Nav {...args} bare>
 					{item('a', { onClose: () => {}, closeLabel: 'Close a' })}
+					{item('b')}
+				</Nav>
+				<Nav {...args} bare tabs>
+					{item('a')}
 					{item('b')}
 				</Nav>
 				<Nav {...args} vertical className="w-48">

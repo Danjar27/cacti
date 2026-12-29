@@ -9,6 +9,7 @@ export function Nav({
 	vertical,
 	bare,
 	onWindow,
+	tabs,
 	className,
 	children,
 }: {
@@ -18,6 +19,8 @@ export function Nav({
 	bare?: boolean;
 	/** For a track that sits on the window, not in a panel: it lifts instead of sinking. */
 	onWindow?: boolean;
+	/** Tabs over their content: the ends round fully at the top only. */
+	tabs?: boolean;
 	className?: string;
 	children: ReactNode;
 }) {
@@ -29,6 +32,7 @@ export function Nav({
 				{
 					'stack flex-col gap-1': vertical,
 					'track gap-[2px]': !vertical,
+					tabs,
 					'rounded-control p-(--track-pad)': !vertical && !bare,
 					'bg-neutral-container-low': !vertical && !bare && !onWindow,
 					'bg-neutral-container': !vertical && !bare && !!onWindow,

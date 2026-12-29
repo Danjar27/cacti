@@ -187,6 +187,12 @@
 	border-end-end-radius: calc(var(--control-height) / 2);
 }
 
+/* File tabs sit on their content, so their bottom corners never round fully. */
+.track.tabs > [data-capsule] {
+	border-end-start-radius: var(--radius-item);
+	border-end-end-radius: var(--radius-item);
+}
+
 /* A vertical stack rounds the same way: fully at the top and bottom, slightly in between. An item may sit in a wrapper. */
 .stack > [data-capsule]:nth-child(1 of [data-capsule], :has(> [data-capsule])),
 .stack > :nth-child(1 of [data-capsule], :has(> [data-capsule])) > [data-capsule] {
