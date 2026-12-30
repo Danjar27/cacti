@@ -22,7 +22,7 @@ A desktop Git client: a Tauri 2 shell with a Rust backend that runs the `git` CL
 
 ## Commands
 
-Scripts live in `package.json`. `bun run start` runs the app. `bun run validate` (types, lint, tests) must pass before a PR; Biome warnings are existing debt, so add no new ones. `bun run storybook` shows the component library (`config/storybook/`); a new component gets a `.stories.tsx` beside it and a JSDoc comment, which becomes its docs page, with any new backend command it reads answered in `config/storybook/backend.ts`. `bun run knip` (`config/knip.ts`) finds unused files, exports and dependencies; tag an export that only tests use `@internal`.
+Scripts live in `package.json`. `bun run start` runs the app. `bun run validate:frontend` (types, Biome, tests) and `bun run validate:rust` (rustfmt, Clippy, tests) must pass before a PR; the pre-push hook (`lefthook.yml`) runs the ones the pushed files call for. Biome warnings are existing debt, so add no new ones. `bun run storybook` shows the component library (`config/storybook/`); a new component gets a `.stories.tsx` beside it and a JSDoc comment, which becomes its docs page, with any new backend command it reads answered in `config/storybook/backend.ts`. `bun run knip` (`config/knip.ts`) finds unused files, exports and dependencies; tag an export that only tests use `@internal`.
 
 ## Changes
 
