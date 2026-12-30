@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { GraphRow } from '../bindings/GraphRow';
 import { LANE_COLORS, LANE_WIDTH, laneX, ROW_HEIGHT, rowPaths } from './graphPaths';
 
@@ -17,11 +18,20 @@ export default function GraphCell({
 }) {
 	const cx = laneX(row.lane, LANE_WIDTH);
 	const cy = ROW_HEIGHT / 2;
+	const ringGap = useId();
 	return (
 		<svg width={width} height={ROW_HEIGHT} className="-my-[2px] flex-none overflow-visible" aria-hidden="true">
-			{rowPaths(row, LANE_WIDTH, ROW_HEIGHT, prev).map((p, i) => (
-				<path key={i} d={p.d} stroke={color(p.color)} strokeWidth={1.6} fill="none" />
-			))}
+			{head && (
+				<mask id={ringGap} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={ROW_HEIGHT}>
+					<rect width={width} height={ROW_HEIGHT} fill="white" />
+					<circle cx={cx} cy={cy} r={6.5} />
+				</mask>
+			)}
+			<g mask={head ? `url(#${ringGap})` : undefined}>
+				{rowPaths(row, LANE_WIDTH, ROW_HEIGHT, prev).map((p, i) => (
+					<path key={i} d={p.d} stroke={color(p.color)} strokeWidth={1.6} fill="none" />
+				))}
+			</g>
 			{row.is_merge ? (
 				<circle
 					cx={cx}
