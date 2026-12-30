@@ -17,6 +17,8 @@ export function RowList({ className, ...props }: ComponentProps<'div'>) {
 type RowProps = Omit<ComponentProps<'button'>, 'ref'> & {
 	as?: 'button' | 'div';
 	selected?: boolean;
+	/** Picked, but nothing is shown for it yet: a neutral fill that joins its neighbors like `selected`, which wins. */
+	marked?: boolean;
 	/** Two lines, with a card-like corner. */
 	tall?: boolean;
 	/** Nesting level, indented 16px each. */
@@ -25,13 +27,23 @@ type RowProps = Omit<ComponentProps<'button'>, 'ref'> & {
 };
 
 /** A list row, a capsule; adjacent selected rows join into one block (theme.css). A button unless `as="div"`. */
-export function Row({ as: Tag = 'button', selected, tall, depth = 0, className, style, role, ...props }: RowProps) {
+export function Row({
+	as: Tag = 'button',
+	selected,
+	marked,
+	tall,
+	depth = 0,
+	className,
+	style,
+	role,
+	...props
+}: RowProps) {
 	return (
 		<Tag
 			{...(Tag === 'button' && { type: 'button' as const })}
 			role={role}
 			data-list-row
-			data-selected={selected ? 'true' : undefined}
+			data-selected={selected || marked ? 'true' : undefined}
 			aria-selected={role === 'option' ? !!selected : undefined}
 			style={{ paddingLeft: 16 + depth * 16, ...style }}
 			className={cn(
@@ -42,7 +54,8 @@ export function Row({ as: Tag = 'button', selected, tall, depth = 0, className, 
 					'flex-col items-stretch gap-0 rounded-[14px] py-[6px]': tall,
 					'bg-selected hover:bg-primary-container data-held:bg-primary-container [&_.row-quiet]:text-on-primary-container':
 						selected,
-					'hover:bg-hover active:bg-press data-held:bg-hover': !selected,
+					'bg-press': marked && !selected,
+					'hover:bg-hover active:bg-press data-held:bg-hover': !selected && !marked,
 				},
 				className,
 			)}

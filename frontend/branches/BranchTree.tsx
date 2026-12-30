@@ -1,6 +1,7 @@
 import {
 	ArrowDownIcon,
 	ArrowUpIcon,
+	GitBranchIcon,
 	LinkBreakIcon,
 	LinkSimpleIcon,
 	StarIcon,
@@ -120,7 +121,7 @@ export default function BranchTree({
 					<Node
 						key={n.label + (n.fullName ?? '/')}
 						node={n}
-						depth={0}
+						depth={1}
 						kind={kind}
 						{...{ byName, inWorktree, order, selected, marked, pins, isolated, onSelect, onActivate, onBranchContext }}
 					/>
@@ -142,6 +143,7 @@ export default function BranchTree({
 					{wts.map((w) => (
 						<Row
 							key={w.path}
+							depth={1}
 							title={w.path}
 							onContextMenu={(e) => {
 								e.preventDefault();
@@ -240,9 +242,9 @@ function Node(p: {
 	const worktree = b.kind === 'LocalBranch' ? p.inWorktree.get(b.name) : undefined;
 	return (
 		<Row
-			selected={picked}
+			selected={p.isolated === b.name}
+			marked={picked}
 			depth={p.depth}
-			className={cn({ 'bg-selected hover:bg-primary-container': p.isolated === b.name && !picked })}
 			onClick={(e) => p.onSelect(b, e, p.order)}
 			onDoubleClick={() => p.onActivate?.(b)}
 			onContextMenu={(e) => {
@@ -251,15 +253,10 @@ function Node(p: {
 			}}
 			title={b.upstream ? `${b.name} → ${b.upstream}` : b.name}
 		>
-			{b.is_current || p.pins.includes(key) ? (
-				<StarIcon
-					className={cn('flex-none text-caution', { 'text-primary': p.isolated === b.name })}
-					weight={p.pins.includes(key) ? 'fill' : 'regular'}
-					aria-label={p.pins.includes(key) ? 'Pinned' : 'Current branch'}
-				/>
-			) : null}
+			{b.is_current && <GitBranchIcon className="flex-none text-primary" weight="bold" aria-label="Current branch" />}
+			{p.pins.includes(key) && <StarIcon className="flex-none text-caution" weight="fill" aria-label="Pinned" />}
 			<span
-				className={cn('truncate', { 'text-on-neutral': b.is_current, 'text-primary': p.isolated === b.name })}
+				className={cn('truncate', { 'font-bold text-primary': b.is_current })}
 				title={p.isolated === b.name ? 'Only this branch is shown in the log' : undefined}
 			>
 				{p.node.label}

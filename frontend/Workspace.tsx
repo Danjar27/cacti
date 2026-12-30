@@ -324,7 +324,6 @@ export default function Workspace({
 				root={repo.root}
 				branch={branchLabel}
 				detached={!repo.head.branch}
-				changes={counts.changes}
 				panel={panel}
 				onToggle={togglePanel}
 				hints={hints ? bindings : null}

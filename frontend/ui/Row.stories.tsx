@@ -35,6 +35,7 @@ const STATES = [
 	{ label: 'Idle', note: 'nothing' },
 	{ label: 'Hover', note: 'faint fill', className: 'bg-hover' },
 	{ label: 'Pressed', note: 'stronger fill', className: 'bg-press' },
+	{ label: 'Marked', note: 'neutral, joins like selected', marked: true },
 	{ label: 'Selected', note: 'dimmed accent', selected: true },
 	{ label: 'Keyboard focus', note: 'inner outline', className: 'outline-2 outline-primary -outline-offset-2' },
 	{ label: 'Selected + hover', note: 'full accent', selected: true, className: 'bg-primary-container' },
@@ -104,7 +105,7 @@ export const States: Story = {
 					<Heading>States</Heading>
 					<RowList>
 						{STATES.map((s) => (
-							<Row key={s.label} selected={s.selected} className={s.className}>
+							<Row key={s.label} selected={s.selected} marked={s.marked} className={s.className}>
 								{s.label}
 								<span className={`${quiet} ml-auto text-caption`}>{s.note}</span>
 							</Row>

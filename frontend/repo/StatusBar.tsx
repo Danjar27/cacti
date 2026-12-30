@@ -9,7 +9,6 @@ type Props = {
 	root: string;
 	branch: string;
 	detached: boolean;
-	changes: number;
 	panel: 'console' | 'terminal' | null;
 	onToggle: (panel: 'console' | 'terminal') => void;
 	/** The shortcuts to show next to the buttons, while ⌥ is held. */
@@ -22,7 +21,7 @@ const PANELS = [
 ] as const;
 
 /** Bottom bar: where the repository is, the current branch and the console toggle. */
-export default function StatusBar({ root, branch, detached, changes, panel, onToggle, hints }: Props) {
+export default function StatusBar({ root, branch, detached, panel, onToggle, hints }: Props) {
 	const parts = root.split('/').filter(Boolean).slice(-3);
 	return (
 		<footer className="flex h-(--bar-height) flex-none items-center gap-4 px-4">
@@ -47,7 +46,6 @@ export default function StatusBar({ root, branch, detached, changes, panel, onTo
 			>
 				<GitBranchIcon size={14} aria-hidden="true" />
 				{branch}
-				{changes > 0 && <span className="text-on-neutral-variant">· {changes} changed</span>}
 			</span>
 			<div className="flex-1" />
 			<UpdateButton />
