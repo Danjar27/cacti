@@ -1,4 +1,11 @@
-import { ArrowDownIcon, ArrowUpIcon, LinkBreakIcon, LinkSimpleIcon, StarIcon } from '@phosphor-icons/react';
+import {
+	ArrowDownIcon,
+	ArrowUpIcon,
+	LinkBreakIcon,
+	LinkSimpleIcon,
+	StarIcon,
+	TreeStructureIcon,
+} from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import type { Branch } from '../bindings/Branch';
 import type { Worktree } from '../bindings/Worktree';
@@ -91,6 +98,9 @@ export default function BranchTree({
 	});
 	const wts = worktrees.filter((w) => w.path !== root && match(w.path + (w.branch ?? '')));
 
+	// Local branches checked out in a child worktree, with its folder.
+	const inWorktree = new Map(worktrees.filter((w) => !w.is_main && w.branch).map((w) => [w.branch, w.path]));
+
 	const section = (title: 'Local' | 'Remote' | 'Tags', kind: Branch['kind']) => {
 		const list = of(kind);
 		const names = list.map((b) => b.name);
@@ -112,7 +122,7 @@ export default function BranchTree({
 						node={n}
 						depth={0}
 						kind={kind}
-						{...{ byName, order, selected, marked, pins, isolated, onSelect, onActivate, onBranchContext }}
+						{...{ byName, inWorktree, order, selected, marked, pins, isolated, onSelect, onActivate, onBranchContext }}
 					/>
 				))}
 			</Section>
@@ -193,6 +203,7 @@ function Node(p: {
 	depth: number;
 	kind: Branch['kind'];
 	byName: Map<string, Branch>;
+	inWorktree: Map<string | null, string>;
 	order: string[];
 	selected: string | null;
 	marked: string[];
@@ -226,6 +237,7 @@ function Node(p: {
 	const b = p.byName.get(p.kind + p.node.fullName)!;
 	const key = b.kind + b.name;
 	const picked = p.selected === key || p.marked.includes(key);
+	const worktree = b.kind === 'LocalBranch' ? p.inWorktree.get(b.name) : undefined;
 	return (
 		<Row
 			selected={picked}
@@ -252,22 +264,34 @@ function Node(p: {
 			>
 				{p.node.label}
 			</span>
-			<span className={badge}>
-				{b.kind === 'LocalBranch' && <UpstreamHint upstream={b.upstream} gone={b.upstream_gone} />}
-				{b.ahead > 0 && (
-					<span className="flex items-center text-added">
-						<ArrowUpIcon aria-label="ahead" />
-						{b.ahead}
-					</span>
-				)}
-				{b.behind > 0 && (
-					<span className="flex items-center text-caution">
-						<ArrowDownIcon aria-label="behind" />
-						{b.behind}
-					</span>
-				)}
-			</span>
+			<BranchBadges branch={b} worktree={worktree} />
 		</Row>
+	);
+}
+
+/** What a branch row shows on its right: the worktree holding it, its upstream, and how far apart they are. */
+function BranchBadges({ branch: b, worktree }: { branch: Branch; worktree?: string }) {
+	return (
+		<span className={badge}>
+			{worktree && (
+				<span className="flex text-branch" title={`Checked out in ${worktree}`}>
+					<TreeStructureIcon aria-label="In a worktree" />
+				</span>
+			)}
+			{b.kind === 'LocalBranch' && <UpstreamHint upstream={b.upstream} gone={b.upstream_gone} />}
+			{b.ahead > 0 && (
+				<span className="flex items-center text-added">
+					<ArrowUpIcon aria-label="ahead" />
+					{b.ahead}
+				</span>
+			)}
+			{b.behind > 0 && (
+				<span className="flex items-center text-caution">
+					<ArrowDownIcon aria-label="behind" />
+					{b.behind}
+				</span>
+			)}
+		</span>
 	);
 }
 
