@@ -218,7 +218,7 @@ export default function LogTable({
 								<Row
 									as="div"
 									selected={isSel}
-									className={cn({ 'bg-primary-container/40': !isSel && r.commit.hash === tip })}
+									className={cn({ 'bg-primary-container/25': !isSel && r.commit.hash === tip })}
 									onClick={() => onSelect(r.commit.hash)}
 									onContextMenu={(e) => {
 										e.preventDefault();

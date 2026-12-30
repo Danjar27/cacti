@@ -17,8 +17,8 @@ const APPS = [
 ];
 const KEY = 'cacti:open-in';
 
-/** A split button: opens the repository in the last-used editor, the caret picks another one. */
-export default function OpenIn() {
+/** A split button: opens `file`, or else the repository, in the last-used app; the caret picks another one. */
+export default function OpenIn({ file }: { file?: string | null }) {
 	// Every open project mounts its own button; a shared id would point the popover at a hidden tab's menu.
 	const ID = useId();
 	const [id, setId] = useState(() => localStorage.getItem(KEY) ?? 'finder');
@@ -29,18 +29,14 @@ export default function OpenIn() {
 		localStorage.setItem(KEY, app);
 		setId(app);
 	};
-	const open = (app: string) => api.openIn(app).catch((e) => toast(cleanError(e), 'error'));
+	const label = file ? `Open ${file.slice(file.lastIndexOf('/') + 1)} in ${current.label}` : `Open in ${current.label}`;
+	const open = (app: string) => api.openIn(app, file).catch((e) => toast(cleanError(e), 'error'));
 
 	return (
 		<>
 			<SplitButton
 				action={
-					<Button
-						variant="quiet"
-						title={`Open in ${current.label}`}
-						aria-label={`Open in ${current.label}`}
-						onClick={() => open(current.id)}
-					>
+					<Button variant="quiet" title={label} aria-label={label} onClick={() => open(current.id)}>
 						<AppIcon id={current.id} />
 						Open
 					</Button>

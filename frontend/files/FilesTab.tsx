@@ -36,10 +36,13 @@ export default function FilesTab({
 	onShowCommit,
 	jump,
 	onJumped,
+	onFile,
 }: {
 	onShowCommit: (hash: string) => void;
 	jump: Jump | null;
 	onJumped: () => void;
+	/** Told which file is being read, and null on leaving the tab. */
+	onFile?: (path: string | null) => void;
 }) {
 	const [files, setFiles] = useState<TreeFile[]>([]);
 	const repo = useContext(Checkout);
@@ -52,6 +55,10 @@ export default function FilesTab({
 	const [line, setLine] = useState<number | undefined>();
 	const { tabs, sel, setSel, pin, open, drop } = useFileTabs(root);
 	const { marked, mark, isPicked, clear } = useMarks(sel);
+	useEffect(() => {
+		onFile?.(sel);
+		return () => onFile?.(null);
+	}, [sel, onFile]);
 	const select = (path: string, pinned = false) => {
 		open(path, pinned);
 		setLine(undefined);

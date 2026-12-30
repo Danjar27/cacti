@@ -25,12 +25,16 @@ export default function ContextMenu({
 		if (!menu) {
 			return;
 		}
+		// The row the menu was opened on stays highlighted while it is up.
+		const held = document.elementsFromPoint(menu.x, menu.y).find((el) => el.matches('[data-list-row]'));
+		held?.setAttribute('data-held', '');
 		const close = () => onClose();
 		const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
 		window.addEventListener('click', close);
 		window.addEventListener('blur', close);
 		window.addEventListener('keydown', esc);
 		return () => {
+			held?.removeAttribute('data-held');
 			window.removeEventListener('click', close);
 			window.removeEventListener('blur', close);
 			window.removeEventListener('keydown', esc);

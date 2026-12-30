@@ -35,7 +35,8 @@ export const setActiveTab = (id: string) => {
 const invoke = <T>(cmd: string, args: Record<string, unknown> = {}) =>
 	tauriInvoke<T>('call', { cmd, args: { tab: activeTab, ...args } });
 
-export const openIn = (app: string) => invoke<null>('open_in', { app });
+/** Opens the repository, or one of its files, in another app. */
+export const openIn = (app: string, path: string | null = null) => invoke<null>('open_in', { app, path });
 // A terminal belongs to its tab and may be driven while that tab is hidden, so these name it.
 export const termOpen = (tab: string, cols: number, rows: number) => invoke<null>('term_open', { tab, cols, rows });
 export const termWrite = (tab: string, data: string) => invoke<null>('term_write', { tab, data });

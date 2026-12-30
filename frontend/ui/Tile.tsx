@@ -34,7 +34,7 @@ export function Tile({
 			className={cn(
 				'relative flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-(--radius-item) px-4 py-2 font-semibold after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-primary',
 				{
-					'bg-selected text-on-neutral': checked,
+					'bg-selected text-on-neutral hover:bg-primary-container': checked,
 					'bg-neutral-container-low text-on-neutral-variant hover:text-on-neutral hover:after:bg-hover': !checked,
 				},
 			)}
