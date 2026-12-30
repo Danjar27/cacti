@@ -6,15 +6,15 @@ import { toast } from '../ui/Toast';
 
 const settings = () => window.dispatchEvent(new CustomEvent('cacti:settings', { detail: 'files' }));
 
+const read = (root: string) => [...loadHidden('project', root), ...loadHidden('global', root)];
+
 /** What the Files tab leaves out: hidden paths (this project's and global), and untracked files when switched off. */
 export function useHidden(root: string) {
-	const read = () => [...loadHidden('project', root), ...loadHidden('global', root)];
-	const [hidden, setHidden] = useState<string[]>(read);
+	const [hidden, setHidden] = useState(() => read(root));
 	const [untracked, setUntracked] = useState(untrackedShown);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: read only depends on the project.
 	useEffect(() => {
 		const sync = () => {
-			setHidden(read());
+			setHidden(read(root));
 			setUntracked(untrackedShown());
 		};
 		sync();

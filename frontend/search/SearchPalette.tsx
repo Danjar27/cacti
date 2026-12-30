@@ -1,5 +1,5 @@
 import { GearIcon, GitBranchIcon, GitCommitIcon, StackIcon, TextAlignLeftIcon } from '@phosphor-icons/react';
-import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import { cn } from '../ui/cn';
 import FileIcon from '../ui/FileIcon';
 import Modal from '../ui/Modal';
@@ -27,17 +27,23 @@ function Marked({ text, words }: { text: string; words: string[] }) {
 		return text;
 	}
 	const re = new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
-	return text.split(re).map((part, i) =>
-		i % 2 ? (
-			// biome-ignore lint/suspicious/noArrayIndexKey: the split is positional.
-			<mark key={i} className="bg-caution-container text-on-neutral">
+	let offset = 0;
+	return text.split(re).map((part, i) => {
+		const start = offset;
+		offset += part.length;
+		return i % 2 ? (
+			<mark key={start} className="bg-caution-container text-on-neutral">
 				{part}
 			</mark>
 		) : (
 			part
-		),
-	);
+		);
+	});
 }
+
+const reveal = (row: HTMLElement | null) => {
+	row?.scrollIntoView({ block: 'nearest' });
+};
 
 /** Spotlight-style search over the open project, centred over the window. */
 export default function SearchPalette({ root, go, onClose }: { root: string; go: Go; onClose: () => void }) {
@@ -45,20 +51,19 @@ export default function SearchPalette({ root, go, onClose }: { root: string; go:
 	const [q, setQ] = useState('');
 	const [at, setAt] = useState(0);
 	const { results, words } = useSearch(root, scope, q, go);
-	const active = useRef<HTMLElement>(null);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: a new search starts at the top.
-	useEffect(() => {
+	/** A new search starts at the top. */
+	const search = (next: string) => {
+		setQ(next);
 		setAt(0);
-	}, [q, scope]);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: the selection moved, so scroll to it.
-	useEffect(() => {
-		active.current?.scrollIntoView({ block: 'nearest' });
-	}, [at]);
-
+	};
+	const pick = (next: Scope) => {
+		setScope(next);
+		setAt(0);
+	};
 	const step = (by: number) => setAt((i) => Math.max(0, Math.min(results.length - 1, i + by)));
 	const cycle = (by: number) => {
 		const i = SCOPES.findIndex((s) => s.id === scope);
-		setScope(SCOPES[(i + by + SCOPES.length) % SCOPES.length].id);
+		pick(SCOPES[(i + by + SCOPES.length) % SCOPES.length].id);
 	};
 	const run = (r: Result | undefined) => {
 		if (r) {
@@ -82,14 +87,18 @@ export default function SearchPalette({ root, go, onClose }: { root: string; go:
 	};
 
 	return (
-		<Modal onClose={onClose} label="Search" className="h-95 w-150">
-			{/* biome-ignore lint/a11y/noStaticElementInteractions: keys go through the input */}
-			<div className="flex min-h-0 flex-1 flex-col" onKeyDown={onKey}>
+		<Modal onClose={onClose} onKeyDown={onKey} label="Search" className="h-95 w-150">
+			<div className="flex min-h-0 flex-1 flex-col">
 				<PaneBar>
-					<SearchField autoFocus placeholder="Search this project…" value={q} onChange={(e) => setQ(e.target.value)} />
+					<SearchField
+						autoFocus
+						placeholder="Search this project…"
+						value={q}
+						onChange={(e) => search(e.target.value)}
+					/>
 					<Nav label="Search scope">
 						{SCOPES.map((s) => (
-							<NavItem key={s.id} current={scope === s.id} tabIndex={-1} onClick={() => setScope(s.id)}>
+							<NavItem key={s.id} current={scope === s.id} tabIndex={-1} onClick={() => pick(s.id)}>
 								{s.label}
 							</NavItem>
 						))}
@@ -100,7 +109,7 @@ export default function SearchPalette({ root, go, onClose }: { root: string; go:
 						<Fragment key={r.id}>
 							{results[i - 1]?.kind !== r.kind && <SectionHeader>{r.kind}</SectionHeader>}
 							<Row
-								ref={at === i ? active : undefined}
+								ref={at === i ? reveal : undefined}
 								tabIndex={-1}
 								selected={at === i}
 								onMouseMove={() => setAt(i)}

@@ -23,6 +23,7 @@ import { Card, PaneBar } from '../ui/Pane';
 import Switch from '../ui/Switch';
 import { Tile, TileGroup } from '../ui/Tile';
 import { toast } from '../ui/Toast';
+import { useOnChange } from '../useOnChange';
 import { blameEnabled, setBlameEnabled } from './blame';
 import FilesSettings from './FilesSettings';
 import { restoreEnabled, setRestoreEnabled } from './startup';
@@ -62,8 +63,7 @@ export default function SettingsDialog({ bindings, onChange, onClose, project, i
 		}
 	};
 	// Opening at a section, as the search palette does.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: only on open.
-	useEffect(() => jump(initial ?? 'general'), []);
+	useOnChange(null, () => jump(initial ?? 'general'));
 	/** Marks the last section whose top has been scrolled to. */
 	const spy = (e: React.UIEvent<HTMLDivElement>) => {
 		const box = e.currentTarget;

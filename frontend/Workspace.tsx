@@ -33,6 +33,7 @@ import { ask } from './ui/Dialog';
 import { Nav, NavItem } from './ui/Nav';
 import { keyHint } from './ui/styles';
 import { toast } from './ui/Toast';
+import { useOnChange } from './useOnChange';
 import { useReveal } from './useReveal';
 
 export type Tab = 'branches' | 'files' | 'changes' | 'stashes';
@@ -357,8 +358,7 @@ function useHeader(root: string | undefined, version: number, setRepo: (info: Re
 	const [op, setOp] = useState<RepoOp | null>(null);
 	const [counts, setCounts] = useState({ changes: 0, conflicts: 0, stashes: 0 });
 	// Header state: counts, in-progress operation.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: version signals a repository refresh.
-	useEffect(() => {
+	useOnChange(`${root} ${version}`, () => {
 		if (!root) {
 			return;
 		}
@@ -384,7 +384,7 @@ function useHeader(root: string | undefined, version: number, setRepo: (info: Re
 		return () => {
 			live = false;
 		};
-	}, [version, root, setRepo]);
+	});
 
 	return { counts, op };
 }

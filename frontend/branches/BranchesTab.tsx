@@ -14,6 +14,7 @@ import Select from '../ui/Select';
 import Splitter from '../ui/Splitter';
 import { columns } from '../ui/styles';
 import Track from '../ui/Track';
+import { useOnChange } from '../useOnChange';
 import BranchTree from './BranchTree';
 import { bulkMenu } from './bulk';
 import ColumnsMenu from './ColumnsMenu';
@@ -114,13 +115,12 @@ export default function BranchesTab({
 
 	// The log only reloads when refs or HEAD move, so focus/refresh keeps your scroll position.
 	const logKey = useMemo(() => `${head}|${refs.map((r) => r.kind + r.name + r.target).join(',')}`, [refs, head]);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: logKey signals that the history moved.
-	useEffect(() => {
+	useOnChange(logKey, () => {
 		api
 			.getAuthors()
 			.then(setAuthors)
 			.catch(() => setAuthors([]));
-	}, [logKey]);
+	});
 	const current = refs.find((r) => r.is_current);
 	const label = useMemo(() => shortNames(refs), [refs]);
 	// The log is limited to one ref, so picking a tag replaces the branch and the other way round.

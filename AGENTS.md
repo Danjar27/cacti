@@ -26,6 +26,7 @@ Scripts live in `package.json`. `bun run start` runs the app. `bun run validate`
 
 ## Changes
 
+- A lint ignore (`biome-ignore`, `#[allow]`) is a last resort: restructure the code, or configure the rule, first. Use one only when strictly necessary, and state why.
 - Don't add comments for what the code already makes clear; comment only what a reader can't infer from it.
 - Work on a branch and open a PR; PRs are squash-merged into `main`.
 - Commit and PR text carries no co-author or AI attribution lines.

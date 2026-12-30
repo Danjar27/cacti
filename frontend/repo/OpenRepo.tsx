@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import * as api from '../api';
 import Button from '../ui/Button';
 import { cn } from '../ui/cn';
+import { AppIcon } from '../ui/Logo';
 import { Pane } from '../ui/Pane';
 import { quiet, Row } from '../ui/Row';
 import { toast } from '../ui/Toast';
@@ -34,8 +35,7 @@ export default function OpenRepo({ onOpen, onPick, error }: Props) {
 	return (
 		<div data-tauri-drag-region className="flex h-full overflow-auto p-6">
 			<Pane className="m-auto h-fit w-110 flex-none items-start gap-2 p-6">
-				{/* biome-ignore lint/plugin: the logo is a square image; its corner belongs to it, not to a shared component. */}
-				<img className="rounded-card" src="/logo.svg" alt="" width={56} height={56} />
+				<AppIcon />
 				<h1 className="mb-2 text-display text-on-neutral">Cacti</h1>
 				<Button variant="primary" onClick={onPick}>
 					Open repository…
