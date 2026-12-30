@@ -1,5 +1,5 @@
 import { TargetIcon, XIcon } from '@phosphor-icons/react';
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../api';
 import type { LineChange } from '../bindings/LineChange';
 import type { TreeFile } from '../bindings/TreeFile';
@@ -17,6 +17,7 @@ import { quiet, Row, RowList } from '../ui/Row';
 import SearchField from '../ui/SearchField';
 import Splitter from '../ui/Splitter';
 import { columns, empty, mono, small } from '../ui/styles';
+import { useOnChange, useOnChangeBeforePaint } from '../useOnChange';
 import FileTabs, { useFileTabs } from './FileTabs';
 import HistoryPanel from './HistoryPanel';
 import { useCommitDiff } from './useCommitDiff';
@@ -58,8 +59,7 @@ export default function FilesTab({
 		setHistory((h) => h && path);
 		diff.clear();
 	};
-	// biome-ignore lint/correctness/useExhaustiveDependencies: only a new jump matters.
-	useEffect(() => {
+	useOnChange(jump, () => {
 		if (jump) {
 			// Pinned: a file sent from elsewhere must not replace the preview that was open.
 			select(jump.path, true);
@@ -67,7 +67,7 @@ export default function FilesTab({
 			setLine(jump.line);
 			onJumped();
 		}
-	}, [jump]);
+	});
 	const close = (path: string) => {
 		const next = drop(path);
 		if (path === sel) {
@@ -107,7 +107,7 @@ export default function FilesTab({
 	const untracked = useMemo(() => new Set(files.filter((f) => f.untracked).map((f) => f.path)), [files]);
 	const tree = useMemo(() => compactTree(buildTree(paths)), [paths]);
 	const [q, setQ] = useState('');
-	const folders = useFolders(tree);
+	const folders = useFolders();
 	/** Leaves the search and shows the file in the tree. */
 	const show = (path: string) => {
 		setQ('');
@@ -141,8 +141,7 @@ export default function FilesTab({
 	const revision = repo?.head.short_hash;
 	const lines = useLineChanges(revision, stamp);
 	const { content, blame } = useFileContent(sel, revision, stamp);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: HEAD determines which snapshot the backend reads.
-	useLayoutEffect(() => {
+	useOnChangeBeforePaint(`${revision} ${stamp}`, () => {
 		let live = true;
 		api.getTreeFiles().then(
 			(result) => {
@@ -159,7 +158,7 @@ export default function FilesTab({
 		return () => {
 			live = false;
 		};
-	}, [revision, stamp]);
+	});
 
 	return (
 		<div className="flex min-h-0 min-w-0 flex-1 flex-col">

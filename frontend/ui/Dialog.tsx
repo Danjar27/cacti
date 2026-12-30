@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Button from './Button';
 import Checkbox from './Checkbox';
 import { cn } from './cn';
@@ -33,6 +33,7 @@ export function DialogHost() {
 	const [value, setValue] = useState('');
 	const [checked, setChecked] = useState(false);
 	const input = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+	const inputId = useId();
 	useEffect(() => {
 		show = (next) => {
 			setP(next);
@@ -69,11 +70,15 @@ export function DialogHost() {
 				<div className={dialogTitle}>{p.title}</div>
 				{p.message && <p className="text-on-neutral-variant">{p.message}</p>}
 				{p.input && (
-					// biome-ignore lint/a11y/noLabelWithoutControl: the input or textarea is nested below
-					<label className="flex flex-col gap-1">
-						{p.input.label && <span className={cn(small, 'text-on-neutral-variant')}>{p.input.label}</span>}
+					<div className="flex flex-col gap-1">
+						{p.input.label && (
+							<label htmlFor={inputId} className={cn(small, 'text-on-neutral-variant')}>
+								{p.input.label}
+							</label>
+						)}
 						{p.input.multiline ? (
 							<TextArea
+								id={inputId}
 								ref={input}
 								className="min-w-100 resize-y"
 								rows={6}
@@ -85,6 +90,7 @@ export function DialogHost() {
 							/>
 						) : (
 							<Field
+								id={inputId}
 								ref={input}
 								value={value}
 								placeholder={p.input.placeholder}
@@ -92,7 +98,7 @@ export function DialogHost() {
 								autoFocus
 							/>
 						)}
-					</label>
+					</div>
 				)}
 				{p.checkbox && (
 					<label className="flex items-center gap-2">

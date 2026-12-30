@@ -12,6 +12,7 @@ import { DiffPane } from '../ui/DiffView';
 import { Nav, NavItem } from '../ui/Nav';
 import { PaneBar } from '../ui/Pane';
 import { empty, mono, scroll, small } from '../ui/styles';
+import { useOnChangeBeforePaint } from '../useOnChange';
 import type { Sel, Side } from './ChangesTab';
 
 const SIDE_LABEL: Record<Side, string> = {
@@ -139,12 +140,11 @@ export default function WorkingDiff({ sel, version, status }: { sel: Sel; versio
 	const [error, setError] = useState<string | null>(null);
 	const showHunks = hunkable && mode === 'hunks';
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: invalidate both cached views before painting a new request.
-	useLayoutEffect(() => {
+	useOnChangeBeforePaint(JSON.stringify([file.path, file.old_path, side, showHunks, version]), () => {
 		setHunks(null);
 		setDiff(null);
 		setError(null);
-	}, [file.path, file.old_path, side, showHunks, version]);
+	});
 	useEffect(() => {
 		let live = true;
 		setError(null);

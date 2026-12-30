@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import Logo from './Logo';
+import Logo, { AppIcon } from './Logo';
 
 const meta = {
 	title: 'UI/Logo',
@@ -12,3 +12,4 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const Large: Story = { args: { size: 96 } };
+export const App: Story = { render: () => <AppIcon /> };

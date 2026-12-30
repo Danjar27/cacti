@@ -1,3 +1,8 @@
+/** The app icon, in its own colours. */
+export function AppIcon({ size = 56 }: { size?: number }) {
+	return <img className="rounded-card" src="/logo.svg" alt="" width={size} height={size} />;
+}
+
 /** The cactus mark alone, in the current text colour so it follows the theme. */
 export default function Logo({ size = 24 }: { size?: number }) {
 	return (

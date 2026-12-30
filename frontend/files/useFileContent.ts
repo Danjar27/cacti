@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as api from '../api';
 import type { BlameLine } from '../bindings/BlameLine';
 import type { FileText } from '../bindings/FileText';
 import { blameEnabled } from '../settings/blame';
+import { useOnChange, useOnChangeBeforePaint } from '../useOnChange';
 
 /** A file's text, null while loading, and its blame when that is on. */
 export function useFileContent(sel: string | null, revision: string | null | undefined, stamp: number) {
@@ -15,8 +16,7 @@ export function useFileContent(sel: string | null, revision: string | null | und
 		return () => window.removeEventListener('cacti:blame', sync);
 	}, []);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: HEAD determines which snapshot the backend reads.
-	useLayoutEffect(() => {
+	useOnChangeBeforePaint(JSON.stringify([sel, revision]), () => {
 		let live = true;
 		setContent(null);
 		if (sel) {
@@ -36,11 +36,10 @@ export function useFileContent(sel: string | null, revision: string | null | und
 		return () => {
 			live = false;
 		};
-	}, [sel, revision]);
+	});
 
 	// Blame follows the text, so the file shows first; the stamp refreshes it with edits.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: HEAD and the stamp mark new blame.
-	useEffect(() => {
+	useOnChange(JSON.stringify([sel, showBlame, revision, stamp]), () => {
 		let live = true;
 		if (!sel || !showBlame) {
 			setBlame([]);
@@ -53,7 +52,7 @@ export function useFileContent(sel: string | null, revision: string | null | und
 		return () => {
 			live = false;
 		};
-	}, [sel, showBlame, revision, stamp]);
+	});
 
 	return { content, blame };
 }

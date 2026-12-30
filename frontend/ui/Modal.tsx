@@ -4,16 +4,19 @@ import { cn } from './cn';
 /** A dialog over a scrim. A press on the scrim or Escape closes it. `className` sets its size. */
 export default function Modal({
 	onClose,
+	onKeyDown,
 	label,
 	className,
 	children,
 }: {
 	onClose: () => void;
 	label: string;
+	/** Keys pressed anywhere in the dialog, Escape aside. */
+	onKeyDown?: (e: React.KeyboardEvent) => void;
 	className?: string;
 	children: ReactNode;
 }) {
-	const dialog = useRef<HTMLDivElement>(null);
+	const dialog = useRef<HTMLDialogElement>(null);
 	useEffect(() => {
 		if (!dialog.current?.contains(document.activeElement)) {
 			dialog.current?.focus({ preventScroll: true });
@@ -21,15 +24,14 @@ export default function Modal({
 	}, []);
 	return (
 		<div className="fixed inset-0 z-40 flex items-center justify-center bg-scrim" data-overlay onMouseDown={onClose}>
-			{/* biome-ignore lint/a11y/noStaticElementInteractions: stops presses and Escape reaching the scrim */}
-			<div
+			<dialog
+				open
 				ref={dialog}
-				role="dialog"
 				aria-modal="true"
 				aria-label={label}
 				tabIndex={-1}
 				className={cn(
-					'flex max-w-[92vw] flex-col overflow-hidden rounded-popover bg-neutral-container text-on-neutral shadow-popover outline-none',
+					'relative flex max-w-[92vw] flex-col overflow-hidden rounded-popover bg-neutral-container text-on-neutral shadow-popover outline-none',
 					className,
 				)}
 				onMouseDown={(e) => e.stopPropagation()}
@@ -37,11 +39,13 @@ export default function Modal({
 					if (e.key === 'Escape') {
 						e.stopPropagation();
 						onClose();
+					} else {
+						onKeyDown?.(e);
 					}
 				}}
 			>
 				{children}
-			</div>
+			</dialog>
 		</div>
 	);
 }
