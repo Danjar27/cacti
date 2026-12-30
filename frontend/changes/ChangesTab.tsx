@@ -4,6 +4,7 @@ import { act, attempt } from '../actions';
 import * as api from '../api';
 import type { FileChange } from '../bindings/FileChange';
 import type { Status } from '../bindings/Status';
+import { openInFiles } from '../files/openInFiles';
 import Button from '../ui/Button';
 import Checkbox from '../ui/Checkbox';
 import ContextMenu, { type MenuItem, type MenuState } from '../ui/ContextMenu';
@@ -129,7 +130,7 @@ export default function ChangesTab({ version }: { version: number }) {
 	};
 
 	const fileMenu = (f: FileChange, side: Side): MenuItem[] => {
-		const items: MenuItem[] = [];
+		const items: MenuItem[] = [openInFiles(f), 'sep'];
 		if (side === 'conflicted') {
 			items.push({ label: 'Mark as resolved (stage)', onClick: () => attempt(() => api.stage([f.path])) });
 		}

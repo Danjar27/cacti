@@ -3,7 +3,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as api from '../api';
 import type { CommitDetails as Details } from '../bindings/CommitDetails';
 import type { FileChange } from '../bindings/FileChange';
+import { openInFiles } from '../files/openInFiles';
 import Button from '../ui/Button';
+import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
 import FileTree from '../ui/FileTree';
 import { MenuSeparator } from '../ui/Popover';
@@ -26,6 +28,7 @@ export default function CommitDetails({
 	const [d, setD] = useState<Details | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const details = useRef<HTMLDivElement>(null);
+	const [menu, setMenu] = useState<MenuState>(null);
 	// Set while the message is expanded: the section's height at that moment.
 	const [frozen, setFrozen] = useState<number | null>(null);
 	// The file last opened stays highlighted until another is opened or the commit changes.
@@ -74,6 +77,7 @@ export default function CommitDetails({
 							setOpened(f.path);
 							onOpenFile(f);
 						}}
+						onContext={(f, e) => setMenu({ x: e.clientX, y: e.clientY, items: [openInFiles(f)] })}
 					/>
 				</RowList>
 			</div>
@@ -109,6 +113,7 @@ export default function CommitDetails({
 					{d.contained_in.length > 0 && <Branches key={d.hash} names={d.contained_in} />}
 				</div>
 			</div>
+			<ContextMenu menu={menu} onClose={() => setMenu(null)} />
 		</>
 	);
 }

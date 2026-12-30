@@ -79,7 +79,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 	const [version, setVersion] = useState(0);
 	const [logBranch, setLogBranch] = useState<string | null>(null);
 	const commit = useReveal(() => setTab('branches'));
-	const { jump, clearJump, go } = useGoto(setTab, setLogBranch, commit.show);
+	const { jump, clearJump, go } = useGoto(active, setTab, setLogBranch, commit.show);
 	const [busy, setBusy] = useState<string | null>(null);
 
 	// Refresh also fetches from every remote and prunes branches deleted there. Offline, the views still reload.

@@ -1,13 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { cn } from '../ui/cn';
 import FileIcon from '../ui/FileIcon';
 import { Nav, NavItem } from '../ui/Nav';
 
 export type FileTab = { path: string; pinned: boolean };
 
-/** Open tabs: `open` activates a file's tab, else replaces the preview tab or adds one; `drop` returns the path to show next. */
-export function useFileTabs() {
-	const [tabs, setTabs] = useState<FileTab[]>([]);
+// The Files tab unmounts when another view is up, so its open files are kept here, by project.
+const kept = new Map<string, { tabs: FileTab[]; sel: string | null }>();
+
+/** The project's open tabs and the one shown, `sel`: `open` activates a file's tab, else replaces the preview tab or adds one; `drop` returns the path to show next. */
+export function useFileTabs(root: string) {
+	const [tabs, setTabs] = useState<FileTab[]>(() => kept.get(root)?.tabs ?? []);
+	const [sel, setSel] = useState(() => kept.get(root)?.sel ?? null);
+	useEffect(() => {
+		kept.set(root, { tabs, sel });
+	}, [root, tabs, sel]);
 	const pin = (path: string) => setTabs((ts) => ts.map((t) => (t.path === path ? { ...t, pinned: true } : t)));
 	const open = (path: string, pinned: boolean) =>
 		setTabs((ts) => {
@@ -24,7 +31,7 @@ export function useFileTabs() {
 		setTabs(rest);
 		return rest[Math.min(i, rest.length - 1)]?.path ?? null;
 	};
-	return { tabs, pin, open, drop };
+	return { tabs, sel, setSel, pin, open, drop };
 }
 
 /** Open files as flat pills. An italic tab is the preview a single click replaces. */
