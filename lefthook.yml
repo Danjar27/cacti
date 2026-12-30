@@ -1,0 +1,14 @@
+glob_matcher: doublestar
+
+pre-push:
+  jobs:
+    - name: frontend
+      glob:
+        - "frontend/**"
+        - "config/**"
+        - "*.{json,ts,html,toml}"
+        - "bun.lock"
+      run: bun run validate:frontend
+    - name: rust
+      glob: "backend/**"
+      run: bun run validate:rust

@@ -21,7 +21,8 @@
 		"storybook": "storybook dev -p 6006 -c config/storybook",
 		"build-storybook": "storybook build -c config/storybook",
 		"knip": "knip --config config/knip.ts && knip --config config/knip.ts --production --exclude binaries",
-		"validate": "bun run typecheck && bun run lint && bun run test"
+		"validate:frontend": "bun run typecheck && biome check . && bun test frontend",
+		"validate:rust": "bun run lint:rust && bun run test:rust"
 	},
 	"dependencies": {
 		"@codemirror/language": "6.13.1",
@@ -58,6 +59,7 @@
 		"@types/react-dom": "19.3.0",
 		"@vitejs/plugin-react": "6.3.1",
 		"knip": "6.59.0",
+		"lefthook": "2.3.3",
 		"storybook": "11.1.1",
 		"tailwindcss": "4.3.5",
 		"typescript": "6.0.3",
