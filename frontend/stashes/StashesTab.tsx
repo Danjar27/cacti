@@ -4,6 +4,7 @@ import * as api from '../api';
 import type { FileChange } from '../bindings/FileChange';
 import type { FileDiff } from '../bindings/FileDiff';
 import type { Stash } from '../bindings/Stash';
+import { openInFiles } from '../files/openInFiles';
 import Button from '../ui/Button';
 import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
@@ -182,6 +183,7 @@ export default function StashesTab({ version }: { version: number }) {
 								x: e.clientX,
 								y: e.clientY,
 								items: [
+									openInFiles(f),
 									{
 										label: 'Apply this file only',
 										onClick: () =>

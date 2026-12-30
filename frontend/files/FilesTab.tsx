@@ -1,13 +1,10 @@
-import { XIcon } from '@phosphor-icons/react';
+import { TargetIcon, XIcon } from '@phosphor-icons/react';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../api';
-import type { BlameLine } from '../bindings/BlameLine';
-import type { FileText } from '../bindings/FileText';
 import type { LineChange } from '../bindings/LineChange';
 import type { TreeFile } from '../bindings/TreeFile';
 import { buildTree, compactTree, type TreeNode } from '../branches/buildTree';
 import { Checkout } from '../selection/Selection';
-import { blameEnabled } from '../settings/blame';
 import Button from '../ui/Button';
 import Caret from '../ui/Caret';
 import ContextMenu, { type MenuState } from '../ui/ContextMenu';
@@ -23,6 +20,8 @@ import { columns, empty, mono, small } from '../ui/styles';
 import FileTabs, { useFileTabs } from './FileTabs';
 import HistoryPanel from './HistoryPanel';
 import { useCommitDiff } from './useCommitDiff';
+import { useFileContent } from './useFileContent';
+import { useFolders } from './useFolders';
 import { useHidden } from './useHidden';
 import { useLineChanges } from './useLineChanges';
 import { useMarks } from './useMarks';
@@ -42,23 +41,18 @@ export default function FilesTab({
 	onJumped: () => void;
 }) {
 	const [files, setFiles] = useState<TreeFile[]>([]);
-	const [sel, setSel] = useState<string | null>(null);
-	const [content, setContent] = useState<FileText | null>(null);
-	const [blame, setBlame] = useState<BlameLine[]>([]);
-	const [showBlame, setShowBlame] = useState(blameEnabled);
+	const repo = useContext(Checkout);
+	const root = repo?.root ?? '';
 	const [leftW, setLeftW] = useState(320);
 	const [menu, setMenu] = useState<MenuState>(null);
 	const [history, setHistory] = useState<string | null>(null);
 	const diff = useCommitDiff(history);
 	// An open history panel follows the selected file.
 	const [line, setLine] = useState<number | undefined>();
-	const { tabs, pin, open, drop } = useFileTabs();
+	const { tabs, sel, setSel, pin, open, drop } = useFileTabs(root);
 	const { marked, mark, isPicked, clear } = useMarks(sel);
 	const select = (path: string, pinned = false) => {
 		open(path, pinned);
-		if (path !== sel) {
-			setContent(null);
-		}
 		setLine(undefined);
 		setSel(path);
 		setHistory((h) => h && path);
@@ -67,9 +61,9 @@ export default function FilesTab({
 	// biome-ignore lint/correctness/useExhaustiveDependencies: only a new jump matters.
 	useEffect(() => {
 		if (jump) {
-			setQ('');
-			clear(jump.path);
-			select(jump.path);
+			// Pinned: a file sent from elsewhere must not replace the preview that was open.
+			select(jump.path, true);
+			show(jump.path);
 			setLine(jump.line);
 			onJumped();
 		}
@@ -78,7 +72,6 @@ export default function FilesTab({
 		const next = drop(path);
 		if (path === sel) {
 			setSel(next);
-			setContent(null);
 			setHistory((h) => h && next);
 			diff.clear();
 		}
@@ -95,8 +88,6 @@ export default function FilesTab({
 		window.addEventListener('cacti:history', toggle);
 		return () => window.removeEventListener('cacti:history', toggle);
 	}, [sel]);
-	const repo = useContext(Checkout);
-	const root = repo?.root ?? '';
 	const { keep, menuItem } = useHidden(root);
 	const onContext = (path: string, e: React.MouseEvent) => {
 		e.preventDefault();
@@ -116,6 +107,13 @@ export default function FilesTab({
 	const untracked = useMemo(() => new Set(files.filter((f) => f.untracked).map((f) => f.path)), [files]);
 	const tree = useMemo(() => compactTree(buildTree(paths)), [paths]);
 	const [q, setQ] = useState('');
+	const folders = useFolders(tree);
+	/** Leaves the search and shows the file in the tree. */
+	const show = (path: string) => {
+		setQ('');
+		clear(path);
+		folders.reveal(path);
+	};
 	// The index: lowercased once per load, so each keystroke is a single pass of substring checks.
 	const index = useMemo(() => paths.map((p) => [p, p.toLowerCase()] as const), [paths]);
 	const words = useMemo(() => q.split(/\s+/).filter(Boolean), [q]);
@@ -140,14 +138,9 @@ export default function FilesTab({
 		};
 	}, []);
 
-	useEffect(() => {
-		const sync = () => setShowBlame(blameEnabled());
-		window.addEventListener('cacti:blame', sync);
-		return () => window.removeEventListener('cacti:blame', sync);
-	}, []);
-
 	const revision = repo?.head.short_hash;
 	const lines = useLineChanges(revision, stamp);
+	const { content, blame } = useFileContent(sel, revision, stamp);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: HEAD determines which snapshot the backend reads.
 	useLayoutEffect(() => {
 		let live = true;
@@ -168,46 +161,6 @@ export default function FilesTab({
 		};
 	}, [revision, stamp]);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: HEAD determines which snapshot the backend reads.
-	useLayoutEffect(() => {
-		let live = true;
-		setContent(null);
-		if (sel) {
-			api.getFileText(sel).then(
-				(result) => {
-					if (live) {
-						setContent(result);
-					}
-				},
-				() => {
-					if (live) {
-						setContent({ text: '', binary: false });
-					}
-				},
-			);
-		}
-		return () => {
-			live = false;
-		};
-	}, [sel, revision]);
-
-	// Blame follows the text, so the file shows first; the stamp refreshes it with edits.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: HEAD and the stamp mark new blame.
-	useEffect(() => {
-		let live = true;
-		if (!sel || !showBlame) {
-			setBlame([]);
-			return;
-		}
-		api.getFileBlame(sel).then(
-			(result) => live && setBlame((old) => (JSON.stringify(old) === JSON.stringify(result) ? old : result)),
-			() => live && setBlame([]),
-		);
-		return () => {
-			live = false;
-		};
-	}, [sel, showBlame, revision, stamp]);
-
 	return (
 		<div className="flex min-h-0 min-w-0 flex-1 flex-col">
 			<div className={columns}>
@@ -221,8 +174,18 @@ export default function FilesTab({
 								clear();
 							}}
 						/>
+						<Button
+							variant="quiet"
+							icon
+							disabled={!sel}
+							title="Show current file in the tree"
+							aria-label="Show current file in the tree"
+							onClick={() => sel && show(sel)}
+						>
+							<TargetIcon size={16} aria-hidden="true" />
+						</Button>
 					</PaneBar>
-					<RowList>
+					<RowList ref={folders.list}>
 						{matches?.map((path) => (
 							<Row
 								key={path}
@@ -252,6 +215,8 @@ export default function FilesTab({
 									mark={mark}
 									untracked={untracked}
 									lines={lines}
+									openFolders={folders.openFolders}
+									onToggle={folders.toggle}
 									onSelect={select}
 									onPin={pin}
 									onContext={onContext}
@@ -332,13 +297,15 @@ function Node(p: {
 	mark: (path: string, e: React.MouseEvent) => boolean;
 	untracked: Set<string>;
 	lines: Map<string, LineChange>;
+	openFolders: ReadonlySet<string>;
+	onToggle: (folder: string) => void;
 	onSelect: (path: string) => void;
 	onPin: (path: string) => void;
 	onContext: (path: string, e: React.MouseEvent) => void;
 }) {
-	const [open, setOpen] = useState(false);
 	const { node, depth } = p;
 	const folder = p.dir + node.label;
+	const open = p.openFolders.has(folder);
 	// Ignored folders arrive opened into files, so look for any untracked file inside, and no tracked one.
 	const dim = !node.fullName && isUntracked(node, folder, p.untracked);
 	if (node.fullName) {
@@ -367,7 +334,7 @@ function Node(p: {
 				className={cn({ 'text-caution': dim && !p.isPicked(folder) })}
 				depth={depth}
 				data-path={folder}
-				onClick={(e) => p.mark(folder, e) || setOpen(!open)}
+				onClick={(e) => p.mark(folder, e) || p.onToggle(folder)}
 				onContextMenu={(e) => p.onContext(folder, e)}
 			>
 				<Caret open={open} />
