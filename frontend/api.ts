@@ -20,6 +20,7 @@ import type { Status } from './bindings/Status';
 import type { TextHit } from './bindings/TextHit';
 import type { TreeFile } from './bindings/TreeFile';
 import type { Worktree } from './bindings/Worktree';
+import type { WorktreeOf } from './bindings/WorktreeOf';
 
 let activeTab = '';
 /**
@@ -43,6 +44,8 @@ export const termClose = (tab: string) => invoke<null>('term_close', { tab });
 /** Drops the tab's repository, console and terminal. */
 export const closeTab = (tab: string) => invoke<null>('close_tab', { tab });
 export const openRepo = (path: string) => invoke<RepoInfo>('open_repo', { path });
+/** Null unless the folder is a linked worktree. */
+export const worktreeOf = (path: string) => invoke<WorktreeOf | null>('worktree_of', { path });
 export const recentRepos = () => invoke<string[]>('recent_repos');
 export const forgetRecent = (path: string) => invoke<string[]>('forget_recent', { path });
 export const initRepo = (path: string) => invoke<null>('init_repo', { path });

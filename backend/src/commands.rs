@@ -25,6 +25,7 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
             state::push_recent(data_dir, &info.root);
             ok(info)
         }
+        "worktree_of" => ok(refs::worktree_of(Path::new(&arg::<String>(args, "path")?))),
         "recent_repos" => ok(state::load_recent(data_dir)),
         "forget_recent" => ok(state::forget_recent(
             data_dir,

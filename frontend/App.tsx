@@ -1,12 +1,15 @@
 import { FolderOpenIcon, PlusIcon } from '@phosphor-icons/react';
 import { useCallback, useEffect, useState } from 'react';
 import * as api from './api';
+import type { WorktreeOf } from './bindings/WorktreeOf';
+import { groupTabs, moveTab } from './repo/groupTabs';
 import ProjectMenu, { Avatar } from './repo/ProjectMenu';
+import { useWorktreeLinks } from './repo/useWorktreeLinks';
 import { savedProjects, saveProjects } from './settings/startup';
 import Button from './ui/Button';
 import { cn } from './ui/cn';
 import { DialogHost } from './ui/Dialog';
-import { Rail, RailItem } from './ui/Rail';
+import { Rail, RailGroup, RailItem } from './ui/Rail';
 import { ToastHost } from './ui/Toast';
 import Workspace from './Workspace';
 
@@ -20,6 +23,8 @@ const blank = (restore = false, open: string | null = null): TabInfo => ({
 	restore,
 	open,
 });
+
+const folder = (path: string) => path.split('/').pop() ?? path;
 
 /** One tab per project open at the last quit, or a single blank one. */
 const startTabs = () => {
@@ -45,8 +50,8 @@ export default function App() {
 		}
 	}, [tabs]);
 
-	const add = useCallback(() => {
-		const t = blank();
+	const add = useCallback((path: string | null = null) => {
+		const t = blank(false, path);
 		setTabs((ts) => [...ts, t]);
 		setActive(t.id);
 	}, []);
@@ -67,6 +72,35 @@ export default function App() {
 		}
 	};
 
+	const roots = tabs.flatMap((t) => (t.root ? [t.root] : []));
+	// Switching tabs asks again, so a branch changed in a worktree reaches its name.
+	const [links, learn] = useWorktreeLinks(roots, active);
+	const openWorktree = (path: string, link: WorktreeOf | null) => {
+		learn({ [path]: link });
+		const open = tabs.find((t) => t.root === path);
+		if (open) {
+			select(open.id);
+		} else {
+			add(path);
+		}
+	};
+	const item = (t: TabInfo, sortId?: string) => {
+		const link = links[t.root ?? ''];
+		const name = t.title ?? 'New tab';
+		return (
+			<RailItem
+				key={t.id}
+				name={link ? `${name} · ${link.branch ?? 'detached'} · worktree of ${folder(link.main)}` : name}
+				current={t.id === active}
+				onClick={() => select(t.id)}
+				onClose={() => close(t.id)}
+				sortId={sortId}
+			>
+				{t.root ? <Avatar path={t.root} of={link?.main} /> : <FolderOpenIcon size={16} aria-hidden="true" />}
+			</RailItem>
+		);
+	};
+
 	const setTitle = useCallback(
 		(id: string, title: string | null, root: string | null) =>
 			setTabs((ts) => ts.map((t) => (t.id === id ? { ...t, title, root } : t))),
@@ -80,6 +114,7 @@ export default function App() {
 				<div data-tauri-drag-region className="h-(--bar-height) flex-none" />
 				<Rail
 					label="Projects"
+					onMove={(from, to) => setTabs((ts) => moveTab(ts, links, from, to))}
 					top={
 						<ProjectMenu
 							root={tabs.find((t) => t.id === active)?.root ?? null}
@@ -89,36 +124,44 @@ export default function App() {
 						/>
 					}
 					bottom={
-						<Button variant="quiet" icon aria-label="New tab" title="New tab" onClick={add}>
+						<Button variant="quiet" icon aria-label="New tab" title="New tab" onClick={() => add()}>
 							<PlusIcon size={16} aria-hidden="true" />
 						</Button>
 					}
 				>
-					{tabs.map((t) => (
-						<RailItem
-							key={t.id}
-							name={t.title ?? 'New tab'}
-							current={t.id === active}
-							onClick={() => select(t.id)}
-							onClose={() => close(t.id)}
-						>
-							{t.root ? <Avatar path={t.root} /> : <FolderOpenIcon size={16} aria-hidden="true" />}
-						</RailItem>
-					))}
+					{groupTabs(tabs, links).map(({ key, main, tabs: members }) =>
+						main ? (
+							<RailGroup key={key} label={`${folder(main)} and its worktrees`} sortId={members[0].id}>
+								{!members.some((t) => t.root === main) && (
+									<RailItem name={`Open ${folder(main)}`} current={false} onClick={() => add(main)}>
+										<Avatar path={main} className="size-8 text-body opacity-60" />
+									</RailItem>
+								)}
+								{/* The project stays on top of its group, so dragging it moves the group. */}
+								{members.map((t) => item(t, t.root === main ? undefined : t.id))}
+							</RailGroup>
+						) : (
+							members.map((t) => item(t, t.id))
+						),
+					)}
 				</Rail>
 			</div>
-			{tabs.map((t) => (
-				<div key={t.id} className={cn('min-w-0 flex-1', { hidden: t.id !== active })}>
-					<Workspace
-						tab={t.id}
-						active={t.id === active}
-						onTitle={setTitle}
-						onNewTab={add}
-						restore={t.restore}
-						open={t.open}
-					/>
-				</div>
-			))}
+			{/* In a fixed order: moving a workspace in the DOM would lose its scroll positions. */}
+			{[...tabs]
+				.sort((x, y) => x.id.localeCompare(y.id))
+				.map((t) => (
+					<div key={t.id} className={cn('min-w-0 flex-1', { hidden: t.id !== active })}>
+						<Workspace
+							tab={t.id}
+							active={t.id === active}
+							onTitle={setTitle}
+							onNewTab={() => add()}
+							onOpenWorktree={openWorktree}
+							restore={t.restore}
+							open={t.open}
+						/>
+					</div>
+				))}
 			<DialogHost />
 			<ToastHost />
 		</div>

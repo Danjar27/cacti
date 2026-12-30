@@ -4,6 +4,7 @@ import * as api from '../api';
 import type { Branch } from '../bindings/Branch';
 import type { FileChange } from '../bindings/FileChange';
 import type { Worktree } from '../bindings/Worktree';
+import type { WorktreeOf } from '../bindings/WorktreeOf';
 import Button from '../ui/Button';
 import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
@@ -30,7 +31,7 @@ import { shortNames } from './shortNames';
 
 type Props = {
 	version: number;
-	onOpenRepo: (path: string) => void;
+	onOpenWorktree: (path: string, link: WorktreeOf | null) => void;
 	syncing: boolean;
 	onSync: Sync;
 	/** The one branch the log is limited to; null shows all. */
@@ -44,7 +45,7 @@ type Props = {
 /** The Branches view: the branch tree, the commit log with its filters, and the details of the selected commit. */
 export default function BranchesTab({
 	version,
-	onOpenRepo,
+	onOpenWorktree,
 	syncing,
 	onSync,
 	logBranch,
@@ -129,6 +130,11 @@ export default function BranchesTab({
 		{ value: '', label: all },
 		...refs.filter(wanted).map((r) => ({ value: r.name, label: r.name })),
 	];
+	// What the list already knows goes along, so the rail groups the new tab at once.
+	const openWorktree = (w: Worktree) => {
+		const main = worktrees.find((other) => other.is_main)?.path;
+		onOpenWorktree(w.path, main && !w.is_main ? { main, branch: w.branch } : null);
+	};
 	// Esc closes the commit details, unless something on top of them takes it first. Capture
 	// phase, so this runs before that overlay handles the key and disappears.
 	useEffect(() => {
@@ -200,7 +206,7 @@ export default function BranchesTab({
 									},
 						);
 					}}
-					onWorktreeContext={(w, e) => setMenu({ ...at(e), items: worktreeMenu(w, onOpenRepo) })}
+					onWorktreeContext={(w, e) => setMenu({ ...at(e), items: worktreeMenu(w, openWorktree) })}
 					worktreeAction={
 						<Button
 							variant="quiet"

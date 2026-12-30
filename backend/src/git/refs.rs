@@ -33,6 +33,32 @@ pub struct HeadInfo {
     pub short_hash: Option<String>,
 }
 
+/// A linked worktree's place: its main project, and the branch it has checked out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export, export_to = "../../frontend/bindings/")]
+pub struct WorktreeOf {
+    pub main: String,
+    pub branch: Option<String>,
+}
+
+/// Read from the files, so it works for a project no tab has opened. `None` unless `path` is a
+/// linked worktree of a repository that has a main folder.
+pub fn worktree_of(path: &Path) -> Option<WorktreeOf> {
+    let link = std::fs::read_to_string(path.join(".git")).ok()?;
+    let git_dir = path.join(link.trim().strip_prefix("gitdir: ")?);
+    let git_dir = git_dir.canonicalize().ok()?;
+    let worktrees = git_dir.parent().filter(|p| p.ends_with("worktrees"))?;
+    let dot_git = worktrees.parent().filter(|p| p.ends_with(".git"))?;
+    let head = std::fs::read_to_string(git_dir.join("HEAD")).ok()?;
+    Some(WorktreeOf {
+        main: dot_git.parent()?.to_string_lossy().into_owned(),
+        branch: head
+            .trim()
+            .strip_prefix("ref: refs/heads/")
+            .map(String::from),
+    })
+}
+
 fn parse_track(t: &str) -> (u32, u32, bool) {
     if t == "gone" {
         return (0, 0, true);
@@ -208,6 +234,10 @@ mod tests {
             "wt-branch",
         ]);
         let list = list_worktrees(repo.path(), &ConsoleLog::default()).unwrap();
+        let link = worktree_of(&wt).unwrap();
+        assert_eq!(link.branch.as_deref(), Some("wt-branch"));
+        assert_eq!(Path::new(&link.main), repo.path().canonicalize().unwrap());
+        assert_eq!(worktree_of(repo.path()), None);
         std::fs::remove_dir_all(&wt).ok();
         assert_eq!(list.len(), 2);
         assert!(list[0].is_main);

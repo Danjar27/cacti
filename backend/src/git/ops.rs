@@ -294,6 +294,19 @@ pub fn action_args(repo: &Path, a: &Action, c: &ConsoleLog) -> Result<Vec<String
     })
 }
 
+/// Worktrees kept in the repository's `.worktrees/` must not show as its changes, so the folder
+/// ignores itself.
+fn hide_worktrees_folder(worktree: &Path) -> Result<(), String> {
+    let Some(folder) = worktree.parent().filter(|p| p.ends_with(".worktrees")) else {
+        return Ok(());
+    };
+    let ignore = folder.join(".gitignore");
+    if ignore.exists() {
+        return Ok(());
+    }
+    std::fs::write(ignore, "*\n").map_err(|e| e.to_string())
+}
+
 /// Runs `a`. `askpass` (from `ensure_askpass`) lets git and ssh ask for credentials.
 pub fn run_action(
     repo: &Path,
@@ -325,6 +338,9 @@ pub fn run_action(
     let mut env: Vec<(&str, &str)> = vec![("GIT_EDITOR", "true")];
     env.extend(askpass_env(ask.as_deref()));
     run_git_env(repo, &args, &env, c)?;
+    if let Action::WorktreeAdd { path, .. } = a {
+        hide_worktrees_folder(&repo.join(path))?;
+    }
     Ok(())
 }
 
@@ -608,6 +624,24 @@ mod tests {
         )
         .unwrap();
         assert!(!wt.exists());
+    }
+
+    #[test]
+    fn worktree_inside_the_repo_is_not_a_change() {
+        let repo = TempRepo::new();
+        repo.commit("a", "1", "one");
+        let wt = repo.path().join(".worktrees/wt");
+        run(
+            &repo,
+            &Action::WorktreeAdd {
+                path: wt.to_string_lossy().to_string(),
+                branch: "wt".into(),
+                new_branch: true,
+            },
+        )
+        .unwrap();
+        assert!(wt.join("a").exists());
+        assert_eq!(repo.git(&["status", "--porcelain"]), "");
     }
 
     #[test]
