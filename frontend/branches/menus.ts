@@ -24,8 +24,6 @@ async function newBranch(start: string, startLabel: string) {
 }
 
 export async function newWorktree(root: string, branch: string | null, start?: string) {
-	const repoDir = root.replace(/\/[^/]+$/, '');
-	const repoName = root.split('/').pop();
 	let name = branch;
 	let isNew = false;
 	if (!name) {
@@ -36,9 +34,11 @@ export async function newWorktree(root: string, branch: string | null, start?: s
 		}
 		isNew = true;
 	}
+	// From inside a worktree too, the new one goes under the main repository.
+	const main = (await api.getWorktrees()).find((w) => w.is_main)?.path ?? root;
 	const path = await ask({
 		title: `New worktree for ${name}`,
-		input: { label: 'Folder', value: `${repoDir}/${repoName}-${name.replace(/\//g, '-')}` },
+		input: { label: 'Folder', value: `${main}/.worktrees/${name.replace(/\//g, '-')}` },
 		ok: 'Create',
 	});
 	if (!path) {
@@ -199,9 +199,9 @@ export function commitMenu(
 	];
 }
 
-export function worktreeMenu(w: Worktree, onOpen: (path: string) => void): MenuItem[] {
+export function worktreeMenu(w: Worktree, onOpen: (w: Worktree) => void): MenuItem[] {
 	return [
-		{ label: 'Open in Cacti', onClick: () => onOpen(w.path) },
+		{ label: 'Open in Cacti', onClick: () => onOpen(w) },
 		{ label: 'Copy path', onClick: () => navigator.clipboard.writeText(w.path) },
 		'sep',
 		{

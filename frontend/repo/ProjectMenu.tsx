@@ -104,19 +104,31 @@ export default function ProjectMenu({ root, onOpen, onPick, onSettings }: Props)
 	);
 }
 
-/** A colored initial per project, so recent ones are told apart at a glance. */
-export function Avatar({ path, className = 'size-8 text-body' }: { path: string; className?: string }) {
-	const initials = (path.split('/').pop() ?? '')
-		.split(/[-_. ]+/)
-		.filter(Boolean)
-		.slice(0, 2)
-		.map((w) => w[0].toUpperCase())
-		.join('');
-	const hash = [...path].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+/** A colored initial per project, so recent ones are told apart at a glance. A worktree (`of` its project) takes the project's color, as ink. */
+export function Avatar({
+	path,
+	of,
+	className = 'size-8 text-body',
+}: {
+	path: string;
+	of?: string;
+	className?: string;
+}) {
+	const words = (path.split('/').pop() ?? '').split(/[-_. ]+/).filter(Boolean);
+	// Two letters for a one-word worktree, whose single initial would say little.
+	const initials = (of && words.length === 1 ? [...words[0].slice(0, 2)] : words.slice(0, 2).map((w) => w[0]))
+		.join('')
+		.toUpperCase();
+	const hash = [...(of ?? path)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+	const color = LANE_COLORS[hash % LANE_COLORS.length];
 	return (
 		<span
-			className={cn('flex flex-none items-center justify-center font-bold text-neutral', tile, className)}
-			style={{ background: LANE_COLORS[hash % LANE_COLORS.length] }}
+			data-tile
+			className={cn('flex flex-none items-center justify-center font-bold', tile, className, {
+				'text-neutral': !of,
+				'bg-neutral-container': !!of,
+			})}
+			style={of ? { color } : { background: color }}
 			aria-hidden="true"
 		>
 			{initials}

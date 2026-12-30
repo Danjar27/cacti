@@ -12,6 +12,7 @@ import { act, cleanError } from './actions';
 import * as api from './api';
 import type { RepoInfo } from './bindings/RepoInfo';
 import type { RepoOp } from './bindings/RepoOp';
+import type { WorktreeOf } from './bindings/WorktreeOf';
 import BranchesTab from './branches/BranchesTab';
 import ChangesTab from './changes/ChangesTab';
 import ConsoleDrawer from './console/ConsoleDrawer';
@@ -46,6 +47,7 @@ type Props = {
 	/** The tab's label: the project name, or null before one is open. */
 	onTitle: (tab: string, title: string | null, root: string | null) => void;
 	onNewTab: () => void;
+	onOpenWorktree: (path: string, link: WorktreeOf | null) => void;
 	/** Only the first tab reopens the last project; a new tab starts at the project picker. */
 	restore: boolean;
 	/** A project to open on mount, from the last session. */
@@ -53,7 +55,15 @@ type Props = {
 };
 
 /** One project. The shell keeps every workspace mounted, so a hidden tab keeps its panels, terminal and scroll. */
-export default function Workspace({ tab: tabId, active, onTitle, onNewTab, restore, open: reopen }: Props) {
+export default function Workspace({
+	tab: tabId,
+	active,
+	onTitle,
+	onNewTab,
+	onOpenWorktree,
+	restore,
+	open: reopen,
+}: Props) {
 	const [repo, setRepo] = useState<RepoInfo | null>(null);
 	const [tab, setTab] = useState<Tab>('branches');
 	// One bottom panel at a time.
@@ -301,7 +311,7 @@ export default function Workspace({ tab: tabId, active, onTitle, onNewTab, resto
 					{tab === 'branches' && (
 						<BranchesTab
 							version={version}
-							onOpenRepo={openPath}
+							onOpenWorktree={onOpenWorktree}
 							syncing={!!busy}
 							onSync={remote}
 							logBranch={logBranch}

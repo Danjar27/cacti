@@ -10,7 +10,7 @@ const meta = {
 		syncing: false,
 		logBranch: null,
 		reveal: null,
-		onOpenRepo: fn(),
+		onOpenWorktree: fn(),
 		onSync: fn(),
 		setLogBranch: fn(),
 		onRevealed: fn(),

@@ -193,6 +193,26 @@
 	border-end-end-radius: var(--radius-item);
 }
 
+/* Project tiles grouped in the rail meet with the item corner. */
+.rail-group > :not(:first-of-type) [data-tile] {
+	border-start-start-radius: var(--radius-item);
+	border-start-end-radius: var(--radius-item);
+}
+.rail-group > :not(:last-of-type) [data-tile] {
+	border-end-start-radius: var(--radius-item);
+	border-end-end-radius: var(--radius-item);
+}
+
+/* Their rings sit 4px further out, so they curve that much wider to keep an even gap. */
+.rail-group > :not(:first-of-type) > button:first-of-type {
+	border-start-start-radius: calc(var(--radius-item) + 4px);
+	border-start-end-radius: calc(var(--radius-item) + 4px);
+}
+.rail-group > :not(:last-of-type) > button:first-of-type {
+	border-end-start-radius: calc(var(--radius-item) + 4px);
+	border-end-end-radius: calc(var(--radius-item) + 4px);
+}
+
 /* A vertical stack rounds the same way: fully at the top and bottom, slightly in between. An item may sit in a wrapper. */
 .stack > [data-capsule]:nth-child(1 of [data-capsule], :has(> [data-capsule])),
 .stack > :nth-child(1 of [data-capsule], :has(> [data-capsule])) > [data-capsule] {
