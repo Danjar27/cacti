@@ -24,22 +24,25 @@ type RowProps = Omit<ComponentProps<'button'>, 'ref'> & {
 	ref?: React.Ref<HTMLElement>;
 };
 
-/** A list row, a capsule. A button unless `as="div"`. */
+/** A list row, a capsule; adjacent selected rows join into one block (theme.css). A button unless `as="div"`. */
 export function Row({ as: Tag = 'button', selected, tall, depth = 0, className, style, role, ...props }: RowProps) {
 	return (
 		<Tag
 			{...(Tag === 'button' && { type: 'button' as const })}
 			role={role}
+			data-list-row
 			data-selected={selected ? 'true' : undefined}
 			aria-selected={role === 'option' ? !!selected : undefined}
 			style={{ paddingLeft: 16 + depth * 16, ...style }}
 			className={cn(
-				'flex min-h-(--row-height) w-full flex-none items-center gap-2 whitespace-nowrap pr-4 text-left',
+				'flex min-h-(--row-height) w-full flex-none items-center gap-2 whitespace-nowrap pr-4 text-left focus-visible:-outline-offset-2',
 				{
-					'rounded-row': !tall,
+					// Half the height, not `rounded-row`: 9999px would flatten the small corners of a joined row.
+					'rounded-[calc(var(--row-height)/2)]': !tall,
 					'flex-col items-stretch gap-0 rounded-[14px] py-[6px]': tall,
-					'bg-selected [&_.row-quiet]:text-on-primary-container': selected,
-					'hover:bg-hover active:bg-press': !selected,
+					'bg-selected hover:bg-primary-container data-held:bg-primary-container [&_.row-quiet]:text-on-primary-container':
+						selected,
+					'hover:bg-hover active:bg-press data-held:bg-hover': !selected,
 				},
 				className,
 			)}

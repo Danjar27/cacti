@@ -55,11 +55,22 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
                 "finder" => None,
                 other => return Err(format!("unknown app `{other}`")),
             };
+            let mut target = repo()?;
+            let file = arg::<Option<String>>(args, "path")?;
+            if let Some(file) = &file {
+                target.push(file);
+                if !target.exists() {
+                    return Err(format!("{file} is not on disk"));
+                }
+            }
             let mut cmd = std::process::Command::new("/usr/bin/open");
             if let Some(app) = app {
                 cmd.args(["-a", app]);
+            } else if file.is_some() {
+                // Finder shows the file in its folder instead of launching whatever opens it.
+                cmd.arg("-R");
             }
-            let status = cmd.arg(repo()?).status().map_err(|e| e.to_string())?;
+            let status = cmd.arg(target).status().map_err(|e| e.to_string())?;
             if !status.success() {
                 return Err(format!("{} is not installed", app.unwrap_or("Finder")));
             }

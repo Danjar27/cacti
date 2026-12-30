@@ -80,7 +80,7 @@
 
 /* State colors derive from the roles. Inline, so they resolve where used and follow a theme or mode set on any ancestor. */
 @theme inline {
-	--color-selected: var(--color-primary-container);
+	--color-selected: color-mix(in srgb, var(--color-primary-container) 55%, transparent);
 	--color-current-item: var(--color-neutral-container-high);
 	--color-hover: color-mix(in srgb, var(--color-on-neutral) 7%, transparent);
 	--color-press: color-mix(in srgb, var(--color-on-neutral) 13%, transparent);
@@ -225,6 +225,16 @@
 	border-end-end-radius: calc(var(--row-height) / 2);
 }
 
+/* Adjacent selected rows are one vertical arrangement: round at its two ends, slightly curved where they meet. */
+[data-list-row][data-selected] + [data-list-row][data-selected] {
+	border-start-start-radius: var(--radius-item);
+	border-start-end-radius: var(--radius-item);
+}
+[data-list-row][data-selected]:has(+ [data-list-row][data-selected]) {
+	border-end-start-radius: var(--radius-item);
+	border-end-end-radius: var(--radius-item);
+}
+
 [data-row] {
 	cursor: pointer;
 	user-select: none;
@@ -233,6 +243,9 @@
 [data-row]:hover,
 [data-row].picked {
 	color: var(--color-primary);
+	@apply bg-selected;
+}
+[data-row].picked:hover {
 	background-color: var(--color-primary-container);
 }
 .line-picked {

@@ -242,7 +242,7 @@ function Node(p: {
 		<Row
 			selected={picked}
 			depth={p.depth}
-			className={cn({ 'bg-primary-container': p.isolated === b.name && !picked })}
+			className={cn({ 'bg-selected hover:bg-primary-container': p.isolated === b.name && !picked })}
 			onClick={(e) => p.onSelect(b, e, p.order)}
 			onDoubleClick={() => p.onActivate?.(b)}
 			onContextMenu={(e) => {

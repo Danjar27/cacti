@@ -66,6 +66,7 @@ export default function Workspace({
 }: Props) {
 	const [repo, setRepo] = useState<RepoInfo | null>(null);
 	const [tab, setTab] = useState<Tab>('branches');
+	const [readingFile, setReadingFile] = useState<string | null>(null);
 	// One bottom panel at a time.
 	const [panel, setPanel] = useState<'console' | 'terminal' | null>(null);
 	// The terminal mounts on first use and then stays alive while hidden.
@@ -180,25 +181,7 @@ export default function Workspace({
 			});
 	}, [openPath, restore, reopen, active]);
 
-	// The rail's menu acts on the active project.
-	useEffect(() => {
-		if (!active) {
-			return;
-		}
-		const open = (e: Event) => openPath((e as CustomEvent<string>).detail);
-		const pick = () => pickRepo();
-		const settings = (e: Event) => {
-			setSettingsAt((e as CustomEvent<Section | undefined>).detail ?? 'general');
-		};
-		window.addEventListener('cacti:open', open);
-		window.addEventListener('cacti:pick', pick);
-		window.addEventListener('cacti:settings', settings);
-		return () => {
-			window.removeEventListener('cacti:open', open);
-			window.removeEventListener('cacti:pick', pick);
-			window.removeEventListener('cacti:settings', settings);
-		};
-	}, [active, openPath, pickRepo]);
+	useRailMenu(active, openPath, pickRepo, setSettingsAt);
 
 	useEffect(() => {
 		if (!active) {
@@ -261,7 +244,7 @@ export default function Workspace({
 
 	const branchLabel = repo.head.branch ?? repo.head.short_hash ?? 'HEAD';
 	const tabItem = (id: Tab, label: string, Icon: typeof GitBranchIcon, n?: number) => (
-		<div className="relative flex">
+		<Hinted hint={hints && `⌘${TABS.indexOf(id) + 1}`}>
 			<NavItem
 				current={tab === id}
 				icon={<Icon size={15} aria-hidden="true" />}
@@ -271,8 +254,7 @@ export default function Workspace({
 			>
 				{label}
 			</NavItem>
-			{hints && <span className={keyHint}>⌘{TABS.indexOf(id) + 1}</span>}
-		</div>
+		</Hinted>
 	);
 	return (
 		<div className="flex h-full flex-col gap-0">
@@ -284,7 +266,7 @@ export default function Workspace({
 					{tabItem('stashes', 'Stashes', StackIcon, counts.stashes)}
 				</Nav>
 				<div data-tauri-drag-region className="flex h-full items-center justify-end gap-2">
-					<div className="relative flex">
+					<Hinted hint={hints && prettyCombo(bindings.search)}>
 						<Button
 							variant="quiet"
 							icon
@@ -294,15 +276,13 @@ export default function Workspace({
 						>
 							<MagnifyingGlassIcon size={16} aria-hidden="true" />
 						</Button>
-						{hints && <span className={keyHint}>{prettyCombo(bindings.search)}</span>}
-					</div>
-					<div className="relative flex">
+					</Hinted>
+					<Hinted hint={hints && prettyCombo(bindings.refresh)}>
 						<Button variant="quiet" icon title="Refresh" aria-label="Refresh" onClick={refresh}>
 							<ArrowClockwiseIcon size={16} aria-hidden="true" />
 						</Button>
-						{hints && <span className={keyHint}>{prettyCombo(bindings.refresh)}</span>}
-					</div>
-					<OpenIn />
+					</Hinted>
+					<OpenIn file={readingFile} />
 				</div>
 			</Header>
 			{op && <OpBanner op={op} conflicts={counts.conflicts} tab={tab} onShowConflicts={() => setTab('changes')} />}
@@ -320,7 +300,9 @@ export default function Workspace({
 							onRevealed={commit.clear}
 						/>
 					)}
-					{tab === 'files' && <FilesTab onShowCommit={commit.show} jump={jump} onJumped={clearJump} />}
+					{tab === 'files' && (
+						<FilesTab onShowCommit={commit.show} jump={jump} onJumped={clearJump} onFile={setReadingFile} />
+					)}
 					{tab === 'stashes' && <StashesTab version={version} />}
 					{tab === 'changes' && <ChangesTab version={version} />}
 				</main>
@@ -345,6 +327,41 @@ export default function Workspace({
 			/>
 			<SearchHost root={repo.root} active={active} go={go} />
 			{settingsDialog}
+		</div>
+	);
+}
+
+/** The rail's menu acts on the active project. */
+function useRailMenu(
+	active: boolean,
+	openPath: (path: string) => void,
+	pickRepo: () => void,
+	showSettings: (section: Section) => void,
+) {
+	useEffect(() => {
+		if (!active) {
+			return;
+		}
+		const open = (e: Event) => openPath((e as CustomEvent<string>).detail);
+		const pick = () => pickRepo();
+		const settings = (e: Event) => showSettings((e as CustomEvent<Section | undefined>).detail ?? 'general');
+		window.addEventListener('cacti:open', open);
+		window.addEventListener('cacti:pick', pick);
+		window.addEventListener('cacti:settings', settings);
+		return () => {
+			window.removeEventListener('cacti:open', open);
+			window.removeEventListener('cacti:pick', pick);
+			window.removeEventListener('cacti:settings', settings);
+		};
+	}, [active, openPath, pickRepo, showSettings]);
+}
+
+/** A control with its shortcut pinned on its corner while ⌥ is held. */
+function Hinted({ hint, children }: { hint: string | false; children: ReactNode }) {
+	return (
+		<div className="relative flex">
+			{children}
+			{hint && <span className={keyHint}>{hint}</span>}
 		</div>
 	);
 }
