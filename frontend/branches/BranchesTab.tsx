@@ -20,7 +20,6 @@ import BranchTree from './BranchTree';
 import { bulkMenu } from './bulk';
 import ColumnsMenu from './ColumnsMenu';
 import CommitDetails from './CommitDetails';
-import { type Column, loadColumns, type Shown, saveColumns } from './columns';
 import LogTable from './LogTable';
 import { branchMenu, commitMenu, newWorktree, worktreeMenu } from './menus';
 import { pick } from './pick';
@@ -28,6 +27,7 @@ import { loadPins, savePins, togglePin } from './pins';
 import RebaseDialog from './RebaseDialog';
 import { type Sync, syncItems } from './SyncActions';
 import { shortNames } from './shortNames';
+import { useColumns } from './useColumns';
 
 type Props = {
 	version: number;
@@ -81,12 +81,12 @@ export default function BranchesTab({
 	const [leftW, setLeftW] = useState(260);
 	const [rightW, setRightW] = useState(380);
 	const [pins, setPins] = useState<string[]>([]);
-	const [shown, setShown] = useState<Shown>(() => loadColumns(''));
+	const main = worktrees.find((w) => w.is_main)?.path;
+	const [shown, toggleColumn] = useColumns(main, version);
 
 	useEffect(() => {
 		if (root) {
 			setPins(loadPins(root));
-			setShown(loadColumns(root));
 		}
 	}, [root]);
 
@@ -132,7 +132,6 @@ export default function BranchesTab({
 	];
 	// What the list already knows goes along, so the rail groups the new tab at once.
 	const openWorktree = (w: Worktree) => {
-		const main = worktrees.find((other) => other.is_main)?.path;
 		onOpenWorktree(w.path, main && !w.is_main ? { main, branch: w.branch } : null);
 	};
 	// Esc closes the commit details, unless something on top of them takes it first. Capture
@@ -148,11 +147,6 @@ export default function BranchesTab({
 		return () => window.removeEventListener('keydown', esc, true);
 	}, [diffFile, menu, rebaseFrom]);
 
-	const toggleColumn = (key: Column) => {
-		const next = { ...shown, [key]: !shown[key] };
-		setShown(next);
-		saveColumns(root, next);
-	};
 	const toggleIsolation = (name: string) => setLogBranch((on) => (on === name ? null : name));
 	const at = (e: React.MouseEvent) => ({ x: e.clientX, y: e.clientY });
 	const pinItem = (b: Branch) => ({
