@@ -1,6 +1,7 @@
 import {
 	ArrowClockwiseIcon,
 	FilesIcon,
+	GearIcon,
 	GitBranchIcon,
 	GitDiffIcon,
 	MagnifyingGlassIcon,
@@ -32,6 +33,7 @@ import TerminalDrawer from './terminal/TerminalDrawer';
 import Button from './ui/Button';
 import { ask } from './ui/Dialog';
 import { Nav, NavItem } from './ui/Nav';
+import Splitter from './ui/Splitter';
 import { keyHint } from './ui/styles';
 import { toast } from './ui/Toast';
 import { useOnChange } from './useOnChange';
@@ -282,6 +284,9 @@ export default function Workspace({
 							<ArrowClockwiseIcon size={16} aria-hidden="true" />
 						</Button>
 					</Hinted>
+					<Button variant="quiet" icon title="Settings" aria-label="Settings" onClick={() => setSettingsAt('general')}>
+						<GearIcon size={16} aria-hidden="true" />
+					</Button>
 					<OpenIn file={readingFile} />
 				</div>
 			</Header>
@@ -307,15 +312,14 @@ export default function Workspace({
 					{tab === 'changes' && <ChangesTab version={version} />}
 				</main>
 			</Checkout>
-			{panel === 'console' && active && <ConsoleDrawer version={version} onClose={() => setPanel(null)} />}
-			{terminalStarted && (
-				<TerminalDrawer
-					key={`terminal-${repo.root}`}
-					tab={tabId}
-					visible={panel === 'terminal' && active}
-					onClose={() => setPanel(null)}
-				/>
-			)}
+			<BottomPanels
+				tab={tabId}
+				root={repo.root}
+				version={version}
+				showConsole={panel === 'console' && active}
+				terminal={terminalStarted ? panel === 'terminal' && active : null}
+				onClose={() => setPanel(null)}
+			/>
 			<StatusBar
 				root={repo.root}
 				branch={branchLabel}
@@ -328,6 +332,37 @@ export default function Workspace({
 			<SearchHost root={repo.root} active={active} go={go} />
 			{settingsDialog}
 		</div>
+	);
+}
+
+/** The console and terminal under the views, which share a draggable height. */
+function BottomPanels({
+	tab,
+	root,
+	version,
+	showConsole,
+	terminal,
+	onClose,
+}: {
+	tab: string;
+	root: string;
+	version: number;
+	showConsole: boolean;
+	/** Whether the terminal shows; null before its first use. */
+	terminal: boolean | null;
+	onClose: () => void;
+}) {
+	const [height, setHeight] = useState(220);
+	// Always leaves the views above some room.
+	const resize = (dy: number) => setHeight((h) => Math.max(120, Math.min(window.innerHeight - 240, h - dy)));
+	return (
+		<>
+			{(showConsole || terminal) && <Splitter horizontal onResize={resize} />}
+			{showConsole && <ConsoleDrawer version={version} height={height} onClose={onClose} />}
+			{terminal !== null && (
+				<TerminalDrawer key={`terminal-${root}`} tab={tab} visible={terminal} height={height} onClose={onClose} />
+			)}
+		</>
 	);
 }
 

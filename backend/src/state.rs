@@ -1,6 +1,6 @@
 use crate::git::graph::{GraphRow, LaneState, layout};
 use crate::git::log::{Commit, load_log};
-use crate::git::refs::{HeadInfo, head_info};
+use crate::git::refs::{HeadInfo, head_info, worktree_of};
 use crate::git::{ConsoleLog, run_git};
 use serde::Serialize;
 use std::collections::HashMap;
@@ -159,6 +159,12 @@ pub fn push_recent(dir: &Path, root: &str) -> Vec<String> {
     save_recent(dir, list)
 }
 
+/// The recent projects worth offering: folders still on disk that aren't another project's worktree.
+pub fn openable(mut list: Vec<String>) -> Vec<String> {
+    list.retain(|p| Path::new(p).exists() && worktree_of(Path::new(p)).is_none());
+    list
+}
+
 /// Drops `root` from the list; the folder itself is untouched.
 pub fn forget_recent(dir: &Path, root: &str) -> Vec<String> {
     let mut list = load_recent(dir);
@@ -178,6 +184,25 @@ fn save_recent(dir: &Path, list: Vec<String>) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn openable_drops_missing_folders_and_worktrees() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("main/.git/worktrees/wt")).unwrap();
+        std::fs::write(
+            root.join("main/.git/worktrees/wt/HEAD"),
+            "ref: refs/heads/x\n",
+        )
+        .unwrap();
+        std::fs::create_dir_all(root.join("wt")).unwrap();
+        std::fs::write(root.join("wt/.git"), "gitdir: ../main/.git/worktrees/wt\n").unwrap();
+        let at = |name: &str| root.join(name).to_string_lossy().into_owned();
+        assert_eq!(
+            openable(vec![at("main"), at("wt"), at("gone")]),
+            vec![at("main")]
+        );
+    }
     use crate::git::test_support::TempRepo;
 
     #[test]

@@ -5,7 +5,7 @@ import ConsoleDrawer from './ConsoleDrawer';
 const meta = {
 	title: 'Panels/ConsoleDrawer',
 	component: ConsoleDrawer,
-	args: { version: 0, onClose: fn() },
+	args: { version: 0, height: 220, onClose: fn() },
 } satisfies Meta<typeof ConsoleDrawer>;
 export default meta;
 type Story = StoryObj<typeof meta>;

@@ -15,10 +15,12 @@ import { Pane, PaneBar } from '../ui/Pane';
 export default function TerminalDrawer({
 	tab,
 	visible,
+	height,
 	onClose,
 }: {
 	tab: string;
 	visible: boolean;
+	height: number;
 	onClose: () => void;
 }) {
 	const host = useRef<HTMLDivElement>(null);
@@ -83,7 +85,7 @@ export default function TerminalDrawer({
 	}, [visible]);
 
 	return (
-		<Pane className={cn('mx-(--pane-gap) mt-(--pane-gap) h-55 flex-none', { hidden: !visible })}>
+		<Pane className={cn('mx-(--pane-gap) flex-none', { hidden: !visible })} style={{ height }}>
 			<PaneBar>
 				<span className="pl-2 text-on-neutral">Terminal</span>
 				<div className="flex-1" />

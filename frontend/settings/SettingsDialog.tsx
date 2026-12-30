@@ -77,7 +77,7 @@ export default function SettingsDialog({ bindings, onChange, onClose, project, i
 	return (
 		<Modal onClose={onClose} label="Settings" className="h-140 max-h-[92vh] w-220 max-w-[94vw]">
 			<div className="flex min-h-0 flex-1">
-				<Nav label="Settings sections" vertical className="w-56 flex-none p-2">
+				<Nav label="Settings sections" vertical className="w-56 flex-none">
 					{SECTIONS.map(({ id, label, Icon }) => (
 						<NavItem
 							key={id}
@@ -89,14 +89,14 @@ export default function SettingsDialog({ bindings, onChange, onClose, project, i
 						</NavItem>
 					))}
 				</Nav>
-				<div className="flex min-w-0 flex-1 flex-col">
+				<div className="flex min-w-0 flex-1 flex-col pb-2 pl-4">
 					<PaneBar>
-						<h2 className="min-w-0 flex-1 truncate px-2 text-title text-on-neutral">Settings</h2>
+						<h2 className="min-w-0 flex-1 truncate px-1 text-display text-on-neutral">Settings</h2>
 						<Button variant="quiet" icon onClick={onClose} aria-label="Close settings" autoFocus>
 							<XIcon size={16} aria-hidden="true" />
 						</Button>
 					</PaneBar>
-					<div ref={scroller} onScroll={spy} className="min-h-0 flex-1 overflow-auto p-4">
+					<div ref={scroller} onScroll={spy} className="min-h-0 flex-1 overflow-auto px-2 pt-6 pb-2">
 						<Anchored id="general">
 							<General />
 						</Anchored>
