@@ -30,7 +30,8 @@ export function Nav({
 			className={cn(
 				'flex flex-none',
 				{
-					'stack flex-col gap-1': vertical,
+					// A column sits on its own faintly tinted surface.
+					'stack flex-col gap-1 rounded-panel bg-on-neutral/3 p-2': vertical,
 					'track gap-[2px]': !vertical,
 					tabs,
 					'rounded-control p-(--track-pad)': !vertical && !bare,

@@ -33,8 +33,8 @@ export default function DiffOverlay({
 	}, []);
 	return (
 		<Modal label={title} onClose={onClose} className="h-[88vh] w-[92vw]">
-			<PaneBar className="px-4">
-				<span className={cn(mono, 'min-w-0 truncate text-on-neutral')}>{title}</span>
+			<PaneBar>
+				<span className={cn(mono, 'min-w-0 truncate px-2 text-on-neutral')}>{title}</span>
 				<div className="flex-1" />
 				<Button variant="quiet" icon onClick={onClose} aria-label="Close">
 					<XIcon size={16} aria-hidden="true" />

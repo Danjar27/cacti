@@ -26,11 +26,11 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
             ok(info)
         }
         "worktree_of" => ok(refs::worktree_of(Path::new(&arg::<String>(args, "path")?))),
-        "recent_repos" => ok(state::load_recent(data_dir)),
-        "forget_recent" => ok(state::forget_recent(
+        "recent_repos" => ok(state::openable(state::load_recent(data_dir))),
+        "forget_recent" => ok(state::openable(state::forget_recent(
             data_dir,
             &arg::<String>(args, "path")?,
-        )),
+        ))),
         "init_repo" => ok(ops::init(Path::new(&arg::<String>(args, "path")?), c)?),
         "clone_repo" => {
             let askpass = ops::ensure_askpass(data_dir).ok();
@@ -128,6 +128,10 @@ pub fn dispatch(st: &AppState, data_dir: &Path, cmd: &str, args: &Value) -> Resu
             c,
         )?),
         "get_console" => ok(c.entries()),
+        "clear_console" => {
+            c.clear();
+            ok(())
+        }
         // Changes
         "get_status" => ok(status::status(&repo()?, c)?),
         "get_line_changes" => ok(status::line_changes(&repo()?, c)?),

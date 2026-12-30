@@ -72,6 +72,7 @@ export const searchCommits = (query: string) => invoke<Commit[]>('search_commits
 export const getFileText = (path: string) => invoke<FileText>('get_file_text', { path });
 export const getFileBlame = (path: string) => invoke<BlameLine[]>('get_file_blame', { path });
 export const getConsole = () => invoke<ConsoleEntry[]>('get_console');
+export const clearConsole = () => invoke<null>('clear_console');
 export const cliMissing = () => invoke<boolean>('cli_missing');
 export const installCli = () => invoke<null>('install_cli');
 export const startupPath = () => invoke<string | null>('startup_path');

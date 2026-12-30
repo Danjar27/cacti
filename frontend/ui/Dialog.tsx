@@ -61,7 +61,7 @@ export function DialogHost() {
 	return (
 		<Modal label={p.title} onClose={() => close(null)} className="w-110">
 			<form
-				className="flex flex-col gap-4 p-6"
+				className="flex flex-col gap-4 p-2"
 				onSubmit={(e) => {
 					e.preventDefault();
 					submit();

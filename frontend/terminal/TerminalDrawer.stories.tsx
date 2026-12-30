@@ -5,7 +5,7 @@ import TerminalDrawer from './TerminalDrawer';
 const meta = {
 	title: 'Panels/TerminalDrawer',
 	component: TerminalDrawer,
-	args: { tab: 'story', visible: true, onClose: fn() },
+	args: { tab: 'story', visible: true, height: 220, onClose: fn() },
 } satisfies Meta<typeof TerminalDrawer>;
 export default meta;
 type Story = StoryObj<typeof meta>;

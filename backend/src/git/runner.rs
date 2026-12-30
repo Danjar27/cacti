@@ -62,6 +62,10 @@ impl ConsoleLog {
         q.push_back(entry);
     }
 
+    pub fn clear(&self) {
+        self.0.lock().unwrap().clear();
+    }
+
     pub fn entries(&self) -> Vec<ConsoleEntry> {
         self.0.lock().unwrap().iter().cloned().collect()
     }

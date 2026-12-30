@@ -1,4 +1,4 @@
-import { XIcon } from '@phosphor-icons/react';
+import { TrashIcon, XIcon } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import * as api from '../api';
 import type { ConsoleEntry } from '../bindings/ConsoleEntry';
@@ -8,7 +8,15 @@ import { Pane, PaneBar } from '../ui/Pane';
 import { Row } from '../ui/Row';
 
 /** Bottom panel listing the git commands the app ran; a failed one opens to show its error. */
-export default function ConsoleDrawer({ version, onClose }: { version: number; onClose: () => void }) {
+export default function ConsoleDrawer({
+	version,
+	height,
+	onClose,
+}: {
+	version: number;
+	height: number;
+	onClose: () => void;
+}) {
 	const [entries, setEntries] = useState<ConsoleEntry[]>([]);
 	const [open, setOpen] = useState<number | null>(null);
 	useEffect(() => {
@@ -18,11 +26,26 @@ export default function ConsoleDrawer({ version, onClose }: { version: number; o
 		return () => clearInterval(t);
 	}, [version]);
 	return (
-		<Pane className="mx-(--pane-gap) mt-(--pane-gap) h-55 flex-none">
+		<Pane className="mx-(--pane-gap) flex-none" style={{ height }}>
 			<PaneBar>
 				<span className="pl-2 text-on-neutral">Console</span>
 				<span className="text-caption text-on-neutral-variant">{entries.length} commands</span>
 				<div className="flex-1" />
+				<Button
+					variant="quiet"
+					icon
+					disabled={entries.length === 0}
+					title="Clear console"
+					aria-label="Clear console"
+					onClick={() =>
+						api.clearConsole().then(() => {
+							setEntries([]);
+							setOpen(null);
+						})
+					}
+				>
+					<TrashIcon size={16} aria-hidden="true" />
+				</Button>
 				<Button variant="quiet" icon onClick={onClose} aria-label="Close console">
 					<XIcon size={16} aria-hidden="true" />
 				</Button>

@@ -1,7 +1,8 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { cn } from './cn';
 
-/** A dialog over a scrim. A press on the scrim or Escape closes it. `className` sets its size. */
+/** A dialog over a scrim. A press on the scrim or Escape closes it. `className` sets its size. With the 8px its
+ *  content adds, everything sits 24px in from every edge. */
 export default function Modal({
 	onClose,
 	onKeyDown,
@@ -31,7 +32,7 @@ export default function Modal({
 				aria-label={label}
 				tabIndex={-1}
 				className={cn(
-					'relative flex max-w-[92vw] flex-col overflow-hidden rounded-popover bg-neutral-container text-on-neutral shadow-popover outline-none',
+					'relative flex max-w-[92vw] flex-col overflow-hidden rounded-popover bg-neutral-container p-4 text-on-neutral shadow-popover outline-none',
 					className,
 				)}
 				onMouseDown={(e) => e.stopPropagation()}
