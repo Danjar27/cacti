@@ -54,7 +54,7 @@ export function ToastHost() {
 	return (
 		<Toaster
 			position="bottom-right"
-			offset={{ bottom: 40 }}
+			offset={{ bottom: 48 }}
 			options={{
 				fill: 'var(--color-neutral-container-high)',
 				// Sileo's stylesheet is unlayered, so utilities need `!` to win. It capitalizes titles, which would rename branches.

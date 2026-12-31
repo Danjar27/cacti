@@ -75,7 +75,7 @@ export default function CommitPanel({ selected, prepare, branch }: Props) {
 				<Checkbox checked={amend} onChange={(e) => onAmend(e.target.checked)} /> Amend last commit
 			</label>
 			<TextArea
-				className="h-24 flex-none select-text"
+				className="h-32 flex-none select-text"
 				placeholder={nothingSelected && !amend ? 'Select changes to commit' : 'Commit message'}
 				value={message}
 				onChange={(e) => setMessage(e.target.value)}

@@ -21,7 +21,7 @@ type RowProps = Omit<ComponentProps<'button'>, 'ref'> & {
 	marked?: boolean;
 	/** Two lines, with a card-like corner. */
 	tall?: boolean;
-	/** Nesting level, indented 16px each. */
+	/** Nesting level: the whole row, highlight included, is indented 16px each. */
 	depth?: number;
 	ref?: React.Ref<HTMLElement>;
 };
@@ -45,9 +45,9 @@ export function Row({
 			data-list-row
 			data-selected={selected || marked ? 'true' : undefined}
 			aria-selected={role === 'option' ? !!selected : undefined}
-			style={{ paddingLeft: 16 + depth * 16, ...style }}
+			style={{ marginLeft: depth * 16, width: `calc(100% - ${depth * 16}px)`, ...style }}
 			className={cn(
-				'flex min-h-(--row-height) w-full flex-none items-center gap-2 whitespace-nowrap pr-4 text-left focus-visible:-outline-offset-2',
+				'flex min-h-(--row-height) flex-none items-center gap-2 whitespace-nowrap px-4 text-left focus-visible:-outline-offset-2',
 				{
 					// Half the height, not `rounded-row`: 9999px would flatten the small corners of a joined row.
 					'rounded-[calc(var(--row-height)/2)]': !tall,

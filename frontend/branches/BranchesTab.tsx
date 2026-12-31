@@ -1,11 +1,9 @@
-import { PlusIcon } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
 import * as api from '../api';
 import type { Branch } from '../bindings/Branch';
 import type { FileChange } from '../bindings/FileChange';
 import type { Worktree } from '../bindings/Worktree';
 import type { WorktreeOf } from '../bindings/WorktreeOf';
-import Button from '../ui/Button';
 import ContextMenu, { type MenuState } from '../ui/ContextMenu';
 import { cn } from '../ui/cn';
 import DiffOverlay from '../ui/DiffOverlay';
@@ -21,7 +19,7 @@ import { bulkMenu } from './bulk';
 import ColumnsMenu from './ColumnsMenu';
 import CommitDetails from './CommitDetails';
 import LogTable from './LogTable';
-import { branchMenu, commitMenu, newWorktree, worktreeMenu } from './menus';
+import { branchMenu, commitMenu, worktreeMenu } from './menus';
 import { pick } from './pick';
 import { loadPins, savePins, togglePin } from './pins';
 import RebaseDialog from './RebaseDialog';
@@ -204,24 +202,13 @@ export default function BranchesTab({
 						);
 					}}
 					onWorktreeContext={(w, e) => setMenu({ ...at(e), items: worktreeMenu(w, openWorktree) })}
-					worktreeAction={
-						<Button
-							variant="quiet"
-							icon
-							title="New worktree"
-							aria-label="New worktree"
-							onClick={() => newWorktree(root, null, 'HEAD')}
-						>
-							<PlusIcon aria-hidden="true" />
-						</Button>
-					}
 				/>
 			</Pane>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(160, Math.min(600, w + dx)))} />
 			<Pane className="@container relative min-w-90 flex-1">
 				<PaneBar className="flex-wrap">
 					<SearchField
-						className="min-w-48"
+						className="mr-6 min-w-48"
 						placeholder="Text or hash"
 						value={filter}
 						onChange={(e) => setFilter(e.target.value)}
