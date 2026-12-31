@@ -4,11 +4,10 @@ import type { FileDiff } from '../bindings/FileDiff';
 import Button from './Button';
 import { cn } from './cn';
 import { DiffPane } from './DiffView';
-import Modal from './Modal';
-import { PaneBar } from './Pane';
+import { Pane, PaneBar } from './Pane';
 import { mono } from './styles';
 
-/** Modal diff window; `load` fetches the diff. Esc closes. */
+/** Diff window that covers its positioned parent; `load` fetches the diff. Esc closes. */
 export default function DiffOverlay({
 	hash,
 	oldPath,
@@ -26,13 +25,14 @@ export default function DiffOverlay({
 	const [error, setError] = useState<string | null>(null);
 	useEffect(() => {
 		load().then(setDiff, (e) => setError(String(e)));
-		const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+		const esc = (e: KeyboardEvent) =>
+			e.key === 'Escape' && !document.querySelector('[data-overlay], :popover-open') && onClose();
 		window.addEventListener('keydown', esc);
 		return () => window.removeEventListener('keydown', esc);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 	return (
-		<Modal label={title} onClose={onClose} className="h-[88vh] w-[92vw]">
+		<Pane role="region" aria-label={title} className="absolute inset-0 z-20">
 			<PaneBar>
 				<span className={cn(mono, 'min-w-0 truncate px-2 text-on-neutral')}>{title}</span>
 				<div className="flex-1" />
@@ -41,6 +41,6 @@ export default function DiffOverlay({
 				</Button>
 			</PaneBar>
 			<DiffPane oldPath={oldPath} comparison={`commit ${hash}^ → ${hash}`} diff={diff} error={error} />
-		</Modal>
+		</Pane>
 	);
 }

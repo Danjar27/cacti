@@ -75,6 +75,8 @@ export default function BranchesTab({
 	const [authors, setAuthors] = useState<string[]>([]);
 	// The one branch the log is limited to; null shows all.
 	const [diffFile, setDiffFile] = useState<FileChange | null>(null);
+	// Another commit closes the diff, which belongs to the previous one.
+	useOnChange(selected, () => setDiffFile(null));
 	const [menu, setMenu] = useState<MenuState>(null);
 	const [context, setContext] = useState<string | null>(null);
 	const [rebaseFrom, setRebaseFrom] = useState<string | null>(null);
@@ -178,6 +180,7 @@ export default function BranchesTab({
 						}
 						setMarked([]);
 						setSelectedRef(key);
+						setDiffFile(null);
 						setJumpTo(null);
 						queueMicrotask(() => setJumpTo(b.target));
 					}}
@@ -215,7 +218,7 @@ export default function BranchesTab({
 				/>
 			</Pane>
 			<Splitter onResize={(dx) => setLeftW((w) => Math.max(160, Math.min(600, w + dx)))} />
-			<Pane className="@container min-w-90 flex-1">
+			<Pane className="@container relative min-w-90 flex-1">
 				<PaneBar className="flex-wrap">
 					<SearchField
 						className="min-w-48"
@@ -268,6 +271,16 @@ export default function BranchesTab({
 					}}
 					context={context}
 				/>
+				{diffFile && selected && (
+					<DiffOverlay
+						key={selected + diffFile.path}
+						oldPath={diffFile.old_path}
+						hash={selected}
+						title={diffFile.old_path ? `${diffFile.old_path} → ${diffFile.path}` : diffFile.path}
+						load={() => api.getFileDiff(selected, diffFile)}
+						onClose={() => setDiffFile(null)}
+					/>
+				)}
 			</Pane>
 			{selected && (
 				<>
@@ -276,16 +289,6 @@ export default function BranchesTab({
 						<CommitDetails hash={selected} onOpenFile={setDiffFile} onClose={() => setSelected(null)} />
 					</Pane>
 				</>
-			)}
-			{diffFile && selected && (
-				<DiffOverlay
-					key={selected}
-					oldPath={diffFile.old_path}
-					hash={selected}
-					title={diffFile.old_path ? `${diffFile.old_path} → ${diffFile.path}` : diffFile.path}
-					load={() => api.getFileDiff(selected, diffFile)}
-					onClose={() => setDiffFile(null)}
-				/>
 			)}
 			{rebaseFrom && (
 				<RebaseDialog from={rebaseFrom} branch={current?.name ?? 'HEAD'} onClose={() => setRebaseFrom(null)} />
