@@ -23,7 +23,7 @@ async function newBranch(start: string, startLabel: string) {
 	}
 }
 
-export async function newWorktree(root: string, branch: string | null, start?: string) {
+async function newWorktree(root: string, branch: string | null, start?: string) {
 	let name = branch;
 	let isNew = false;
 	if (!name) {

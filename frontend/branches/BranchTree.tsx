@@ -60,7 +60,6 @@ type Props = {
 	onActivate?: (b: Branch) => void;
 	onBranchContext?: (b: Branch, e: React.MouseEvent) => void;
 	onWorktreeContext?: (w: Worktree, e: React.MouseEvent) => void;
-	worktreeAction?: React.ReactNode;
 };
 
 /** The branches, tags and worktrees of a repository as collapsible, searchable folders. Pinned branches come first. */
@@ -76,7 +75,6 @@ export default function BranchTree({
 	onActivate,
 	onBranchContext,
 	onWorktreeContext,
-	worktreeAction,
 }: Props) {
 	const [q, setQ] = useState('');
 	const match = (n: string) => n.toLowerCase().includes(q.trim().toLowerCase());
@@ -139,7 +137,7 @@ export default function BranchTree({
 				{section('Local', 'LocalBranch')}
 				{section('Remote', 'RemoteBranch')}
 				{section('Tags', 'Tag')}
-				<Section title="Worktrees" count={wts.length} action={worktreeAction} searching={!!q}>
+				<Section title="Worktrees" count={wts.length} searching={!!q}>
 					{wts.map((w) => (
 						<Row
 							key={w.path}
@@ -165,13 +163,11 @@ function Section({
 	title,
 	count,
 	children,
-	action,
 	searching,
 }: {
 	title: string;
 	count: number;
 	children: React.ReactNode;
-	action?: React.ReactNode;
 	/** A search shows its matches even in collapsed sections. */
 	searching: boolean;
 }) {
@@ -186,7 +182,6 @@ function Section({
 		<>
 			<SectionHeader
 				count={count}
-				actions={action}
 				open={open}
 				onToggle={(e) => {
 					setOpen(!open);
